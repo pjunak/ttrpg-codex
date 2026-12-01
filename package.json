@@ -31,8 +31,8 @@
     "node": ">=26"
   },
   "devDependencies": {
-    "oxlint": "1.90.0",
-    "oxlint-tsgolint": "7.0.2005",
-    "prettier": "3.9.10"
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.1"
   }
 }
