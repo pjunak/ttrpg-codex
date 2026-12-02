@@ -320,6 +320,39 @@ export interface RuleDetails {
   };
 }
 
+export interface WikiPreviewFact {
+  readonly label: string;
+  readonly value: string;
+  readonly note?: string;
+}
+
+/**
+ * The card a `wiki-kind` provider declaring `preview: true` returns for the
+ * `preview` operation; see wiki-links.schema.json for the limits.
+ */
+export interface WikiPreview {
+  readonly title: string;
+  readonly kind?: string;
+  readonly subtitle?: string;
+  readonly badges?: readonly {
+    readonly label: string;
+    readonly tone?: "neutral" | "accent" | "positive" | "info" | "special" | "danger";
+  }[];
+  /** Main facts as a strip of label/value cells. */
+  readonly tiles?: readonly WikiPreviewFact[];
+  /** Small equal cells, such as ability scores. */
+  readonly scores?: readonly WikiPreviewFact[];
+  /** Label and value lines for longer facts. */
+  readonly pairs?: readonly WikiPreviewFact[];
+  /** A dense two-column list, such as features by level. */
+  readonly steps?: readonly WikiPreviewFact[];
+  /** Markdown rendered by the host's safe renderer; `[[Label|kind:id]]` links work. */
+  readonly body?: string;
+  /** The full entry has more than the card shows. */
+  readonly more?: boolean;
+  readonly source?: string;
+}
+
 export interface UIAPI {
   /** Requires ui.controls.v1. */
   enhance(root: HTMLElement): UIControlsHandle;

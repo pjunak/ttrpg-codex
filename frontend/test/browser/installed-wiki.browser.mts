@@ -184,6 +184,7 @@ function wikiPackage(id: string, { version = "1.0.0", roles = ["dm", "player"] }
           contractVersion: 1,
           kinds: ["spell"],
           search: true,
+          preview: true,
         },
       },
       {
@@ -200,7 +201,11 @@ function wikiPackage(id: string, { version = "1.0.0", roles = ["dm", "player"] }
     if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement { connectedCallback() { this.textContent = 'Reference detail'; } });
     if (context.ui.declarations().some(item => item.id === 'detail')) context.ui.bind('detail', { kind: 'element', tag });
     if (context.ui.declarations().some(item => item.id === 'links')) context.ui.bind('links', { kind: 'model-provider', provide(request) {
-      if (Object.keys(request).some(key => !['contractVersion','operation','references','query','limit'].includes(key))) throw Error('Unexpected article context');
+      if (Object.keys(request).some(key => !['contractVersion','operation','references','query','limit','reference'].includes(key))) throw Error('Unexpected article context');
+      if (request.operation === 'preview') return { contractVersion: 'wiki-links.v1', preview: request.reference.hint === 'spell:shield' ? {
+        title: 'Shield', kind: 'Spell', subtitle: 'Level 1 Abjuration', badges: [{ label: 'Reaction', tone: 'accent' }],
+        tiles: [{ label: 'Range', value: 'Self' }, { label: 'Duration', value: '1 round' }],
+        body: 'An imperceptible barrier grants **+5 AC**.', more: true, source: 'Fixture' } : undefined };
       const target = { route: 'detail', query: [['id', 'shield']] };
       return { contractVersion: 'wiki-links.v1', matches: request.operation === 'search' ? [{index:0,label:'Shield reference',target}] : request.references.flatMap((reference,index) => {
         if (reference.label === 'Captain') throw Error('Core references should take priority');
@@ -269,6 +274,17 @@ for (const mobile of [false, true])
     const full = ward.getByRole("link", { name: "Open full rule", exact: true });
     await full.waitFor();
     assert.equal(await full.getAttribute("href"), `/addons/${id}/library?id=shield`);
+    const card = ward.getByRole("dialog");
+    await card.getByRole("heading", { name: "Shield", exact: true }).waitFor();
+    assert.match(await card.locator("dl.tiles").innerText(), /Range\s+Self/u);
+    assert.equal(await card.locator(".body strong").innerText(), "+5 AC");
+    assert.match(
+      await card.locator(".card-foot").innerText(),
+      /Fixture · continues in the full entry/u,
+    );
+    await page.screenshot({
+      path: resolve(output, `wiki-preview-${mobile ? "phone" : "desktop"}.png`),
+    });
     await installReviewedPackage(admin, csrf, id, wikiPackage(id, { version: "1.0.1" }), []);
     await ward.waitFor();
     await ward.getByRole("button", { name: "Ward", exact: true }).click();

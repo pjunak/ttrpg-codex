@@ -1,10 +1,16 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
-import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
+import type {
+  ActiveBrowserContribution,
+  BrowserContributionRegistry,
+} from "../addons/browser-sdk.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import {
   acceptsWikiReference,
+  previewsWiki,
+  requestWikiPreview,
   requestWikiProvider,
   wikiProviders,
+  type WikiPreview,
   type WikiReference,
   type WikiResult,
 } from "../addons/wiki-links.js";
@@ -17,6 +23,10 @@ export type AddonLinkState =
       readonly label?: string;
       readonly description?: string;
     };
+/** `none` when no single previewing provider resolved the reference. */
+export type AddonPreviewState =
+  | { readonly status: "none" | "loading" | "failed" }
+  | { readonly status: "ready"; readonly preview: WikiPreview };
 export interface AddonSearchState {
   readonly loading: boolean;
   readonly results: readonly WikiResult[];
@@ -30,6 +40,9 @@ export class AddonLinksController implements ReactiveController {
   #owner = new AbortController();
   #cache = new Map<string, AddonLinkState>();
   #pending = new Map<string, WikiReference>();
+  /** The provider behind each resolved reference, kept only when it previews. */
+  #previewers = new Map<string, ActiveBrowserContribution>();
+  #previews = new Map<string, AddonPreviewState>();
   #query = "";
   #search: AddonSearchState = { loading: false, results: [] };
   #searchRequest: AbortController | undefined;
@@ -78,6 +91,8 @@ export class AddonLinksController implements ReactiveController {
     this.#owner = new AbortController();
     this.#cache.clear();
     this.#pending.clear();
+    this.#previewers.clear();
+    this.#previews.clear();
     this.#searchRequest?.abort();
     clearTimeout(this.#searchTimer);
     this.#query = "";
@@ -104,6 +119,7 @@ export class AddonLinksController implements ReactiveController {
       for (const [id, state] of this.#cache)
         if (state.status !== "loading") {
           this.#cache.delete(id);
+          this.#previewers.delete(id);
           break;
         }
     if (this.#cache.size >= 1000) return { status: "missing" };
@@ -146,21 +162,27 @@ export class AddonLinksController implements ReactiveController {
       ).then((results) => {
         if (signal.aborted) return;
         for (const [key] of batch) {
-          const matches = results.flatMap(
-            ({ selected, result }) =>
-              result?.matches.filter((match) => selected[match.index]?.[0] === key) ?? [],
+          const matches = results.flatMap(({ selected, result }) =>
+            result
+              ? result.matches
+                  .filter((match) => selected[match.index]?.[0] === key)
+                  .map((match) => ({ ...match, active: result.active }))
+              : [],
           );
           const failed = results.some(
             ({ selected, result }) => result?.failed && selected.some(([id]) => id === key),
           );
+          const resolved = matches.length === 1 && !failed ? matches[0]! : undefined;
+          if (resolved && previewsWiki(resolved.active)) this.#previewers.set(key, resolved.active);
+          else this.#previewers.delete(key);
           this.#cache.set(
             key,
-            matches.length === 1 && !failed
+            resolved
               ? {
                   status: "resolved",
-                  href: matches[0]!.href,
-                  label: matches[0]!.label,
-                  description: matches[0]!.description,
+                  href: resolved.href,
+                  label: resolved.label,
+                  description: resolved.description,
                 }
               : { status: failed ? "failed" : "missing" },
           );
@@ -169,6 +191,35 @@ export class AddonLinksController implements ReactiveController {
         this.#notify();
       });
     }
+  }
+  /**
+   * The resolving provider's card, requested on first use (a hovered or opened
+   * reference) and kept for the mounted view like resolved links.
+   */
+  preview(reference: WikiReference): AddonPreviewState {
+    const key = JSON.stringify(reference),
+      cached = this.#previews.get(key);
+    if (cached) return cached;
+    const active = this.#previewers.get(key);
+    if (this.#cache.get(key)?.status !== "resolved" || !active) return { status: "none" };
+    if (this.#previews.size >= 200)
+      for (const [id, state] of this.#previews)
+        if (state.status !== "loading") {
+          this.#previews.delete(id);
+          break;
+        }
+    const state = { status: "loading" } as const;
+    this.#previews.set(key, state);
+    const signal = this.#owner.signal;
+    void requestWikiPreview(active, reference, signal).then(({ preview, failed }) => {
+      if (signal.aborted) return;
+      this.#previews.set(
+        key,
+        failed ? { status: "failed" } : preview ? { status: "ready", preview } : { status: "none" },
+      );
+      this.#notify();
+    });
+    return state;
   }
   /** A one-off search for a writer's link picker, apart from the search page's state. */
   async find(query: string, signal: AbortSignal): Promise<readonly WikiResult[]> {

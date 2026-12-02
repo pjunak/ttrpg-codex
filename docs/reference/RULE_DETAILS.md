@@ -20,6 +20,15 @@ disabled, restricted and ambiguous sources have explicit outcomes; the host does
 not guess a matching name or route. Saved evidence does not grant access to a
 disabled book.
 
+## Preview cards
+
+A reference without its own `summary`, explanation or saved sources shows the
+resolving wiki provider's [preview card](../../examples/addons/API_V3.md#preview-cards)
+when the provider declares one: title and kind, badges, fact tiles, score cells,
+label/value lines, a level list and Markdown rules text, with the source and a
+link to the full entry. The card is requested on first hover, focus or open and
+cached for the view. Without a card the panel shows the resolve description.
+
 ## Interaction
 
 The trigger is not underlined: its text takes a gold tint of the surrounding

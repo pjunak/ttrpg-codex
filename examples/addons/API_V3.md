@@ -579,10 +579,11 @@ selected words and points at the match's `hint`, written as
 Declare a `wiki-kind` contribution with exact config:
 
 ```json
-{ "contractVersion": 1, "kinds": ["spell", "armor"], "search": true }
+{ "contractVersion": 1, "kinds": ["spell", "armor"], "search": true, "preview": true }
 ```
 
-`kinds` contains 1–64 unique lowercase kind slugs. `search` defaults to false. Bind
+`kinds` contains 1–64 unique lowercase kind slugs. `search` and `preview`
+default to false. Bind
 `{ kind: "model-provider", provide(request, { signal }) }` in either UI mode.
 The [wiki-links schema](../../contracts/addons/v3/wiki-links.schema.json)
 defines the versioned JSON boundary. The host sends one of:
@@ -620,6 +621,42 @@ The host constructs and validates the URL; providers cannot supply arbitrary
 URLs. Query strings follow the ordinary route query limits. Responses are
 bounded to 48,000 UTF-8 bytes; duplicate/out-of-range indices, invalid targets,
 control characters and unknown fields reject the response as a whole.
+
+#### Preview cards
+
+A provider declaring `preview: true` also answers, for a reference it resolved:
+
+```ts
+{ contractVersion: "wiki-links.v1", operation: "preview", reference: { label: "Shield", hint: "spell" } }
+```
+
+with `{ "contractVersion": "wiki-links.v1", "preview": { … } }`, or without
+`preview` when it has no card. The host asks only the provider that resolved
+the reference, the first time a reader hovers, focuses or opens it, and caches
+the card like resolved links. The card (`WikiPreview` in
+[browser-sdk.d.ts](../../contracts/addons/v3/browser-sdk.d.ts)) is data the host
+lays out; it never carries HTML:
+
+```json
+{ "title": "Fireball", "kind": "Spell", "subtitle": "Level 3 Evocation",
+  "badges": [{ "label": "Concentration", "tone": "accent" }],
+  "tiles": [{ "label": "Casting time", "value": "Action" }, { "label": "Range", "value": "150 ft" }],
+  "pairs": [{ "label": "Material", "value": "a ball of bat guano and sulfur" }],
+  "body": "A bright streak flashes from you…", "more": false, "source": "PHB" }
+```
+
+`title` is required. `tiles` (up to 12) are the main facts, `scores` (12) small
+equal cells such as ability scores, `pairs` (16) label/value lines and `steps`
+(40) a dense two-column list; each item has a `label` (60 characters), `value`
+(1,000) and optional `note` (120). `badges` (8) take a tone: `neutral`,
+`accent`, `positive`, `info`, `special` or `danger`. `body` is Markdown up to
+12,000 characters, rendered by the host's safe renderer, so `[[Label|kind:id]]`
+references open in the same panel. Set `more` when the full entry has more
+than the card. Texts other than `body` are single-line plain text. Show the
+rules a reader needs at the table and leave lore and repeated facts to the full
+entry. A consumer that passes its own `summary` or saved explanation to
+[rule details](../../docs/reference/RULE_DETAILS.md) keeps it instead of the
+card; a failed or missing preview falls back to the resolve `description`.
 
 Only one matching provider may resolve a reference. Multiple matches remain
 unresolved instead of choosing an installation-order winner. Failures offer

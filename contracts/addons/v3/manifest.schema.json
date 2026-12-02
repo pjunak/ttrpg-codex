@@ -468,6 +468,9 @@
                   },
                   "search": {
                     "type": "boolean"
+                  },
+                  "preview": {
+                    "type": "boolean"
                   }
                 }
               }

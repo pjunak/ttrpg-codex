@@ -6,6 +6,7 @@ import type {
 import {
   acceptsWikiReference,
   parseWikiMatches,
+  parseWikiPreview,
   requestWikiProvider,
   type WikiRequest,
 } from "../src/addons/wiki-links.js";
@@ -195,6 +196,85 @@ describe("public wiki links", () => {
     resolve(response());
     await new Promise((done) => setTimeout(done, 0));
     expect(controller.wiki("Shield", "spell").status).toBe("loading");
+    controller.hostDisconnected();
+  });
+  it("reads a bounded preview card and rejects anything else", () => {
+    const card = {
+      title: "Shield",
+      kind: "Spell",
+      badges: [{ label: "Ritual", tone: "accent" }, { label: "Plain" }],
+      tiles: [{ label: "Range", value: "Self", note: "reaction" }],
+      steps: [{ label: "1", value: "Rage" }],
+      body: "**Hit.** 1d8\n\n- one",
+      more: true,
+    };
+    expect(parseWikiPreview({ contractVersion: "wiki-links.v1", preview: card })).toEqual({
+      ...card,
+      badges: [
+        { label: "Ritual", tone: "accent" },
+        { label: "Plain", tone: "neutral" },
+      ],
+      scores: [],
+      pairs: [],
+    });
+    expect(parseWikiPreview({ contractVersion: "wiki-links.v1" })).toBeUndefined();
+    for (const preview of [
+      { kind: "Spell" },
+      { title: "Shield", html: "<b>x</b>" },
+      { title: "Line\nbreak" },
+      { title: "Shield", badges: [{ label: "Rare", tone: "gold" }] },
+      { title: "Shield", tiles: [{ label: "Range" }] },
+      { title: "Shield", body: "bell\u0007" },
+      { title: "Shield", body: "x".repeat(12_001) },
+      { title: "Shield", steps: Array.from({ length: 41 }, () => ({ label: "1", value: "x" })) },
+    ])
+      expect(() => parseWikiPreview({ contractVersion: "wiki-links.v1", preview })).toThrow();
+  });
+  it("asks only the resolving provider for a preview, once", async () => {
+    const requests: unknown[] = [];
+    const previewing = {
+      ...provider,
+      descriptor: {
+        ...provider.descriptor,
+        config: { ...provider.descriptor.config, preview: true },
+      },
+      binding: {
+        kind: "model-provider" as const,
+        provide: (request: unknown) => {
+          requests.push(request);
+          return (request as WikiRequest).operation === "preview"
+            ? { contractVersion: "wiki-links.v1", preview: { title: "Shield" } }
+            : response();
+        },
+      },
+    };
+    const { controller } = harness([previewing]);
+    const reference = { label: "Shield", hint: "spell" };
+    expect(controller.preview(reference).status).toBe("none");
+    controller.resolve(reference);
+    controller.hostUpdated();
+    await vi.waitFor(() => expect(controller.resolve(reference).status).toBe("resolved"));
+    expect(controller.preview(reference).status).toBe("loading");
+    await vi.waitFor(() =>
+      expect(controller.preview(reference)).toEqual({
+        status: "ready",
+        preview: expect.objectContaining({ title: "Shield", body: "", more: false }),
+      }),
+    );
+    controller.preview(reference);
+    expect(requests.filter((request) => (request as WikiRequest).operation === "preview")).toEqual([
+      { contractVersion: "wiki-links.v1", operation: "preview", reference },
+    ]);
+    controller.hostDisconnected();
+  });
+  it("offers no preview from providers that do not declare one", async () => {
+    const { controller } = harness();
+    controller.resolve({ label: "Shield", hint: "spell" });
+    controller.hostUpdated();
+    await vi.waitFor(() =>
+      expect(controller.resolve({ label: "Shield", hint: "spell" }).status).toBe("resolved"),
+    );
+    expect(controller.preview({ label: "Shield", hint: "spell" }).status).toBe("none");
     controller.hostDisconnected();
   });
   it("returns a failed state until an explicit retry", async () => {

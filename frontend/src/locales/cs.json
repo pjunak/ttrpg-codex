@@ -941,7 +941,8 @@
       "ruleDetails.open": "Otevřít úplné pravidlo",
       "ruleDetails.loading": "Hledání zdroje…",
       "ruleDetails.missing": "Aktuální zdroj není dostupný. Uložená vysvětlení zůstávají viditelná.",
-      "ruleDetails.for": "Podrobnosti: {name}"
+      "ruleDetails.for": "Podrobnosti: {name}",
+      "ruleDetails.more": "pokračuje v úplném záznamu"
     },
     "settings": {
       "settings.usedRecords": {

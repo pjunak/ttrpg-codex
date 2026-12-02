@@ -938,7 +938,8 @@
       "ruleDetails.open": "Open full rule",
       "ruleDetails.loading": "Finding source…",
       "ruleDetails.missing": "The current source is unavailable. Saved explanations remain visible.",
-      "ruleDetails.for": "Details for {name}"
+      "ruleDetails.for": "Details for {name}",
+      "ruleDetails.more": "continues in the full entry"
     },
     "settings": {
       "settings.usedRecords": {
