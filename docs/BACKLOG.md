@@ -185,16 +185,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 - **Reordering twin records on the timeline** `ttrpg-codex` — Moving an event
   moves only the DM side of a twin pair, so players keep the public twin in its
   old session. Decide whether both should move.
-- **Quiet adoption of changed rules** `addon-dnd-character-sheets` — Every
-  Engine or rules-data update and every change of allowed sources marks all
-  characters "rules changed"; play stops (the companion's sheet turns
-  read-only) until someone adopts the rules on the website, although most
-  updates change nothing a player chose. Proposed: the worker adopts by itself
-  when the saved inputs evaluate under the new rules to a character that can
-  still be saved, with no selection withdrawn and no authored value changed
-  (hit points, uses, prepared spells, inventory), and shows which calculated
-  values changed; anything else keeps today's explicit review. The owner
-  confirms the rule before it is built.
 
 ## Later
 
