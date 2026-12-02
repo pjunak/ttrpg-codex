@@ -68,18 +68,14 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
-- **Sheet play view** `addon-dnd-character-sheets` — First step of
-  [ADR-0009](decisions/0009-sheet-commands-and-views.md): `dnd5e.character`
-  answers a play view beside `load` (entries with a stable ID, kind, values,
-  marks, links, record reference with hash, and the commands each accepts).
-  Nothing stored changes. **Done when** the view carries everything the
-  companion's sheet shows today and its schema is published with the contract.
-- **Companion draws the play view** `ttrpg-companion`, `ttrpg-codex` — Replace
-  the hand-written readers of the sheet, evidence and spell options with the
-  view, and fetch whole rules text through `dnd5e.rules-engine` `get-record`,
-  kept on the phone by content hash (the 800-character cut note then goes).
-  Document that client use of the Engine in `CLIENT_API.md`. Needs the released
-  play view.
+- **Companion draws the play view** `ttrpg-companion`, `ttrpg-codex` — Second
+  step of [ADR-0009](decisions/0009-sheet-commands-and-views.md). Replace the
+  hand-written readers of the sheet, evidence and spell options with the play
+  view (`view: true`, `dnd5e.character` 4.1.0), and fetch whole rules text
+  through `dnd5e.rules-engine` `get-record`, kept on the phone by content hash
+  (the 800-character cut note then goes). Document that client use of the
+  Engine in `CLIENT_API.md`. Needs Character Sheets 6.6.0 released; keep
+  reading the old answer from a site that has an older one.
 - **Commands for authored play state** `addon-dnd-character-sheets`,
   `ttrpg-companion` — Conditions, Inspiration, resource uses, coins, inventory
   (quantity, place, container, notes, attunement), containers, quick-use pins,
