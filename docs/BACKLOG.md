@@ -68,14 +68,21 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
-- **Companion draws the play view** `ttrpg-companion`, `ttrpg-codex` — Second
-  step of [ADR-0009](decisions/0009-sheet-commands-and-views.md). Replace the
-  hand-written readers of the sheet, evidence and spell options with the play
-  view (`view: true`, `dnd5e.character` 4.1.0), and fetch whole rules text
-  through `dnd5e.rules-engine` `get-record`, kept on the phone by content hash
-  (the 800-character cut note then goes). Document that client use of the
-  Engine in `CLIENT_API.md`. Needs Character Sheets 6.6.0 released; keep
-  reading the old answer from a site that has an older one.
+- **Release the play view and its companion** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — Second step of
+  [ADR-0009](decisions/0009-sheet-commands-and-views.md) is built and checked
+  on an emulator. The companion draws the play view and fetches whole
+  rules text by reference, and offers the sheet only on a site with Character
+  Sheets 6.6.0 (`dnd5e.character` 4.1.0). Release and install Character Sheets
+  6.6.0 on the site first, then release the companion; check it on a phone,
+  then delete this entry.
+- **Names for what a character is trained with** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — The play view lists armor, weapon and tool training as
+  IDs, so the companion reads names from them ("Calligraphers supplies"). Send
+  the rules data's names in the view.
+- **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
+  for a record that does not exist fails with `500 INTERNAL`; answer it as not
+  found.
 - **Commands for authored play state** `addon-dnd-character-sheets`,
   `ttrpg-companion` — Conditions, Inspiration, resource uses, coins, inventory
   (quantity, place, container, notes, attunement), containers, quick-use pins,

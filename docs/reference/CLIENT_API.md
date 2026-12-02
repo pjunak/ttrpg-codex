@@ -70,15 +70,15 @@ the way they authorize the web app.
 `POST /api/services/connect`
 
 ```json
-{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.0.0"}
+{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.1.0"}
 ```
 
 returns every live worker provider of the contract within the range, sorted by
 add-on ID:
 
 ```json
-{"contractVersion":"client-service-connection.v1","contract":"dnd5e.character","range":"^4.0.0",
- "providers":[{"addonId":"dnd-sheets","contractVersion":"4.0.0","generation":"<64 hex>"}]}
+{"contractVersion":"client-service-connection.v1","contract":"dnd5e.character","range":"^4.1.0",
+ "providers":[{"addonId":"dnd-sheets","contractVersion":"4.1.0","generation":"<64 hex>"}]}
 ```
 
 An empty list means the site does not offer the feature. The client chooses a
@@ -89,7 +89,7 @@ do not apply.
 
 ```json
 {"contractVersion":"client-service-call.v1","contract":"dnd5e.character",
- "providerAddonId":"dnd-sheets","providerVersion":"4.0.0","providerGeneration":"<64 hex>",
+ "providerAddonId":"dnd-sheets","providerVersion":"4.1.0","providerGeneration":"<64 hex>",
  "method":"load","params":{},"deadlineMs":10000}
 ```
 
@@ -117,6 +117,14 @@ either that the session ended (or the CSRF token belongs to an earlier one)
 or that the provider refused the call; `GET /api/auth` tells them apart.
 Content-transport services (rules data from the Compendium) are not reachable
 this way.
+
+The companion uses two contracts. `dnd5e.character` `^4.1.0` (`load` and
+`save`, always with `view: true`) answers the play view the app draws
+([ADR-0009](../decisions/0009-sheet-commands-and-views.md)). A row of that
+view names its rules record by kind, ID and content hash, and the app fetches
+the whole record through `dnd5e.rules-engine` `^6.1.0` `get-record`
+(`{"contractVersion":"rules-engine-get.v1","kind","id"}`), keeping it by that
+hash. A change to either contract needs the companion's tests.
 
 When an add-on saves its data, `GET /api/events` sends `addon-data-changed`
 to the audience of that data, with `resourceId`
