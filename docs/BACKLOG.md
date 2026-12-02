@@ -83,14 +83,15 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
   for a record that does not exist fails with `500 INTERNAL`; answer it as not
   found.
-- **Website play tabs send commands** `addon-dnd-character-sheets` — The
-  worker takes play commands for conditions, Inspiration, spent uses, coins and
-  item counts, made on the character as it is now, and the companion sends
-  them. The website's play tabs still save the whole document. Add commands
-  for the rest of the authored play state (adding, removing, moving, attuning
-  and annotating items, containers, quick-use pins, body placement, coin
-  weight; prepared spells already have one) and have Classic and Compact send
-  commands instead of saving `inputs`.
+- **Commands for the rest of the authored play state** `addon-dnd-character-sheets` —
+  The worker takes play commands for conditions, Inspiration, spent uses, coins
+  and item counts, made on the character as it is now; the companion sends
+  them, and the website's save session sends them whenever an edit is only
+  that. Every other play edit on the website still saves the whole document:
+  adding, removing, moving, attuning and annotating items, containers,
+  quick-use pins, body placement, coin weight and hit points typed in Compact.
+  Add commands for those and teach `playCommands` to derive them, until a
+  document save carries only the build.
 - **Coins and item counts on the phone** `ttrpg-companion` — The commands
   exist (`change-coins`, `change-item-quantity`); the Gear tab has no controls
   for them yet.
