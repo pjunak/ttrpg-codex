@@ -68,14 +68,14 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
-- **Release the play view and its companion** `addon-dnd-character-sheets`,
-  `ttrpg-companion` — Second step of
-  [ADR-0009](decisions/0009-sheet-commands-and-views.md) is built and checked
-  on an emulator. The companion draws the play view and fetches whole
-  rules text by reference, and offers the sheet only on a site with Character
-  Sheets 6.6.0 (`dnd5e.character` 4.1.0). Release and install Character Sheets
-  6.6.0 on the site first, then release the companion; check it on a phone,
-  then delete this entry.
+- **Release the play view, commands and the companion** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — [ADR-0009](decisions/0009-sheet-commands-and-views.md)
+  is built this far and checked on an emulator: the companion draws the play
+  view, fetches whole rules text by reference and sends every change as a play
+  command. It offers the sheet only on a site with Character Sheets 6.7.0
+  (`dnd5e.character` 4.2.0). Release and install Character Sheets 6.7.0 on the
+  site first, then release the companion; check it on a phone, then delete
+  this entry.
 - **Names for what a character is trained with** `addon-dnd-character-sheets`,
   `ttrpg-companion` — The play view lists armor, weapon and tool training as
   IDs, so the companion reads names from them ("Calligraphers supplies"). Send
@@ -83,13 +83,17 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
   for a record that does not exist fails with `500 INTERNAL`; answer it as not
   found.
-- **Commands for authored play state** `addon-dnd-character-sheets`,
-  `ttrpg-companion` — Conditions, Inspiration, resource uses, coins, inventory
-  (quantity, place, container, notes, attunement), containers, quick-use pins,
-  prepared spells and body placement become commands the worker applies to the
-  latest saved state; a moved revision no longer refuses a command. The
-  companion stops editing raw `inputs` and the website's play tabs send
-  commands instead of saving the document.
+- **Website play tabs send commands** `addon-dnd-character-sheets` — The
+  worker takes play commands for conditions, Inspiration, spent uses, coins and
+  item counts, made on the character as it is now, and the companion sends
+  them. The website's play tabs still save the whole document. Add commands
+  for the rest of the authored play state (adding, removing, moving, attuning
+  and annotating items, containers, quick-use pins, body placement, coin
+  weight; prepared spells already have one) and have Classic and Compact send
+  commands instead of saving `inputs`.
+- **Coins and item counts on the phone** `ttrpg-companion` — The commands
+  exist (`change-coins`, `change-item-quantity`); the Gear tab has no controls
+  for them yet.
 - **Builder saves only the build part** `addon-dnd-character-sheets` — Once
   play state changes by commands, a Builder save carries and replaces only
   `inputs.build`. Delete the browser's merge of play state and the worker's
