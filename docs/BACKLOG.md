@@ -68,14 +68,13 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
-- **Release the play view, commands and the companion** `addon-dnd-character-sheets`,
+- **Install the play commands and release the companion** `addon-dnd-character-sheets`,
   `ttrpg-companion` — [ADR-0009](decisions/0009-sheet-commands-and-views.md)
-  is built this far and checked on an emulator: the companion draws the play
-  view, fetches whole rules text by reference and sends every change as a play
-  command. It offers the sheet only on a site with Character Sheets 6.7.0
-  (`dnd5e.character` 4.2.0). Release and install Character Sheets 6.7.0 on the
-  site first, then release the companion; check it on a phone, then delete
-  this entry.
+  is built this far: the companion draws the play view, fetches whole rules
+  text by reference and sends every change as a play command, checked on an
+  emulator. It offers the sheet only on a site with Character Sheets 6.7.0 or
+  newer (`dnd5e.character` 4.2.0), which is released. Install it on the site,
+  then release the companion; check it on a phone, then delete this entry.
 - **Names for what a character is trained with** `addon-dnd-character-sheets`,
   `ttrpg-companion` — The play view lists armor, weapon and tool training as
   IDs, so the companion reads names from them ("Calligraphers supplies"). Send
@@ -83,22 +82,21 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
   for a record that does not exist fails with `500 INTERNAL`; answer it as not
   found.
-- **Commands for the rest of the authored play state** `addon-dnd-character-sheets` —
-  The worker takes play commands for conditions, Inspiration, spent uses, coins
-  and item counts, made on the character as it is now; the companion sends
-  them, and the website's save session sends them whenever an edit is only
-  that. Every other play edit on the website still saves the whole document:
-  adding, removing, moving, attuning and annotating items, containers,
-  quick-use pins, body placement, coin weight and hit points typed in Compact.
-  Add commands for those and teach `playCommands` to derive them, until a
-  document save carries only the build.
 - **Coins and item counts on the phone** `ttrpg-companion` — The commands
   exist (`change-coins`, `change-item-quantity`); the Gear tab has no controls
   for them yet.
-- **Builder saves only the build part** `addon-dnd-character-sheets` — Once
-  play state changes by commands, a Builder save carries and replaces only
-  `inputs.build`. Delete the browser's merge of play state and the worker's
-  checks that a document left command-only values alone.
+- **Builder saves only the build part** `addon-dnd-character-sheets` — Every
+  play edit has a command now (Character Sheets 6.8.0, `dnd5e.character`
+  4.3.0), and the website's save session sends commands whenever they make the
+  whole edit. A document is still saved, with the play state in it, for: an
+  edit that touches build and play within one save, hit points and prepared
+  spells of an unfinished character (the Engine's commands need a finished
+  one), a value still being typed (a level of 0, half a coin), a character
+  without a saved sheet and one under changed rules. Decide each of those,
+  split a mixed edit into its commands and a build-only document, then have a
+  `build` save carry and replace only `inputs.build` and delete the browser's
+  merge of play state and the worker's checks that a document left
+  command-only values alone.
 - **Compact draws the play view** `addon-dnd-character-sheets` — Move Compact
   to the view panel by panel, so hit points, combat, equipment and spells have
   one source of rows and commands. Classic implements them separately today
