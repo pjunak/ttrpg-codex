@@ -68,6 +68,34 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
+- **Sheet play view** `addon-dnd-character-sheets` — First step of
+  [ADR-0009](decisions/0009-sheet-commands-and-views.md): `dnd5e.character`
+  answers a play view beside `load` (entries with a stable ID, kind, values,
+  marks, links, record reference with hash, and the commands each accepts).
+  Nothing stored changes. **Done when** the view carries everything the
+  companion's sheet shows today and its schema is published with the contract.
+- **Companion draws the play view** `ttrpg-companion`, `ttrpg-codex` — Replace
+  the hand-written readers of the sheet, evidence and spell options with the
+  view, and fetch whole rules text through `dnd5e.rules-engine` `get-record`,
+  kept on the phone by content hash (the 800-character cut note then goes).
+  Document that client use of the Engine in `CLIENT_API.md`. Needs the released
+  play view.
+- **Commands for authored play state** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — Conditions, Inspiration, resource uses, coins, inventory
+  (quantity, place, container, notes, attunement), containers, quick-use pins,
+  prepared spells and body placement become commands the worker applies to the
+  latest saved state; a moved revision no longer refuses a command. The
+  companion stops editing raw `inputs` and the website's play tabs send
+  commands instead of saving the document.
+- **Builder saves only the build part** `addon-dnd-character-sheets` — Once
+  play state changes by commands, a Builder save carries and replaces only
+  `inputs.build`. Delete the browser's merge of play state and the worker's
+  checks that a document left command-only values alone.
+- **Compact draws the play view** `addon-dnd-character-sheets` — Move Compact
+  to the view panel by panel, so hit points, combat, equipment and spells have
+  one source of rows and commands. Classic implements them separately today
+  (Compact parses free-text hit point changes, Classic sends play commands);
+  the owner decides whether Classic follows or is retired once Compact is done.
 - **Long rest and Exhaustion** `addon-dnd-engine` — A long rest restores hit
   points, temporary hit points and active features but leaves conditions as
   they are, so Exhaustion keeps its level; the 2024 rules lower it by one.
@@ -161,6 +189,16 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 - **Reordering twin records on the timeline** `ttrpg-codex` — Moving an event
   moves only the DM side of a twin pair, so players keep the public twin in its
   old session. Decide whether both should move.
+- **Quiet adoption of changed rules** `addon-dnd-character-sheets` — Every
+  Engine or rules-data update and every change of allowed sources marks all
+  characters "rules changed"; play stops (the companion's sheet turns
+  read-only) until someone adopts the rules on the website, although most
+  updates change nothing a player chose. Proposed: the worker adopts by itself
+  when the saved inputs evaluate under the new rules to a character that can
+  still be saved, with no selection withdrawn and no authored value changed
+  (hit points, uses, prepared spells, inventory), and shows which calculated
+  values changed; anything else keeps today's explicit review. The owner
+  confirms the rule before it is built.
 
 ## Later
 
@@ -197,10 +235,15 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   point or restore over the limit answers a generic "could not complete the
   recovery request". Show the skip in Settings and give `ErrTooLarge` its own
   message.
-- **Shared Classic and Compact panels** `addon-dnd-character-sheets` — Both
-  layouts implement hit points, combat, equipment and spells separately, with
-  different behaviour (Compact parses free-text HP changes, Classic sends play
-  commands). Share panel data and commands once the Compact refinement settles.
+- **Saved snapshot as the play view** `addon-dnd-character-sheets` — Last step
+  of [ADR-0009](decisions/0009-sheet-commands-and-views.md): store the play
+  view instead of the Engine's `Sheet`, so print and reading without rules keep
+  working and an Engine output change is no longer a stored-format change.
+  Needs a stored-format upgrade; do it after Compact and print draw the view.
+- **Builder commands** `addon-dnd-character-sheets` — Planned in ADR-0009, not
+  started: turn Builder controls into commands one at a time on the play
+  commands' envelope. Start when a second client should build or level up, or
+  when character history is wanted; do not rewrite the Builder in one go.
 - **Base forms for the named magic weapons and armor** `addon-dnd-2024-compendium`
   — The DMG's +1/+2/+3 weapon, armor and shield declare `baseItem`; the named
   ones (Flame Tongue, Sun Blade, Elven Chain, Dwarven Plate and the rest) do
