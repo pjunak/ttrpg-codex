@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit";
+import { ref } from "lit/directives/ref.js";
 import {
   campaignCollection,
   type CampaignCollectionName,
@@ -343,14 +344,17 @@ export const factionIconChoices: readonly string[] = Object.freeze([
   "icon:flag",
 ]);
 
-function syncIconPreview(preview: Element | null | undefined, value: string): void {
+/**
+ * Shows the input's icon beside it. The preview's children are set only here,
+ * never by Lit: replacing nodes Lit renders breaks the form's next update.
+ */
+function syncIconPreview(input: Element | undefined): void {
+  if (!(input instanceof HTMLInputElement)) return;
+  const preview = input.closest(".icon-field")?.querySelector(".icon-field-preview");
   if (!preview) return;
-  const resolved = storedIconName(value);
-  if (resolved) {
-    preview.replaceChildren(createUiIcon(preview.ownerDocument, resolved));
-  } else {
-    preview.textContent = value.trim();
-  }
+  const resolved = storedIconName(input.value);
+  if (resolved) preview.replaceChildren(createUiIcon(preview.ownerDocument, resolved));
+  else preview.textContent = input.value.trim();
 }
 
 /** A short icon typed freely or chosen from a grid of style-pack emblems. */
@@ -364,24 +368,19 @@ export function iconControl(
     const control = (event.currentTarget as HTMLElement).closest(".icon-field")!;
     const input = control.querySelector<HTMLInputElement>(".icon-field-input")!;
     input.value = icon;
-    syncIconPreview(control.querySelector(".icon-field-preview"), icon);
     input.dispatchEvent(new Event("input", { bubbles: true }));
     control.querySelector("details")?.removeAttribute("open");
     input.focus();
   };
-  const onInput = (event: Event): void => {
-    const input = event.currentTarget as HTMLInputElement;
-    syncIconPreview(
-      input.closest(".icon-field")?.querySelector(".icon-field-preview"),
-      input.value,
-    );
-  };
+  // A new callback each render, after `.value`, so a re-render with a new value resyncs.
   return html`<div data-ui-field class="icon-field">
       <label><span>${field.label}</span>
         <span class="icon-field-row">
-          <span class="icon-field-preview" aria-hidden="true">${renderStoredIcon(shown)}</span>
+          <span class="icon-field-preview" aria-hidden="true"></span>
           <input class="icon-field-input" name=${field.key} maxlength=${field.maximumLength ?? nothing}
-            .value=${shown} autocomplete="off" ?required=${field.required === true} @input=${onInput} />
+            .value=${shown} autocomplete="off" ?required=${field.required === true}
+            @input=${(event: Event) => syncIconPreview(event.currentTarget as HTMLInputElement)}
+            ${ref((input) => syncIconPreview(input))} />
         </span></label>
       <details class="icon-field-choices">
         <summary>${uiText("Choose an icon")}</summary>

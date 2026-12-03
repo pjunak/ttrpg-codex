@@ -669,9 +669,11 @@ for (const mobile of [false, true]) {
     const local = marker(page, "Upper Room");
     await local.locator(".sc-pin-icon").waitFor();
     assert.equal(await local.locator('[class$="-segment"]').count(), 0);
-    assert.match(
-      await local.locator(".sc-pin-icon").evaluate((node) => getComputedStyle(node).filter),
-      /64, 208, 128/,
+    // The glow can follow the icon by a frame.
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector<HTMLElement>(".sc-pin-icon")!).filter.includes(
+        "64, 208, 128",
+      ),
     );
     await page.getByRole("button", { name: "Actual image size", exact: true }).click();
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();

@@ -194,7 +194,7 @@ for (const mobile of [false, true])
         () =>
           panel(page)
             .getByRole("button", {
-              name: mobile ? "＋ Vytvořit bod obnovy" : "＋ Create recovery point",
+              name: mobile ? "Vytvořit bod obnovy" : "Create recovery point",
               exact: true,
             })
             .click(),

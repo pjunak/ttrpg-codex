@@ -1278,9 +1278,9 @@ void test("a status definition picks its symbol and colour and previews them as 
   await page.locator('[name="label"]').fill("Cursed");
   await preview.getByText("Cursed", { exact: true }).waitFor();
   await page.getByText("Choose an icon", { exact: true }).click();
-  await page.getByRole("button", { name: "Use ☠", exact: true }).click();
+  await page.getByRole("button", { name: "Use skull", exact: true }).click();
   await page.locator(".color-field-code").fill("#7744aa");
-  await preview.locator(".definition-symbol").getByText("☠", { exact: true }).waitFor();
+  await preview.locator('.definition-symbol [data-ui-icon="skull"]').waitFor();
   assert.equal(
     await preview
       .locator(".record-status")
@@ -1290,9 +1290,9 @@ void test("a status definition picks its symbol and colour and previews them as 
   await page.getByRole("button", { name: "Save definition", exact: true }).click();
   await page.locator(".settings-edit-form").waitFor({ state: "detached" });
   assert.deepEqual(await saved(host, "settings", "characterStatuses"), [
-    { id: "alive", label: "Cursed", icon: "☠", color: "#7744aa" },
+    { id: "alive", label: "Cursed", icon: "icon:skull", color: "#7744aa" },
   ]);
-  await page.locator(".settings-definition .definition-symbol").getByText("☠").waitFor();
+  await page.locator('.settings-definition .definition-symbol [data-ui-icon="skull"]').waitFor();
 });
 
 void test("relationship types pick their line style and target as joined buttons", async (t) => {
@@ -1525,7 +1525,7 @@ void test("the writer links selected words, typed brackets and right-clicked tex
   for (let index = 0; index < "the old watch".length; index++)
     await page.keyboard.press("Shift+ArrowLeft");
   const bar = page.getByRole("toolbar", { name: "Selected text", exact: true });
-  await bar.getByRole("button", { name: "⌕ Link to…", exact: true }).click();
+  await bar.getByRole("button", { name: "Link to…", exact: true }).click();
   assert.equal(await search.inputValue(), "the old watch");
   await page.getByText("Link “the old watch” to", { exact: true }).waitFor();
   await search.fill("lantern");
