@@ -271,7 +271,7 @@ for (const mobile of [false, true])
       "/characters/captain",
     );
     await ward.getByRole("button", { name: "Ward", exact: true }).click();
-    const full = ward.getByRole("link", { name: "Open full rule", exact: true });
+    const full = ward.getByRole("heading", { level: 3 }).getByRole("link");
     await full.waitFor();
     assert.equal(await full.getAttribute("href"), `/addons/${id}/library?id=shield`);
     const card = ward.getByRole("dialog");
@@ -285,6 +285,28 @@ for (const mobile of [false, true])
     await page.screenshot({
       path: resolve(output, `wiki-preview-${mobile ? "phone" : "desktop"}.png`),
     });
+    await page.keyboard.press("Escape");
+    // A sheet's saved source still shows the provider's current card.
+    await ward.evaluate((node) => {
+      const saved = document.createElement("codex-addon-rule-details") as HTMLElement & {
+        details: unknown;
+      };
+      const reference = { kind: "spell", id: "shield" };
+      saved.details = {
+        label: "Saved ward",
+        reference,
+        savedSources: [{ reference, name: "Shield", summary: "Saved.", hash: "a".repeat(64) }],
+      };
+      node.after(saved);
+    });
+    const saved = page
+      .locator("codex-addon-rule-details")
+      .filter({ has: page.getByRole("button", { name: "Saved ward", exact: true }) });
+    await saved.getByRole("button", { name: "Saved ward", exact: true }).click();
+    await saved.getByRole("heading", { name: "Shield", exact: true }).getByRole("link").waitFor();
+    assert.match(await saved.locator(".card-foot").innerText(), /^Fixture/u);
+    await page.keyboard.press("Escape");
+    await saved.evaluate((node) => node.remove());
     await installReviewedPackage(admin, csrf, id, wikiPackage(id, { version: "1.0.1" }), []);
     await ward.waitFor();
     await ward.getByRole("button", { name: "Ward", exact: true }).click();

@@ -22,12 +22,14 @@ disabled book.
 
 ## Preview cards
 
-A reference without its own `summary`, explanation or saved sources shows the
-resolving wiki provider's [preview card](../../examples/addons/API_V3.md#preview-cards)
-when the provider declares one: title and kind, badges, fact tiles, score cells,
-label/value lines, a level list and Markdown rules text, with the source and a
-link to the full entry. The card is requested on first hover, focus or open and
-cached for the view. Without a card the panel shows the resolve description.
+A reference without its own `summary` or explanation shows the resolving wiki
+provider's [preview card](../../examples/addons/API_V3.md#preview-cards) when
+the provider declares one: title and kind, badges, fact tiles, score cells,
+label/value lines, a level list and Markdown rules text, with the source. Saved
+sources do not change this; the card shows the current entry. The card is
+requested on first hover, focus or open and cached for the view. Without a card
+the panel shows the resolve description. Once the reference resolves, the
+panel's title links to the full entry.
 
 ## Interaction
 
@@ -39,7 +41,7 @@ Mouse hover offers a preview after a 300 ms dwell, so crossing a trigger or
 refreshing nearby results does not immediately cover neighboring controls.
 Pointer departure, activation, dismissal and disposal cancel pending previews.
 Keyboard focus remains immediate. Click, tap, Enter or Space pins a named non-modal
-dialog, with a visible close action and full-entry navigation inside. Escape
+dialog, with a visible close action and its title linking to the full entry. Escape
 closes it and restores the initiating control when appropriate. Moving onto the
 panel keeps it open; related references use one panel with a back path. Position
 and height follow the available viewport on scroll, resize and content updates.

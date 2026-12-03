@@ -282,7 +282,10 @@ for (const mobile of [false, true])
           .filter({ has: page.getByRole("button", { name: "Arcane Recovery", exact: true }) })
           .first();
         await feature.getByRole("button", { name: "Arcane Recovery", exact: true }).click();
-        await feature.getByRole("link", { name: "Open full rule", exact: true }).click();
+        await feature
+          .getByRole("heading", { name: "Arcane Recovery", exact: true })
+          .getByRole("link")
+          .click();
         await pane.locator("h1").filter({ hasText: "Arcane Recovery" }).waitFor();
         await go(page, "?kind=monster&id=aboleth");
         assert.equal(await pane.locator(".codex-tile-compact").count(), 6);
@@ -391,7 +394,9 @@ for (const mobile of [false, true])
         ["Equipment", "armor"],
       ] as const) {
         await details(name).getByRole("button", { name, exact: true }).click();
-        const full = details(name).getByRole("link", { name: "Open full rule", exact: true });
+        const full = details(name)
+          .getByRole("heading", { name: "Shield", exact: true })
+          .getByRole("link");
         await full.waitFor();
         assert.equal(await full.getAttribute("href"), `${route}?kind=${kind}&id=shield`);
         await page.keyboard.press("Escape");
@@ -408,7 +413,10 @@ for (const mobile of [false, true])
         fullPage: true,
       });
       await details("Fireball").getByRole("button", { name: "Fireball", exact: true }).click();
-      await details("Fireball").getByRole("link", { name: "Open full rule", exact: true }).click();
+      await details("Fireball")
+        .getByRole("heading", { name: "Fireball", exact: true })
+        .getByRole("link")
+        .click();
       await page.locator(".comp-reading-pane h1").filter({ hasText: "Fireball" }).waitFor();
       await page.goBack();
       await editWiki(page);

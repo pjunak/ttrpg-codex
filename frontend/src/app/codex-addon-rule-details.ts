@@ -176,7 +176,9 @@ export class CodexAddonRuleDetails extends LitElement {
     button.trigger:is(:hover,[aria-expanded="true"]){background:rgba(var(--accent-gold-rgb,121,84,0),.16);color:var(--accent-gold,#795400)}
     :is(button,a):focus-visible{outline:2px solid var(--accent-gold,#795400);outline-offset:3px}
     [popover]{position:fixed;inset:auto;margin:0;width:min(27rem,calc(100vw - 2rem));max-height:min(70vh,36rem);overflow:auto;box-sizing:border-box;padding:.9rem 1rem .7rem;border:1px solid rgba(var(--accent-gold-rgb,121,84,0),.22);border-radius:.6rem;background:var(--bg-raised,#fff);color:var(--text-light,#222);box-shadow:0 10px 35px #0004;font:400 var(--text-md,.95rem)/1.5 var(--font-ui,system-ui)}
-    h3,p{margin:.25rem 0 .7rem}h3{font-size:1.1rem;color:var(--text-parchment)}button.close{float:right;min-width:32px;min-height:32px;margin-left:1rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);font-size:var(--text-lg);line-height:1;cursor:pointer}button.close:hover{background:var(--surface-sunken);color:var(--text-parchment)}button.back{border:0;background:transparent;padding:0;margin:0 0 .5rem;color:var(--accent-gold);cursor:pointer;min-height:24px}dl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}dd{margin:0;overflow-wrap:anywhere}.sources{display:flex;gap:.5rem;flex-wrap:wrap}a{display:block;margin-top:.8rem;min-height:24px}small{display:block}
+    h3,p{margin:.25rem 0 .7rem}h3{font-size:1.1rem;color:var(--text-parchment)}
+    h3 a{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:.2em}h3 a:hover{color:var(--accent-gold);text-decoration-color:currentColor}
+    button.close{float:right;min-width:32px;min-height:32px;margin-left:1rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);font-size:var(--text-lg);line-height:1;cursor:pointer}button.close:hover{background:var(--surface-sunken);color:var(--text-parchment)}button.back{border:0;background:transparent;padding:0;margin:0 0 .5rem;color:var(--accent-gold);cursor:pointer;min-height:24px}dl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}dd{margin:0;overflow-wrap:anywhere}.sources{display:flex;gap:.5rem;flex-wrap:wrap}small{display:block}
     .card-head{display:flex;align-items:baseline;gap:.6rem}.card-head h3{flex:1;margin:0;font:700 var(--text-lg)/1.2 var(--font-title);color:var(--text-parchment)}.card-head button.close{float:none;margin:-.4rem -.5rem 0 0}
     .kind{font-size:var(--text-xs);color:var(--addon-meta-text);white-space:nowrap}
     .sub{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.2rem 0 .6rem;font-size:var(--text-sm)}
@@ -196,8 +198,7 @@ export class CodexAddonRuleDetails extends LitElement {
     .body :is(p,ul,ol,blockquote){margin:0 0 .45rem}.body :is(ul,ol){padding-left:1.2rem}.body strong{color:var(--text-parchment)}
     .body :is(h2,h3,h4){font:600 var(--text-xs)/1.2 var(--font-ui);color:var(--addon-meta-text);margin:.7rem 0 .3rem}
     .body .markdown-table-scroll{overflow-x:auto;margin:0 0 .45rem}.body table{border-collapse:collapse;font-size:var(--text-sm)}.body :is(th,td){border:1px solid var(--border-subtle);padding:.15rem .4rem;text-align:left}
-    .card-foot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-top:1px solid var(--border-subtle);margin-top:.5rem;padding-top:.45rem;font-size:var(--text-sm);color:var(--addon-meta-text)}
-    .card-foot a{display:inline;margin:0;color:var(--accent-gold);font-weight:500;text-decoration:none}.card-foot a:hover{text-decoration:underline}
+    .card-foot{border-top:1px solid var(--border-subtle);margin:.5rem 0 0;padding-top:.45rem;font-size:var(--text-sm);color:var(--addon-meta-text)}
   `;
   constructor() {
     super();
@@ -278,17 +279,11 @@ export class CodexAddonRuleDetails extends LitElement {
         : undefined)
     );
   }
-  /** A consumer's own summary or saved explanation takes the place of the provider's card. */
+  /** A consumer's own summary or explanation takes the place of the provider's card. */
   #requestCard(): void {
     const details = this.details,
       reference = this.#reference();
-    if (
-      this.#disposeCard ||
-      !reference ||
-      details.summary !== undefined ||
-      details.explanation ||
-      details.savedSources?.length
-    )
+    if (this.#disposeCard || !reference || details.summary !== undefined || details.explanation)
       return;
     const request: PreviewDetails = {
       reference,
@@ -404,11 +399,18 @@ export class CodexAddonRuleDetails extends LitElement {
         ? html`<button type="button" class="back" @click=${() => {
             this.details = this.#trail.pop()!;
           }}>${this.#ui.t("ruleDetails.back")}</button>`
-        : nothing;
+        : nothing,
+      // The title opens the full entry once the reference resolves.
+      title = (text: string) =>
+        html`<h3 id=${`${this.#id}-title`} tabindex="-1">${
+          this.link.status === "resolved"
+            ? html`<a href=${this.link.href} title=${this.#ui.t("ruleDetails.open")}>${text}</a>`
+            : text
+        }</h3>`;
+    // No whitespace between trigger and popover: inline, it would space off following punctuation.
     return html`<button type="button" class="trigger" part="trigger" aria-label=${this.compact ? this.#ui.t("ruleDetails.for", { name: data.label }) : data.label} aria-haspopup="dialog" aria-expanded=${this.opened} aria-controls=${this.#id}
       @pointerenter=${this.#hover} @pointerleave=${this.#leave}
-      @focus=${() => this.#show(false)} @blur=${this.#leave} @click=${() => this.#show(true)}>${this.compact ? "ⓘ" : data.label}</button>
-      <div id=${this.#id} popover="auto" role="dialog" aria-labelledby=${`${this.#id}-title`} @pointerenter=${() => clearTimeout(this.#hide)} @pointerleave=${this.#leave}
+      @focus=${() => this.#show(false)} @blur=${this.#leave} @click=${() => this.#show(true)}>${this.compact ? "ⓘ" : data.label}</button><div id=${this.#id} popover="auto" role="dialog" aria-labelledby=${`${this.#id}-title`} @pointerenter=${() => clearTimeout(this.#hide)} @pointerleave=${this.#leave}
         @toggle=${(event: ToggleEvent) => {
           const wasOpen = this.opened;
           this.opened = event.newState === "open";
@@ -420,9 +422,9 @@ export class CodexAddonRuleDetails extends LitElement {
         }}>
         ${
           card
-            ? this.#renderCard(card, close, back)
+            ? this.#renderCard(card, close, back, title(card.title))
             : html`${close}
-        <h3 id=${`${this.#id}-title`} tabindex="-1">${explanation?.label ?? data.label}</h3>
+        ${title(explanation?.label ?? data.label)}
         ${back}
         ${summary ? html`<p>${summary}</p>` : nothing}`
         }
@@ -440,10 +442,10 @@ export class CodexAddonRuleDetails extends LitElement {
           })}</div>`
             : nothing
         }
-        ${card ? nothing : this.link.status === "resolved" ? html`<a href=${this.link.href}>${this.#ui.t(data.savedSources?.length ? "ruleDetails.current" : "ruleDetails.open")}</a>` : data.reference || data.wiki ? html`<p role="status">${this.#ui.t(this.link.status === "loading" ? "ruleDetails.loading" : "ruleDetails.missing")}</p>` : nothing}
+        ${card || this.link.status === "resolved" || !(data.reference || data.wiki) ? nothing : html`<p role="status">${this.#ui.t(this.link.status === "loading" ? "ruleDetails.loading" : "ruleDetails.missing")}</p>`}
       </div>`;
   }
-  #renderCard(card: WikiPreview, close: unknown, back: unknown) {
+  #renderCard(card: WikiPreview, close: unknown, back: unknown, title: unknown) {
     const facts = (name: string, items: WikiPreview["tiles"]) =>
       items.length
         ? html`<dl class=${name}>${items.map(
@@ -452,7 +454,7 @@ export class CodexAddonRuleDetails extends LitElement {
           )}</dl>`
         : nothing;
     const foot = [card.source, card.more ? this.#ui.t("ruleDetails.more") : ""].filter(Boolean);
-    return html`<div class="card-head"><h3 id=${`${this.#id}-title`} tabindex="-1">${card.title}</h3>${card.kind ? html`<span class="kind">${card.kind}</span>` : nothing}${close}</div>
+    return html`<div class="card-head">${title}${card.kind ? html`<span class="kind">${card.kind}</span>` : nothing}${close}</div>
       ${back}
       ${
         card.subtitle || card.badges.length
@@ -471,7 +473,7 @@ export class CodexAddonRuleDetails extends LitElement {
           : nothing
       }
       ${card.body ? html`<div class="body"><codex-addon-markdown .source=${card.body}></codex-addon-markdown></div>` : nothing}
-      <div class="card-foot"><span>${foot.join(" · ")}</span>${this.link.status === "resolved" ? html`<a href=${this.link.href}>${this.#ui.t("ruleDetails.open")}</a>` : nothing}</div>`;
+      ${foot.length ? html`<p class="card-foot">${foot.join(" · ")}</p>` : nothing}`;
   }
 }
 function display(value: unknown): string {

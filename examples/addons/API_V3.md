@@ -612,7 +612,8 @@ Return only unique matches (omit missing/ambiguous references):
 
 For resolve, `index` is the reference's position. Search uses unique indices
 below the requested limit and requires a plain-text `label` (1–200 characters);
-optional `description` is at most 500 characters. An optional search `hint`
+optional `description` is plain text of at most 500 characters (write wiki
+links as their words and leave tables out). An optional search `hint`
 (`kind:id`, at most 300 characters, the kind one of the provider's declared
 kinds, without `[`, `]` or `|`) names the exact entry, so a writer can link
 other words to it; resolve responses must omit it. All returned targets must name
@@ -653,10 +654,11 @@ equal cells such as ability scores, `pairs` (16) label/value lines and `steps`
 12,000 characters, rendered by the host's safe renderer, so `[[Label|kind:id]]`
 references open in the same panel. Set `more` when the full entry has more
 than the card. Texts other than `body` are single-line plain text. Show the
-rules a reader needs at the table and leave lore and repeated facts to the full
-entry. A consumer that passes its own `summary` or saved explanation to
-[rule details](../../docs/reference/RULE_DETAILS.md) keeps it instead of the
-card; a failed or missing preview falls back to the resolve `description`.
+rules a reader needs at the table and leave lore, tables and repeated facts to
+the full entry, which the card's title opens. A consumer that passes its own
+`summary` or explanation to [rule details](../../docs/reference/RULE_DETAILS.md)
+keeps it instead of the card; a failed or missing preview falls back to the
+resolve `description`.
 
 Only one matching provider may resolve a reference. Multiple matches remain
 unresolved instead of choosing an installation-order winner. Failures offer
