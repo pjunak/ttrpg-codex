@@ -16,6 +16,7 @@ import {
   type CampaignPartyIdentity,
 } from "./campaign-party.js";
 import { campaignMarkdownText } from "./campaign-markdown.js";
+import { storedIconName } from "../ui/icons/index.js";
 
 export interface CampaignIdentity {
   readonly name: string;
@@ -345,7 +346,9 @@ function firstExcerpt(value: Readonly<Record<string, unknown>>, fields: readonly
 
 function shortIcon(value: unknown): string | undefined {
   const result = text(value);
-  return result !== "" && Array.from(result).length <= 4 ? result : undefined;
+  if (result === "") return undefined;
+  if (storedIconName(result) !== undefined) return result;
+  return Array.from(result).length <= 4 ? result : undefined;
 }
 
 function timestamp(value: unknown): string | undefined {

@@ -9,6 +9,7 @@ import { projectEntity, recordValue, stringList, text } from "./campaign-project
 import { groupTwinRecords, twinRepresentatives } from "./campaign-twins.js";
 import { campaignPages } from "./routes.js";
 import { uiText } from "./ui-localization.js";
+import { storedIconName } from "../ui/icons/index.js";
 
 export interface ArticleReference {
   readonly label: string;
@@ -63,7 +64,9 @@ function factionBadge(campaign: CampaignDataset, faction: unknown): string | und
     (item) => item.key === faction,
   );
   const badge = record ? text(recordValue(record)["badge"]) : "";
-  return badge !== "" && Array.from(badge).length <= 4 ? badge : undefined;
+  if (badge === "") return undefined;
+  if (storedIconName(badge) !== undefined) return badge;
+  return Array.from(badge).length <= 4 ? badge : undefined;
 }
 
 export function articleReferences(

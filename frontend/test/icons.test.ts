@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { articleReference } from "../src/app/article-context.js";
 import { bundledMarkerIcon, bundledMarkerSprite } from "../src/app/campaign-map.js";
+import { projectEntity } from "../src/app/campaign-projection.js";
+import { campaignPages } from "../src/app/routes.js";
+import type { CampaignDataset } from "../src/core/campaign-data.js";
 import {
   allMapMarkerIds,
   allUiArtSlots,
@@ -155,6 +159,49 @@ describe("icon style packs", () => {
     expect(storedIconPlainText("icon:dragon")).toBe("");
     expect(storedIconPlainText("🦉")).toBe("🦉");
     expect(storedIconPlainText("🛡")).toBe("🛡");
+
+    // Semantic icon tokens pass through short-icon guards in projections and article references.
+    const campaign: CampaignDataset = {
+      contractVersion: "campaign-data.v1",
+      collections: [
+        {
+          name: "factions",
+          shape: "keyed",
+          materialized: true,
+          revision: 1,
+          records: [
+            {
+              key: "drakes",
+              revision: 1,
+              value: { name: "Order of Drakes", badge: "icon:dragon" },
+            },
+            { key: "long", revision: 1, value: { name: "Long Badge", badge: "not-a-valid-token" } },
+          ],
+        },
+        {
+          name: "characters",
+          shape: "list",
+          materialized: true,
+          revision: 1,
+          records: [{ key: "kael", revision: 1, value: { name: "Kael", faction: "drakes" } }],
+        },
+        {
+          name: "settings",
+          shape: "keyed",
+          materialized: true,
+          revision: 1,
+          records: [],
+        },
+      ],
+    };
+    const factionsPage = campaignPages.find((p) => p.collection === "factions")!;
+    expect(projectEntity(campaign, campaign.collections[0]!.records[0]!, factionsPage).icon).toBe(
+      "icon:dragon",
+    );
+    expect(
+      projectEntity(campaign, campaign.collections[0]!.records[1]!, factionsPage).icon,
+    ).toBeUndefined();
+    expect(articleReference(campaign, "characters", "kael").icon).toBe("icon:dragon");
   });
 
   it("validates custom map marker overrides and serves them for active custom packs", () => {
