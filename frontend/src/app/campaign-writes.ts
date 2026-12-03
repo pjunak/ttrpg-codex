@@ -5,6 +5,7 @@ import type {
 } from "../core/campaign-mutations.js";
 import type { CampaignAppearanceSaveDetail } from "./campaign-appearance.js";
 import type { BrandingSaveDetail } from "./campaign-branding.js";
+import type { CampaignIconPacksSaveDetail } from "./campaign-icon-packs.js";
 import type { CampaignIdentitySaveDetail } from "./campaign-identity.js";
 import type { CampaignLanguageSaveDetail } from "./campaign-language.js";
 import type { MapSaveDetail, MapUploadDetail } from "./campaign-map.js";
@@ -31,6 +32,7 @@ export interface CampaignWrites {
   readonly "enum-starter": CampaignEnumStarterDetail;
   readonly "enum-delete": CampaignEnumDeleteMutation;
   readonly appearance: CampaignAppearanceSaveDetail;
+  readonly "icon-packs": CampaignIconPacksSaveDetail;
   readonly language: CampaignLanguageSaveDetail;
   readonly party: CampaignPartySaveDetail;
   readonly branding: BrandingSaveDetail;

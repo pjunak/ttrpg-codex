@@ -1,0 +1,306 @@
+import emptyArchiveUrl from "./scifi/art/empty-archive.webp";
+import emptyGraphUrl from "./scifi/art/empty-graph.webp";
+import fallbackCharacterUrl from "./scifi/art/fallback-character.webp";
+import fallbackCompanionUrl from "./scifi/art/fallback-companion.webp";
+import fallbackPartyUrl from "./scifi/art/fallback-party.webp";
+import loadingSealUrl from "./scifi/art/loading-seal.webp";
+import type { IconPack, VectorIconDefinition, VectorPath } from "../types.js";
+
+const p = (
+  d: string,
+  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
+): VectorPath => ({ kind: "path", d, ...extra });
+
+const c = (
+  cx: number,
+  cy: number,
+  r: number,
+  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
+): VectorPath => ({ kind: "circle", cx, cy, r, ...extra });
+
+const l = (x1: number, y1: number, x2: number, y2: number, opacity?: string): VectorPath =>
+  opacity === undefined
+    ? { kind: "line", x1, y1, x2, y2 }
+    : { kind: "line", x1, y1, x2, y2, opacity };
+
+const icon = (...paths: readonly VectorPath[]): VectorIconDefinition =>
+  Object.freeze({ kind: "vector", paths: Object.freeze(paths) });
+
+/**
+ * Sci-Fi Frontier icon pack.
+ * Chamfered orbital telemetry geometry, hexagonal shields, and starship HUD motifs.
+ */
+export const scifiIconPack: IconPack = Object.freeze({
+  id: "scifi",
+  icons: Object.freeze({
+    // Navigation & collections
+    overview: icon(
+      // Starship delta / command bridge
+      p("M12 3 19 19l-7-3.5L5 19l7-16Z"),
+      l(12, 8.5, 12, 15.5, "0.55"),
+    ),
+    party: icon(
+      // Hexagonal energy shield with delta core
+      p("M12 2.8 19.5 7v10L12 21.2 4.5 17V7L12 2.8Z"),
+      p("M12 7.5 15.6 15.5 12 13.8 8.4 15.5 12 7.5Z", { fill: "currentColor", opacity: "0.28" }),
+    ),
+    characters: icon(
+      // Space-suit helmet visor bust
+      p("M7.5 9.2a4.5 4.5 0 0 1 9 0v1.6a4.5 4.5 0 0 1-9 0V9.2Z"),
+      p("M8.8 9.4h6.4a1.4 1.4 0 0 1 0 2.8H8.8a1.4 1.4 0 0 1 0-2.8Z", {
+        fill: "currentColor",
+        opacity: "0.25",
+      }),
+      p("M4.8 19.8 7 16h10l2.2 3.8"),
+    ),
+    locations: icon(
+      // Planetary orbital beacon
+      c(12, 11, 4.5),
+      p("M4.2 13.2c-1-1.7 1.8-4.5 6.4-5.7 4.6-1.2 8.7-.6 9.5 1.1.8 1.7-1.9 4.2-6.5 5.4"),
+      l(12, 15.5, 12, 20.5),
+      l(9, 20.5, 15, 20.5),
+    ),
+    events: icon(
+      // Quantum chronometer / cycle ring
+      p("M12 4a8 8 0 1 1-7.2 4.5"),
+      p("M4.5 4.8v4h4"),
+      p("M12 8.2V12l3 2"),
+    ),
+    mysteries: icon(
+      // Anomaly scanner hex with question core
+      p("M12 3 19.2 7.2v9.6L12 21l-7.2-4.2V7.2L12 3Z"),
+      p("M10 9.6a2.1 2.1 0 0 1 4 .8c0 1.5-2 1.8-2 3.1"),
+      c(12, 16.4, 0.8, { fill: "currentColor" }),
+    ),
+    factions: icon(
+      // Syndicate split-chevron insignia
+      p("M12 3.2 20 8.5v7L12 20.8 4 15.5v-7l8-5.3Z"),
+      p("M8 10.2 12 7.8l4 2.4v3.6L12 16.2 8 13.8v-3.6Z", { fill: "currentColor", opacity: "0.22" }),
+    ),
+    pantheon: icon(
+      // Pulsar / twin-orbit nebula star
+      c(12, 12, 2.2, { fill: "currentColor" }),
+      p("M4.5 12c0-2.8 3.4-5 7.5-5s7.5 2.2 7.5 5-3.4 5-7.5 5-7.5-2.2-7.5-5Z"),
+      p("M12 4.5c2.8 0 5 3.4 5 7.5s-2.2 7.5-5 7.5-5-3.4-5-7.5 2.2-7.5 5-7.5Z", { opacity: "0.6" }),
+    ),
+    artifacts: icon(
+      // Isometric data-holocron / energy cube
+      p("M12 3.2 19.5 7.5v9L12 20.8 4.5 16.5v-9L12 3.2Z"),
+      l(12, 12, 12, 20.8),
+      l(12, 12, 19.5, 7.5),
+      l(12, 12, 4.5, 7.5),
+      c(12, 12, 1.5, { fill: "currentColor", opacity: "0.4" }),
+    ),
+    history: icon(
+      // Holo-datapad log
+      p("M6 3.5h9.5l3 3V20.5H6V3.5Z"),
+      p("M15.5 3.5v3h3"),
+      l(9, 10, 15.5, 10, "0.65"),
+      l(9, 13.2, 15.5, 13.2, "0.65"),
+      l(9, 16.4, 13, 16.4, "0.65"),
+    ),
+    companions: icon(
+      // Autonomous scout drone
+      c(12, 12, 4.2),
+      c(12, 12, 1.4, { fill: "currentColor" }),
+      p("M4 8.5 8 10.5M20 8.5 16 10.5M4 15.5 8 13.5M20 15.5 16 13.5"),
+    ),
+    "world-map": icon(
+      // Star-sector telemetry grid
+      p("M3.5 6 7 3.5h10L20.5 6v12L17 20.5H7L3.5 18V6Z"),
+      c(9.2, 9.5, 1.3, { fill: "currentColor" }),
+      c(15.5, 14.5, 1.3, { fill: "currentColor" }),
+      c(15.2, 8.8, 0.9, { fill: "currentColor", opacity: "0.65" }),
+      l(9.2, 9.5, 15.5, 14.5, "0.6"),
+      l(9.2, 9.5, 15.2, 8.8, "0.5"),
+    ),
+    graph: icon(
+      // Neural circuit constellation mesh
+      c(12, 5.5, 2),
+      c(5.5, 12, 2),
+      c(18.5, 12, 2),
+      c(12, 18.5, 2),
+      l(10.5, 7, 7, 10.5),
+      l(13.5, 7, 17, 10.5),
+      l(7, 13.5, 10.5, 17),
+      l(17, 13.5, 13.5, 17),
+      l(7.5, 12, 16.5, 12, "0.45"),
+    ),
+    addons: icon(
+      // Core microchip module
+      p("M7.5 7.5h9v9h-9Z"),
+      p("M10 10h4v4h-4Z", { fill: "currentColor", opacity: "0.28" }),
+      l(9.5, 4, 9.5, 7.5),
+      l(14.5, 4, 14.5, 7.5),
+      l(9.5, 16.5, 9.5, 20),
+      l(14.5, 16.5, 14.5, 20),
+      l(4, 9.5, 7.5, 9.5),
+      l(4, 14.5, 7.5, 14.5),
+      l(16.5, 9.5, 20, 9.5),
+      l(16.5, 14.5, 20, 14.5),
+    ),
+
+    // Shell & settings categories
+    search: icon(
+      // Optic scanner reticle
+      p("M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3"),
+      p("M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3"),
+      p("M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3"),
+      p("M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"),
+      c(12, 12, 3.6),
+      l(14.6, 14.6, 17.2, 17.2),
+    ),
+    dm: icon(
+      // Command deck overseer crest
+      p("M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"),
+      p("M8.5 13.5 12 8.2l3.5 5.3H8.5Z"),
+      l(9.5, 16, 14.5, 16, "0.6"),
+    ),
+    settings: icon(
+      // Hex-nut technical cog
+      p("M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6L12 3.2Z"),
+      c(12, 12, 3.2),
+      l(12, 3.2, 12, 6, "0.45"),
+      l(12, 18, 12, 20.8, "0.45"),
+    ),
+    appearance: icon(
+      // Spectral prism / phase ring
+      c(12, 12, 8.2),
+      p("M12 4.5 18.5 16H5.5L12 4.5Z", { fill: "currentColor", opacity: "0.22" }),
+    ),
+    branding: icon(
+      // Orbital emblem insignia
+      p("M12 3 19.5 12 12 21 4.5 12 12 3Z"),
+      c(12, 12, 2.8),
+      l(3, 12, 6.5, 12, "0.55"),
+      l(17.5, 12, 21, 12, "0.55"),
+    ),
+    sidebar: icon(
+      // HUD dock layout
+      p("M4 5.5 5.5 4h13L20 5.5v13L18.5 20h-13L4 18.5v-13Z"),
+      l(9.5, 4, 9.5, 20),
+      l(6, 9, 7.6, 9),
+      l(6, 12.5, 7.6, 12.5),
+      l(6, 16, 7.6, 16),
+    ),
+    sessions: icon(
+      // Command console display
+      p("M4 5.5h16l1 1v10l-1 1H4l-1-1v-10l1-1Z"),
+      l(8, 20.5, 16, 20.5),
+      l(12, 17.5, 12, 20.5),
+      p("M7 10.5 9.5 12 7 13.5"),
+      l(11.5, 13.5, 16, 13.5, "0.65"),
+    ),
+    recovery: icon(
+      // Quantum backup core / drive array
+      p("M5 5h14l1 1v4l-1 1H5l-1-1V6l1-1Z"),
+      p("M5 13h14l1 1v4l-1 1H5l-1-1v-4l1-1Z"),
+      c(8, 8, 0.9, { fill: "currentColor" }),
+      c(8, 16, 0.9, { fill: "currentColor" }),
+      l(12, 8, 16.5, 8, "0.6"),
+      l(12, 16, 16.5, 16, "0.6"),
+    ),
+    menu: icon(l(4, 6.5, 20, 6.5), l(6.5, 12, 17.5, 12), l(4, 17.5, 20, 17.5)),
+    eye: icon(
+      // Cybernetic optic sensor
+      p("M3 12 7.5 6.8h9L21 12l-4.5 5.2h-9L3 12Z"),
+      c(12, 12, 2.8),
+      c(12, 12, 0.9, { fill: "currentColor" }),
+    ),
+
+    // Actions, metadata & status
+    edit: icon(
+      // Laser stylus pen
+      p("M16.5 3.8 20.2 7.5 9.2 18.5 4.2 19.8 5.5 14.8 16.5 3.8Z"),
+      l(14, 6.3, 17.7, 10, "0.6"),
+    ),
+    delete: icon(
+      l(4.5, 6.5, 19.5, 6.5),
+      p("M9 6.5 10 4h4l1 2.5"),
+      p("M6.5 6.5 7.8 20h8.4l1.3-13.5"),
+      l(10, 10.5, 14, 16, "0.65"),
+      l(14, 10.5, 10, 16, "0.65"),
+    ),
+    add: icon(l(12, 4.5, 12, 19.5), l(4.5, 12, 19.5, 12)),
+    close: icon(l(6, 6, 18, 18), l(18, 6, 6, 18)),
+    check: icon(p("M4.8 12.5 9.6 17.3 19.2 6.8")),
+    link: icon(
+      p("M10 14 14 10"),
+      p("M11.2 7.2 13.8 4.6 19.4 10.2 16.8 12.8"),
+      p("M12.8 16.8 10.2 19.4 4.6 13.8 7.2 11.2"),
+    ),
+    download: icon(
+      l(12, 4, 12, 15),
+      p("M7.5 10.8 12 15.3l4.5-4.5"),
+      p("M4.5 16.5 6 19.5h12l1.5-3"),
+    ),
+    move: icon(
+      l(12, 3.5, 12, 20.5),
+      l(3.5, 12, 20.5, 12),
+      p("M9.5 6 12 3.5 14.5 6"),
+      p("M9.5 18 12 20.5 14.5 18"),
+      p("M6 9.5 3.5 12 6 14.5"),
+      p("M18 9.5 20.5 12 18 14.5"),
+    ),
+    target: icon(
+      // Orbital lock-on brackets
+      p("M4.5 8.5V5.5h3M16.5 5.5h3v3M19.5 15.5v3h-3M7.5 18.5h-3v-3"),
+      c(12, 12, 3.2),
+      c(12, 12, 0.9, { fill: "currentColor" }),
+    ),
+    globe: icon(
+      c(12, 12, 8.2),
+      l(3.8, 12, 20.2, 12),
+      p("M12 3.8v16.4", { opacity: "0.55" }),
+      c(12, 12, 4.4, { opacity: "0.55" }),
+    ),
+    clock: icon(p("M12 3.5 19.4 7.8v8.4L12 20.5 4.6 16.2V7.8L12 3.5Z"), p("M12 7.8V12l3.2 2")),
+    candle: icon(
+      // Signal beacon tower for Last Session
+      l(12, 8.5, 12, 20),
+      l(8.5, 20, 15.5, 20),
+      c(12, 7.2, 1.8, { fill: "currentColor" }),
+      p("M7.5 4.5a6.2 6.2 0 0 0 0 6.5M16.5 4.5a6.2 6.2 0 0 1 0 6.5", { opacity: "0.65" }),
+    ),
+    crown: icon(
+      // Fleet rank pips / star bar
+      p("M4 16.5 12 6l8 10.5H4Z"),
+      l(7.5, 19.5, 16.5, 19.5),
+    ),
+    heart: icon(
+      // Chamfered geometric bio-heart
+      p("M12 19.5 4.5 11.8V7.6L7.6 5h2.8L12 6.8 13.6 5h2.8l3.1 2.6v4.2L12 19.5Z"),
+    ),
+    flag: icon(l(6, 3.5, 6, 20.5), p("M6 5h12l-2.8 4L18 13H6")),
+    skull: icon(
+      p("M7 6.5 9.5 4h5L17 6.5v6.5l-2 2.2V19H9v-3.8L7 13V6.5Z"),
+      l(9.2, 9.5, 10.8, 9.5),
+      l(13.2, 9.5, 14.8, 9.5),
+    ),
+    sparkle: icon(p("M12 3 13.8 10.2 21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-1.8L12 3Z")),
+    warning: icon(
+      p("M12 3.8 20.5 19H3.5L12 3.8Z"),
+      l(12, 9.5, 12, 13.8),
+      c(12, 16.5, 0.7, { fill: "currentColor" }),
+    ),
+    "split-pane": icon(p("M4.5 5h15l1 1v12l-1 1h-15l-1-1V6l1-1Z"), l(12, 5, 12, 19)),
+    "chevron-down": icon(p("M6.5 9.2 12 14.8l5.5-5.6")),
+    highlight: icon(p("M15.2 4.5 19.5 8.8 10.8 17.5H6.5v-4.3l8.7-8.7Z"), l(4.5, 20, 19.5, 20)),
+    "list-menu": icon(
+      l(4.5, 7, 6.5, 7),
+      l(4.5, 12, 6.5, 12),
+      l(4.5, 17, 6.5, 17),
+      l(9.5, 7, 19.5, 7),
+      l(9.5, 12, 19.5, 12),
+      l(9.5, 17, 19.5, 17),
+    ),
+  }),
+  art: Object.freeze({
+    "loading-seal": loadingSealUrl,
+    "empty-graph": emptyGraphUrl,
+    "empty-archive": emptyArchiveUrl,
+    "fallback-character": fallbackCharacterUrl,
+    "fallback-party": fallbackPartyUrl,
+    "fallback-companion": fallbackCompanionUrl,
+  }),
+});

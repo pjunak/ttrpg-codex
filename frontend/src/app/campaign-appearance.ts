@@ -5,9 +5,19 @@ import {
   type CampaignRecord,
 } from "../core/campaign-data.js";
 import type { CampaignMutation } from "../core/campaign-mutations.js";
+import {
+  getCustomIconPacks,
+  isIconStyleID,
+  setActiveIconStyle,
+  setCustomIconPacks,
+  type IconStyleID,
+  type UiIconName,
+} from "../ui/icons/index.js";
+import { campaignIconPacks } from "./campaign-icon-packs.js";
 import type { MessageKey } from "./ui-localization.js";
 
 export type CampaignThemeID = "classic" | "moonlit";
+export type CampaignIconStyleID = IconStyleID;
 
 export interface CampaignThemeDefinition {
   readonly id: CampaignThemeID;
@@ -16,9 +26,17 @@ export interface CampaignThemeDefinition {
   readonly browserColor: string;
 }
 
+export interface CampaignIconStyleDefinition {
+  readonly id: CampaignIconStyleID;
+  readonly labelKey: MessageKey;
+  readonly hintKey: MessageKey;
+  readonly previewIcons: readonly UiIconName[];
+}
+
 export interface CampaignAppearanceSaveDetail {
   readonly expectedRevision: number;
-  readonly theme: CampaignThemeID;
+  readonly theme?: CampaignThemeID;
+  readonly iconStyle?: CampaignIconStyleID;
 }
 
 export class CampaignAppearanceEditError extends Error {
@@ -47,14 +65,65 @@ export const campaignThemes: readonly CampaignThemeDefinition[] = Object.freeze(
   }),
 ]);
 
+export const campaignIconStyles: readonly CampaignIconStyleDefinition[] = Object.freeze([
+  Object.freeze({
+    id: "medieval",
+    labelKey: "settings.iconStyleMedieval",
+    hintKey: "settings.iconStyleMedievalHint",
+    previewIcons: Object.freeze<readonly UiIconName[]>([
+      "overview",
+      "party",
+      "world-map",
+      "artifacts",
+      "history",
+      "mysteries",
+    ]),
+  }),
+  Object.freeze({
+    id: "modern",
+    labelKey: "settings.iconStyleModern",
+    hintKey: "settings.iconStyleModernHint",
+    previewIcons: Object.freeze<readonly UiIconName[]>([
+      "overview",
+      "party",
+      "world-map",
+      "artifacts",
+      "history",
+      "mysteries",
+    ]),
+  }),
+  Object.freeze({
+    id: "scifi",
+    labelKey: "settings.iconStyleScifi",
+    hintKey: "settings.iconStyleScifiHint",
+    previewIcons: Object.freeze<readonly UiIconName[]>([
+      "overview",
+      "party",
+      "world-map",
+      "artifacts",
+      "history",
+      "mysteries",
+    ]),
+  }),
+]);
+
 /** The cached site default, so startup and the sign-in page avoid a flash. */
 const siteStorageKey = "codex_theme";
 /** This browser's own theme; absent while it follows the site. */
 const personalStorageKey = "codex_personal_theme";
+/** The cached site default icon style. */
+const siteIconStyleStorageKey = "codex_icon_style";
+/** This browser's own icon style; absent while it follows the site. */
+const personalIconStyleStorageKey = "codex_personal_icon_style";
+
 const themeChangeTarget = new EventTarget();
 let personalThemeValue = readTheme(personalStorageKey);
 let siteThemeValue = readTheme(siteStorageKey) ?? "classic";
 let activeThemeValue = resolveActiveTheme();
+
+let personalIconStyleValue = readIconStyle(personalIconStyleStorageKey);
+let siteIconStyleValue = readIconStyle(siteIconStyleStorageKey) ?? "medieval";
+let activeIconStyleValue = resolveActiveIconStyle();
 
 export function campaignAppearanceRecord(campaign: CampaignDataset): CampaignRecord | undefined {
   return campaignCollection(campaign, "settings").records.find(({ key }) => key === "appearance");
@@ -66,35 +135,64 @@ export function campaignTheme(campaign: CampaignDataset): CampaignThemeID {
   return isRecord(value) && isCampaignThemeID(value["theme"]) ? value["theme"] : "classic";
 }
 
+/** The campaign's site default icon style. */
+export function campaignIconStyle(campaign: CampaignDataset): CampaignIconStyleID {
+  const value = campaignAppearanceRecord(campaign)?.value;
+  return isRecord(value) && isCampaignIconStyleID(value["iconStyle"])
+    ? value["iconStyle"]
+    : "medieval";
+}
+
 export function prepareCampaignAppearanceSave(
   campaign: CampaignDataset,
   detail: CampaignAppearanceSaveDetail,
 ): CampaignMutation {
   const record = campaignAppearanceRecord(campaign);
-  if (!Number.isSafeInteger(detail.expectedRevision) || !isCampaignThemeID(detail.theme))
+  const hasTheme = detail.theme !== undefined;
+  const hasIconStyle = detail.iconStyle !== undefined;
+  if (
+    !Number.isSafeInteger(detail.expectedRevision) ||
+    (!hasTheme && !hasIconStyle) ||
+    (hasTheme && !isCampaignThemeID(detail.theme)) ||
+    (hasIconStyle && !isCampaignIconStyleID(detail.iconStyle))
+  )
     throw invalidAppearance();
   if (detail.expectedRevision !== (record?.revision ?? 0)) {
     throw new CampaignAppearanceEditError("campaign appearance revision is stale", "stale");
   }
   const current = record === undefined ? {} : record.value;
   if (!isRecord(current)) throw invalidAppearance();
+  const next: Record<string, unknown> = { ...current };
+  if (hasTheme) next["theme"] = detail.theme;
+  if (hasIconStyle) next["iconStyle"] = detail.iconStyle;
   return Object.freeze({
     operation: "put",
     collection: "settings",
     key: "appearance",
     expectedRevision: detail.expectedRevision,
-    value: Object.freeze({ ...current, theme: detail.theme }),
+    value: Object.freeze(next),
   });
 }
 
-/** Shows this browser's theme before the campaign loads. */
+/** Shows this browser's theme and icon style before the campaign loads. */
 export function initializeCachedCampaignTheme(): void {
   applyThemeToDocument(activeThemeValue);
+  applyIconStyleToDocument(activeIconStyleValue);
 }
 
-/** Makes the campaign's default the site theme this browser resolves against. */
+/** Makes the campaign's defaults and custom icon packs active. */
 export function applyCampaignTheme(campaign: CampaignDataset): void {
+  const previousCustomSignature = JSON.stringify(getCustomIconPacks());
+  const nextPacks = campaignIconPacks(campaign);
+  setCustomIconPacks(nextPacks);
+  const customPacksChanged = JSON.stringify(nextPacks) !== previousCustomSignature;
+  if (personalIconStyleValue !== undefined && !isCampaignIconStyleID(personalIconStyleValue)) {
+    personalIconStyleValue = undefined;
+    removeStorage(personalIconStyleStorageKey);
+  }
   applySiteTheme(campaignTheme(campaign));
+  applySiteIconStyle(campaignIconStyle(campaign));
+  if (customPacksChanged) updateIconStyle(true);
 }
 
 export function applySiteTheme(theme: CampaignThemeID): void {
@@ -102,7 +200,7 @@ export function applySiteTheme(theme: CampaignThemeID): void {
   const changed = theme !== siteThemeValue;
   siteThemeValue = theme;
   writeStorage(siteStorageKey, theme);
-  update(changed);
+  updateTheme(changed);
 }
 
 /** This browser's own theme, or undefined when it follows the site default. */
@@ -126,12 +224,44 @@ export function setPersonalTheme(theme: CampaignThemeID | undefined): void {
   personalThemeValue = theme;
   if (theme === undefined) removeStorage(personalStorageKey);
   else writeStorage(personalStorageKey, theme);
-  update(changed);
+  updateTheme(changed);
+}
+
+export function applySiteIconStyle(style: CampaignIconStyleID): void {
+  if (!isCampaignIconStyleID(style)) return;
+  const changed = style !== siteIconStyleValue;
+  siteIconStyleValue = style;
+  writeStorage(siteIconStyleStorageKey, style);
+  updateIconStyle(changed);
+}
+
+/** This browser's own icon style, or undefined when it follows the site default. */
+export function personalIconStyle(): CampaignIconStyleID | undefined {
+  return personalIconStyleValue;
+}
+
+export function siteIconStyle(): CampaignIconStyleID {
+  return siteIconStyleValue;
+}
+
+/** The icon style this browser shows: its own choice, otherwise the site default. */
+export function activeIconStyle(): CampaignIconStyleID {
+  return activeIconStyleValue;
+}
+
+/** Chooses this browser's icon style, or follows the site default when undefined. */
+export function setPersonalIconStyle(style: CampaignIconStyleID | undefined): void {
+  if (style !== undefined && !isCampaignIconStyleID(style)) return;
+  const changed = style !== personalIconStyleValue;
+  personalIconStyleValue = style;
+  if (style === undefined) removeStorage(personalIconStyleStorageKey);
+  else writeStorage(personalIconStyleStorageKey, style);
+  updateIconStyle(changed);
 }
 
 /**
  * Notifies `listener` after the personal choice, the site default or the
- * active theme changes; returns an unsubscribe function.
+ * active theme/icon style changes; returns an unsubscribe function.
  */
 export function onThemeChange(listener: () => void, signal?: AbortSignal): () => void {
   const handler = (): void => listener();
@@ -143,15 +273,31 @@ export function isCampaignThemeID(value: unknown): value is CampaignThemeID {
   return value === "classic" || value === "moonlit";
 }
 
+export function isCampaignIconStyleID(value: unknown): value is CampaignIconStyleID {
+  return isIconStyleID(value);
+}
+
 function resolveActiveTheme(): CampaignThemeID {
   return personalThemeValue ?? siteThemeValue;
 }
 
-function update(changed: boolean): void {
+function resolveActiveIconStyle(): CampaignIconStyleID {
+  return personalIconStyleValue ?? siteIconStyleValue;
+}
+
+function updateTheme(changed: boolean): void {
   const next = resolveActiveTheme();
   if (next === activeThemeValue && !changed) return;
   activeThemeValue = next;
   applyThemeToDocument(next);
+  themeChangeTarget.dispatchEvent(new Event("change"));
+}
+
+function updateIconStyle(changed: boolean): void {
+  const next = resolveActiveIconStyle();
+  if (next === activeIconStyleValue && !changed) return;
+  activeIconStyleValue = next;
+  applyIconStyleToDocument(next);
   themeChangeTarget.dispatchEvent(new Event("change"));
 }
 
@@ -163,6 +309,12 @@ function applyThemeToDocument(theme: CampaignThemeID): void {
   meta?.setAttribute("content", definition.browserColor);
 }
 
+function applyIconStyleToDocument(style: CampaignIconStyleID): void {
+  setActiveIconStyle(style);
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset["iconStyle"] = style;
+}
+
 function invalidAppearance(): CampaignAppearanceEditError {
   return new CampaignAppearanceEditError("campaign appearance edit is invalid");
 }
@@ -170,6 +322,11 @@ function invalidAppearance(): CampaignAppearanceEditError {
 function readTheme(key: string): CampaignThemeID | undefined {
   const stored = readStorage(key);
   return isCampaignThemeID(stored) ? stored : undefined;
+}
+
+function readIconStyle(key: string): CampaignIconStyleID | undefined {
+  const stored = readStorage(key);
+  return isCampaignIconStyleID(stored) ? stored : undefined;
 }
 
 function readStorage(key: string): string | null {

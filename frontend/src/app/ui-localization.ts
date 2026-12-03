@@ -1,6 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isRecord } from "../core/boundary.js";
 import { interpolate, isLocaleTag, selectPluralForm } from "../core/message-catalog.js";
+import { onIconStyleChange } from "../ui/icons/index.js";
 import {
   hostLocales,
   hostMessage,
@@ -47,6 +48,7 @@ export class UiLocalizationController implements ReactiveController {
   readonly #onChange = (): void => {
     this.#host.requestUpdate();
   };
+  #unsubscribeIcons: (() => void) | undefined;
 
   constructor(host: ReactiveControllerHost) {
     this.#host = host;
@@ -55,9 +57,12 @@ export class UiLocalizationController implements ReactiveController {
 
   hostConnected(): void {
     localeChangeTarget.addEventListener("change", this.#onChange);
+    this.#unsubscribeIcons = onIconStyleChange(this.#onChange);
   }
   hostDisconnected(): void {
     localeChangeTarget.removeEventListener("change", this.#onChange);
+    this.#unsubscribeIcons?.();
+    this.#unsubscribeIcons = undefined;
   }
   get locale(): UiLocale {
     return activeLocale;

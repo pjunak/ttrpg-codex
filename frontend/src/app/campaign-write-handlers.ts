@@ -15,6 +15,7 @@ import {
   CampaignAppearanceEditError,
   prepareCampaignAppearanceSave,
 } from "./campaign-appearance.js";
+import { CampaignIconPacksEditError, prepareCampaignIconPacksSave } from "./campaign-icon-packs.js";
 import { BrandingEditError, prepareBrandingSave } from "./campaign-branding.js";
 import { CampaignLanguageEditError, prepareCampaignLanguageSave } from "./campaign-language.js";
 import { CampaignIdentityEditError, prepareCampaignIdentitySave } from "./campaign-identity.js";
@@ -294,6 +295,33 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
           true,
         );
       return failed(uiText("Appearance could not be saved: {0}", { "0": uiRequestError(cause) }));
+    },
+  },
+  "icon-packs": {
+    manage: () => true,
+    async write(context, detail) {
+      return {
+        results: await context.commit([prepareCampaignIconPacksSave(context.campaign, detail)]),
+      };
+    },
+    failure(cause) {
+      if (cause instanceof CampaignIconPacksEditError)
+        return cause.kind === "stale"
+          ? failed(
+              uiText(
+                "Custom icon packs changed elsewhere. Review the current packs and try again.",
+              ),
+              true,
+            )
+          : failed(cause.message);
+      if (conflictResponse(cause))
+        return failed(
+          uiText("Custom icon packs changed while saving. Review the current packs and try again."),
+          true,
+        );
+      return failed(
+        uiText("Custom icon packs could not be saved: {0}", { "0": uiRequestError(cause) }),
+      );
     },
   },
   language: {
