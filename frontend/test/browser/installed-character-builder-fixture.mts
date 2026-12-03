@@ -122,6 +122,8 @@ export async function openSheet(
         )
           requests.add(request);
       };
+      // A play command names no revision on its first send, so compare with the saved one.
+      const before = (await f.call("load", { key })).revision as number;
       page.on("request", started);
       try {
         // Only a write started by this action can acknowledge it. Reuse its
@@ -134,11 +136,7 @@ export async function openSheet(
         const result = (await response.json()).result;
         assert.equal(result?.status, "ready", JSON.stringify(result));
         assert.equal(result.key, key, "The acknowledgement must belong to this character");
-        assert.equal(
-          result.revision,
-          response.request().postDataJSON().params.expectedRevision + 1,
-          "A new UI action must commit its next revision",
-        );
+        assert.equal(result.revision, before + 1, "A new UI action must commit its next revision");
         await status.filter({ hasText: locale === "cs" ? /^Uloženo$/ : /^Saved$/ }).waitFor();
         return result as Record<string, any>;
       } finally {
