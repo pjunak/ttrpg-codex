@@ -2,7 +2,7 @@ import { previewResourceURL } from "../core/player-preview.js";
 import { requestNavigation } from "./address.js";
 import { cardEditLink } from "../ui/card-actions.js";
 import { artwork } from "../ui/artwork.js";
-import { uiArt, uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, storedIconName, uiArt, uiIcon } from "../ui/icons/index.js";
 import { LitElement, html, nothing } from "lit";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -170,7 +170,7 @@ export class CodexDashboard extends LitElement {
     return html`
       <section class="chronicle-section party-section" aria-labelledby="party-heading">
         <div class="section-heading">
-          <h2 id="party-heading"><span aria-hidden="true">${model.partyIdentity.badge === "🛡" ? uiIcon("party") : model.partyIdentity.badge}</span> ${model.partyIdentity.name}</h2>
+          <h2 id="party-heading"><span aria-hidden="true">${renderStoredIcon(model.partyIdentity.badge, { fallback: "party" })}</span> ${model.partyIdentity.name}</h2>
           <div class="party-section-actions">
             ${compact ? html`<a href="/party">${this.#ui.t("dashboard.openRoster")}</a>` : nothing}
             <button class="ui-action" type="button" title=${this.#ui.t("dashboard.addPartyMember")}
@@ -214,10 +214,14 @@ export class CodexDashboard extends LitElement {
   }
 
   #companion(companion: EntitySummary) {
+    const iconName =
+      companion.icon && companion.icon !== "🐾" ? storedIconName(companion.icon) : undefined;
     const fallback =
-      companion.icon && companion.icon !== "🐾"
-        ? companion.icon
-        : uiArt("fallback-companion", { className: "ui-art-fallback" });
+      iconName !== undefined
+        ? uiIcon(iconName)
+        : companion.icon && companion.icon !== "🐾"
+          ? companion.icon
+          : uiArt("fallback-companion", { className: "ui-art-fallback" });
     return html`<div class="party-record-card ui-card">
       <a class="companion" href=${companion.route}>
         ${artwork({ source: previewResourceURL(companion.portrait), className: "companion-mark", fallback, loading: "lazy" })}
@@ -287,10 +291,13 @@ export class CodexDashboard extends LitElement {
 }
 
 function portrait(entity: EntitySummary) {
+  const iconName = entity.icon && entity.icon !== "🛡" ? storedIconName(entity.icon) : undefined;
   const fallback =
-    entity.icon && entity.icon !== "🛡"
-      ? entity.icon
-      : uiArt("fallback-character", { className: "ui-art-fallback" });
+    iconName !== undefined
+      ? uiIcon(iconName)
+      : entity.icon && entity.icon !== "🛡"
+        ? entity.icon
+        : uiArt("fallback-character", { className: "ui-art-fallback" });
   return artwork({
     source: previewResourceURL(entity.portrait),
     className: `party-portrait${entity.portrait === undefined ? " portrait-fallback" : ""}`,

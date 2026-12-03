@@ -19,15 +19,23 @@
 }
 
 .ui-icon-sprite,
-.ui-art-sprite {
+.ui-art-sprite,
+.ui-marker-sprite {
   background-image: var(--ui-sprite-src);
   background-position: var(--ui-sprite-pos);
   background-repeat: no-repeat;
   background-size: var(--ui-sprite-size);
 }
 
+.ui-marker-sprite {
+  display: inline-block;
+  width: 100%;
+  height: 100%;
+}
+
 .ui-icon.is-pixelated,
-.ui-art.is-pixelated {
+.ui-art.is-pixelated,
+.ui-marker-sprite.is-pixelated {
   image-rendering: pixelated;
 }
 

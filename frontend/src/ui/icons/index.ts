@@ -18,6 +18,7 @@ import type {
 } from "./types.js";
 
 export {
+  allMapMarkerIds,
   allUiArtSlots,
   allUiIconNames,
   type ArtDefinition,
@@ -92,6 +93,7 @@ export function setCustomIconPacks(packs: readonly CustomIconPack[]): void {
         sheets: custom.sheets,
         icons: Object.freeze({ ...base.icons, ...custom.icons }),
         art: Object.freeze({ ...base.art, ...custom.art }),
+        ...(custom.markers ? { markers: custom.markers } : {}),
       }),
     );
   }
@@ -129,6 +131,83 @@ export function isUiIconName(value: unknown): value is UiIconName {
   return typeof value === "string" && Object.hasOwn(medievalIconPack.icons, value);
 }
 
+const STORED_ICON_PREFIX = "icon:";
+const LEGACY_DEFAULT_ICON_MAP: Readonly<Record<string, UiIconName>> = Object.freeze({
+  "🛡": "party",
+  "🛡️": "party",
+  "⚑": "flag",
+  "✝": "cross",
+  "✝️": "cross",
+  "🐾": "companions",
+});
+
+/** Encodes a semantic icon name for persistence in badge/icon text fields. */
+export function storedIconToken(name: UiIconName): string {
+  return `${STORED_ICON_PREFIX}${name}`;
+}
+
+/**
+ * Resolves a stored badge/icon value (`icon:<name>` or a built-in default glyph)
+ * to a styled UI icon name, leaving user-authored text and custom emojis untouched.
+ */
+export function storedIconName(value: string | undefined): UiIconName | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (trimmed.startsWith(STORED_ICON_PREFIX)) {
+    const candidate = trimmed.slice(STORED_ICON_PREFIX.length);
+    return isUiIconName(candidate) ? candidate : undefined;
+  }
+  return LEGACY_DEFAULT_ICON_MAP[trimmed];
+}
+
+/** Returns plain text for native `<option>` labels without exposing raw `icon:` tokens. */
+export function storedIconPlainText(value: string | undefined): string {
+  if (!value) return "";
+  const trimmed = value.trim();
+  if (
+    trimmed.startsWith(STORED_ICON_PREFIX) &&
+    isUiIconName(trimmed.slice(STORED_ICON_PREFIX.length))
+  ) {
+    return "";
+  }
+  return trimmed;
+}
+
+/** Renders a stored icon token or default glyph via the active pack, or literal text otherwise. */
+export function renderStoredIcon(
+  value: string | undefined,
+  options: UiIconOptions & { readonly fallback?: UiIconName } = {},
+): TemplateResult | string | typeof nothing {
+  const resolved = storedIconName(value);
+  if (resolved) return uiIcon(resolved, options);
+  const trimmed = value?.trim() ?? "";
+  if (trimmed) return trimmed;
+  if (options.fallback) return uiIcon(options.fallback, options);
+  return nothing;
+}
+
+export type ResolvedMarkerIcon =
+  | { readonly kind: "image"; readonly src: string }
+  | {
+      readonly kind: "sprite";
+      readonly sheet: SpriteSheetDefinition;
+      readonly sprite: SpriteIconDefinition;
+    };
+
+/** Returns a custom pack's override for a bundled map marker ID, if any. */
+export function uiMarker(
+  markerId: string,
+  style: IconStyleID = currentIconStyle,
+): ResolvedMarkerIcon | undefined {
+  const pack = iconPack(style);
+  const definition = pack.markers?.[markerId];
+  if (!definition) return undefined;
+  if (typeof definition === "string") return { kind: "image", src: definition };
+  const sheet = pack.sheets?.[definition.sheet];
+  if (!sheet) return undefined;
+  return { kind: "sprite", sheet, sprite: definition };
+}
+
 export interface UiIconOptions {
   readonly className?: string;
   readonly style?: IconStyleID;
@@ -141,7 +220,10 @@ export interface UiArtOptions {
   readonly label?: string;
 }
 
-function spriteVars(sheet: SpriteSheetDefinition, sprite: SpriteIconDefinition): string {
+export function spriteStyleVars(
+  sheet: SpriteSheetDefinition,
+  sprite: SpriteIconDefinition,
+): string {
   const x = sheet.columns <= 1 ? 0 : (sprite.col / (sheet.columns - 1)) * 100;
   const y = sheet.rows <= 1 ? 0 : (sprite.row / (sheet.rows - 1)) * 100;
   return `--ui-sprite-src: url("${sheet.src}"); --ui-sprite-size: ${sheet.columns * 100}% ${sheet.rows * 100}%; --ui-sprite-pos: ${x}% ${y}%`;
@@ -203,7 +285,7 @@ export function uiIcon(name: UiIconName, options: UiIconOptions = {}): TemplateR
       return html`<span
         class=${classes}
         data-ui-icon=${name}
-        style=${spriteVars(sheet, definition)}
+        style=${spriteStyleVars(sheet, definition)}
         role=${label === undefined ? nothing : "img"}
         aria-label=${label ?? nothing}
         aria-hidden=${label === undefined ? "true" : nothing}
@@ -240,7 +322,7 @@ export function createUiIcon(
       const span = doc.createElement("span");
       span.className = `ui-icon ui-icon-sprite${sheet.pixelated ? " is-pixelated" : ""}${options.className ? ` ${options.className}` : ""}`;
       span.setAttribute("data-ui-icon", name);
-      span.setAttribute("style", spriteVars(sheet, definition));
+      span.setAttribute("style", spriteStyleVars(sheet, definition));
       applyAccessibility(span, options.label);
       return span;
     }
@@ -305,7 +387,7 @@ export function uiArt(slot: UiArtSlot, options: UiArtOptions = {}): TemplateResu
       return html`<span
         class=${classes}
         data-ui-art=${slot}
-        style=${spriteVars(sheet, definition)}
+        style=${spriteStyleVars(sheet, definition)}
         role=${label === undefined ? nothing : "img"}
         aria-label=${label ?? nothing}
         aria-hidden=${label === undefined ? "true" : nothing}

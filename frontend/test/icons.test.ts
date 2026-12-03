@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { bundledMarkerIcon, bundledMarkerSprite } from "../src/app/campaign-map.js";
 import {
+  allMapMarkerIds,
   allUiArtSlots,
   allUiIconNames,
   CUSTOM_ICON_PACK_CONTRACT,
@@ -10,12 +12,17 @@ import {
   isUiIconName,
   matchUploadFilename,
   parseCustomIconPack,
+  renderStoredIcon,
   setActiveIconStyle,
   setCustomIconPacks,
   slugifyPackID,
   starterIconPackTemplate,
+  storedIconName,
+  storedIconPlainText,
+  storedIconToken,
   uiArt,
   uiIcon,
+  uiMarker,
 } from "../src/ui/icons/index.js";
 
 const TINY_PNG =
@@ -120,9 +127,69 @@ describe("icon style packs", () => {
   it("matches upload filenames and slugifies pack IDs", () => {
     expect(matchUploadFilename("overview.svg")).toEqual({ kind: "icon", name: "overview" });
     expect(matchUploadFilename("world_map.png")).toEqual({ kind: "icon", name: "world-map" });
+    expect(matchUploadFilename("dragon.svg")).toEqual({ kind: "icon", name: "dragon" });
     expect(matchUploadFilename("loading_seal.webp")).toEqual({ kind: "art", slot: "loading-seal" });
+    expect(matchUploadFilename("castle.png")).toEqual({ kind: "marker", id: "castle" });
+    expect(matchUploadFilename("major-city.webp")).toEqual({ kind: "marker", id: "major_city" });
+    expect(matchUploadFilename("marker-fortress.png")).toEqual({ kind: "marker", id: "fortress" });
+    expect(matchUploadFilename("fortress.svg")).toEqual({ kind: "icon", name: "fortress" });
     expect(matchUploadFilename("random-photo.jpg")).toBeUndefined();
     expect(slugifyPackID("Cyberpunk 2099!")).toBe("cyberpunk-2099");
     expect(slugifyPackID("Medieval")).toBe("custom-medieval");
+  });
+
+  it("resolves stored icon tokens and default glyphs without touching custom user text", () => {
+    expect(storedIconToken("dragon")).toBe("icon:dragon");
+    expect(storedIconName("icon:dragon")).toBe("dragon");
+    expect(storedIconName("icon:not-real")).toBeUndefined();
+    expect(storedIconName("🛡")).toBe("party");
+    expect(storedIconName("⚑")).toBe("flag");
+    expect(storedIconName("✝")).toBe("cross");
+    expect(storedIconName("🐾")).toBe("companions");
+    // User-authored emojis and plain text stay literal.
+    expect(storedIconName("🦉")).toBeUndefined();
+    expect(storedIconName("⚔")).toBeUndefined();
+    expect(storedIconName("★")).toBeUndefined();
+    expect(renderStoredIcon("🦉")).toBe("🦉");
+    expect(typeof renderStoredIcon("icon:dragon")).toBe("object");
+    expect(storedIconPlainText("icon:dragon")).toBe("");
+    expect(storedIconPlainText("🦉")).toBe("🦉");
+    expect(storedIconPlainText("🛡")).toBe("🛡");
+  });
+
+  it("validates custom map marker overrides and serves them for active custom packs", () => {
+    expect(allMapMarkerIds.length).toBe(28);
+    expect(bundledMarkerIcon("castle")).toBe("/icons-defaults/castle.svg");
+    expect(bundledMarkerSprite("castle")).toBeUndefined();
+
+    const custom = parseCustomIconPack({
+      ...starterIconPackTemplate(),
+      id: "atlas-custom",
+      name: "Atlas Custom",
+      sheets: { pins: { src: TINY_PNG, columns: 4, rows: 2, pixelated: true } },
+      markers: {
+        castle: TINY_PNG,
+        tower: { kind: "sprite", sheet: "pins", col: 3, row: 1 },
+      },
+    });
+    setCustomIconPacks([custom]);
+    setActiveIconStyle("atlas-custom");
+
+    expect(uiMarker("castle")).toEqual({ kind: "image", src: TINY_PNG });
+    expect(bundledMarkerIcon("castle")).toBe(TINY_PNG);
+    expect(bundledMarkerIcon("tower")).toBeUndefined();
+    expect(bundledMarkerSprite("tower")).toEqual({
+      style: `--ui-sprite-src: url("${TINY_PNG}"); --ui-sprite-size: 400% 200%; --ui-sprite-pos: 100% 100%`,
+      pixelated: true,
+    });
+    // Non-overridden markers keep the bundled default SVG.
+    expect(bundledMarkerIcon("village")).toBe("/icons-defaults/village.svg");
+
+    expect(() =>
+      parseCustomIconPack({
+        ...starterIconPackTemplate(),
+        markers: { "unknown-pin": TINY_PNG },
+      }),
+    ).toThrow();
   });
 });

@@ -294,6 +294,139 @@ export const scifiIconPack: IconPack = Object.freeze({
       l(9.5, 12, 19.5, 12),
       l(9.5, 17, 19.5, 17),
     ),
+
+    // Sci-Fi syndicate & status emblems
+    shield: icon(
+      p("M12 3 19.5 7.2v9.6L12 21l-7.5-4.2V7.2L12 3Z"),
+      p("M12 7.5 16 10v4l-4 2.5L8 14v-4l4-2.5Z", { fill: "currentColor", opacity: "0.25" }),
+    ),
+    blades: icon(
+      // Crossed plasma sabers
+      l(5, 5, 16, 16),
+      l(19, 5, 8, 16),
+      l(15.5, 15.5, 19.5, 19.5),
+      l(8.5, 15.5, 4.5, 19.5),
+      l(14, 17.5, 17.5, 14),
+      l(6.5, 14, 10, 17.5),
+    ),
+    dagger: icon(p("M19 4 10 13l2 2 7-11Z"), l(9.5, 12.5, 5, 19), l(8, 11, 13, 16)),
+    bow: icon(
+      // Railgun / targeting vector
+      p("M4.5 12h15"),
+      p("M14.5 7.5 19.5 12l-5 4.5"),
+      p("M8 8.5 5 12l3 3.5", { opacity: "0.55" }),
+    ),
+    fortress: icon(
+      // Orbital defense station
+      p("M12 3.5 18 7v10l-6 3.5L6 17V7l6-3.5Z"),
+      l(3, 12, 6, 12),
+      l(18, 12, 21, 12),
+      c(12, 12, 2.5),
+    ),
+    scales: icon(
+      // Equilibrium telemetry bars
+      l(12, 4, 12, 20),
+      l(4.5, 9, 19.5, 9),
+      p("M4.5 9 3.5 14h4L6.5 9M17.5 9l-1 5h4l-1-5"),
+      l(8, 20, 16, 20),
+    ),
+    flame: icon(
+      // Fusion plasma core
+      p("M12 3.2 17.5 11.5 12 20.5 6.5 11.5 12 3.2Z"),
+      c(12, 12, 2.2, { fill: "currentColor", opacity: "0.35" }),
+    ),
+    moon: icon(
+      // Orbital crescent
+      p("M17.5 15.2A7.5 7.5 0 0 1 8.8 6.5a7.5 7.5 0 1 0 8.7 8.7Z"),
+      c(16, 7.5, 1, { fill: "currentColor" }),
+    ),
+    sun: icon(
+      // Stellar corona
+      c(12, 12, 4.2),
+      p(
+        "M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.2 2.2M16.3 16.3l2.2 2.2M18.5 5.5l-2.2 2.2M7.7 16.3l-2.2 2.2",
+      ),
+    ),
+    star: icon(p("M12 2.8 14.4 9l6.4.4-5 4 1.6 6.2L12 16.2l-5.4 3.4 1.6-6.2-5-4L9.6 9 12 2.8Z")),
+    dragon: icon(
+      // Void leviathan / cyber-wyrm chevron
+      p("M5 17.5 9.5 8.5 15 5l4.5 2.5-3 3.5 2.5 2.5-5 1.5-2.5 4.5H5Z"),
+      c(14.5, 8.2, 0.8, { fill: "currentColor" }),
+    ),
+    wolf: icon(
+      // Cybernetic scout hound crest
+      p("M6 5.5 9.8 9h4.4L18 5.5l-.6 6.2L19 15l-7 5-7-5 1.6-3.3L6 5.5Z"),
+      l(9, 12, 11, 12),
+      l(13, 12, 15, 12),
+    ),
+    bird: icon(
+      // Star-hawk delta wings
+      p("M12 5 20.5 9.5 16.5 14 12 11.5 7.5 14 3.5 9.5 12 5Z"),
+      p("M12 11.5 14.5 19 12 17 9.5 19 12 11.5Z"),
+    ),
+    rose: icon(
+      // Bio-bloom hex flower
+      p("M12 5 16.5 7.6v5.2L12 15.4 7.5 12.8V7.6L12 5Z"),
+      l(12, 15.4, 12, 20.5),
+      l(12, 18, 16, 16.5),
+    ),
+    tree: icon(
+      // Biodome habitat
+      p("M4.5 16.5a7.5 7.5 0 0 1 15 0H4.5Z"),
+      l(12, 11.5, 12, 16.5),
+      l(9.5, 13.5, 12, 11.5),
+      l(14.5, 13.5, 12, 11.5),
+      l(3.5, 19.5, 20.5, 19.5),
+    ),
+    anchor: icon(
+      // Orbital docking clamp
+      c(12, 6, 2),
+      l(12, 8, 12, 19.5),
+      l(7.5, 11, 16.5, 11),
+      p("M5.5 14.5 8 19.5h8l2.5-5"),
+    ),
+    gem: icon(
+      // Energy crystal shard
+      p("M12 3 18.5 9.5 12 21 5.5 9.5 12 3Z"),
+      l(12, 3, 12, 21, "0.5"),
+    ),
+    coin: icon(
+      // Hex credit token
+      p("M12 3.5 19.4 7.8v8.4L12 20.5 4.6 16.2V7.8L12 3.5Z"),
+      l(9.5, 9, 14.5, 9),
+      l(9.5, 15, 14.5, 15),
+      l(12, 7.5, 12, 16.5),
+    ),
+    mask: icon(
+      // Holographic visor
+      p("M3.5 9.5 6.5 7.5h11l3 2-1.5 5.5-5 1.5L12 14.5 10 16.5 5 15 3.5 9.5Z"),
+      l(7, 11.5, 10, 11.5),
+      l(14, 11.5, 17, 11.5),
+    ),
+    anvil: icon(
+      // Quantum fabricator node
+      p("M4 8.5h16l-2 5.5H6L4 8.5Z"),
+      l(9, 14, 7.5, 19.5),
+      l(15, 14, 16.5, 19.5),
+      l(5.5, 19.5, 18.5, 19.5),
+    ),
+    orb: icon(
+      // Quantum core sphere
+      c(12, 12, 6.2),
+      c(12, 12, 2.2, { fill: "currentColor", opacity: "0.35" }),
+      p("M4 12h16", { opacity: "0.45" }),
+    ),
+    chains: icon(
+      // Containment lock field
+      p("M5 9.5 8 6.5h4l2 2-3 3-2-2"),
+      p("M19 14.5 16 17.5h-4l-2-2 3-3 2 2"),
+    ),
+    cross: icon(p("M9.5 4.5h5v5h5v5h-5v5h-5v-5h-5v-5h5v-5Z")),
+    frost: icon(
+      // Stasis cryo shard
+      p("M12 3.2 15.5 9 12 20.8 8.5 9 12 3.2Z"),
+      l(5.5, 9, 18.5, 9, "0.65"),
+    ),
   }),
   art: Object.freeze({
     "loading-seal": loadingSealUrl,

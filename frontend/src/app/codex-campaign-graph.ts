@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, svg } from "lit";
-import { uiArt, uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, uiArt, uiIcon } from "../ui/icons/index.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -484,7 +484,17 @@ export class CodexCampaignGraph extends LitElement {
             style=${`left:${Math.round(box.x - box.width / 2)}px;top:${Math.round(box.y - box.height / 2)}px;--cc:${node.color};--cw:${graphCardSize(node).width}px`}
             @click=${(event: MouseEvent) => this.#nodeClick(event, node)} @contextmenu=${(event: MouseEvent) => this.#openMenu(event, node.key)}>
             <div class=${`cm-cloud${node.kind === "faction" ? " cm-faction-hub" : ` cm-${node.kind}`}${node.status === "dead" ? " cm-dead" : ""}${state.dim ? " cm-vfilter-dim" : ""}${this.focusId === node.key ? " cm-highlighted" : ""}`}>
-              <div class="cm-strip">${node.kind === "addon" ? `${node.badge} ${node.title}` : node.kind === "character" ? `${node.badge} ${node.factionName}` : node.kind === "faction" ? `${node.badge} ${this.#ui.t("graph.factionStrip")}` : node.kind === "location" ? html`${uiIcon("locations")} ${this.#ui.t("graph.placeStrip")}` : html`${uiIcon("mysteries")} ${this.#ui.t("graph.mysteryStrip")}`}</div>
+              <div class="cm-strip">${
+                node.kind === "addon"
+                  ? html`${renderStoredIcon(node.badge)} ${node.title}`
+                  : node.kind === "character"
+                    ? html`${renderStoredIcon(node.badge)} ${node.factionName}`
+                    : node.kind === "faction"
+                      ? html`${renderStoredIcon(node.badge)} ${this.#ui.t("graph.factionStrip")}`
+                      : node.kind === "location"
+                        ? html`${uiIcon("locations")} ${this.#ui.t("graph.placeStrip")}`
+                        : html`${uiIcon("mysteries")} ${this.#ui.t("graph.mysteryStrip")}`
+              }</div>
               <div class="cm-name">${node.status === "dead" ? html`${uiIcon("skull")} ` : nothing}${node.name}</div>
               <div class="cm-divider"></div>${this.#renderFacts(node)}
             </div>
@@ -508,7 +518,7 @@ export class CodexCampaignGraph extends LitElement {
             this.hiddenFactions = hidden;
             this.#savePreferences();
           }} />
-          <span style=${`color:${faction.color}`}>${faction.badge}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
+          <span style=${`color:${faction.color}`}>${renderStoredIcon(faction.badge)}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
         )}
       </div></details>
       ${
@@ -542,7 +552,7 @@ export class CodexCampaignGraph extends LitElement {
     if (this.mode === "mysteries")
       return html`<div class="cm-fact cm-dim">${this.#ui.plural("graph.mysteryCount", node.count)}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
-    return html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${node.statusIcon}</span> ${node.statusLabel}</div>
+    return html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${renderStoredIcon(node.statusIcon)}</span> ${node.statusLabel}</div>
       <div class="cm-fact cm-dim">${this.#ui.plural("graph.connectionCount", node.count)}</div>
       ${node.commonTypes ? html`<div class="cm-fact cm-dim">${node.commonTypes}</div>` : nothing}`;
   }

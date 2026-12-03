@@ -1,6 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
+  allMapMarkerIds,
   allUiArtSlots,
   allUiIconNames,
   CUSTOM_ICON_PACK_CONTRACT,
@@ -40,6 +41,7 @@ interface PackDraft {
   readonly sheets: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Partial<Record<UiIconName, IconDefinition>>>;
   readonly art: Readonly<Partial<Record<UiArtSlot, ArtDefinition>>>;
+  readonly markers: Readonly<Partial<Record<string, ArtDefinition>>>;
 }
 
 const PREVIEW_ICONS: readonly UiIconName[] = Object.freeze([
@@ -76,7 +78,7 @@ export class CodexIconPackSettings extends LitElement {
   declare private saving: boolean;
   declare private error: string;
   declare private notice: string;
-  /** Target slot for single-file upload or sprite-sheet click assignment ("icon:<name>" | "art:<slot>"). */
+  /** Target slot for single-file upload or sprite-sheet click assignment ("icon:<name>" | "art:<slot>" | "marker:<id>"). */
   declare private targetSlot: string;
   declare private activeSheetId: string;
   declare private sheetCols: number;
@@ -139,6 +141,7 @@ export class CodexIconPackSettings extends LitElement {
   #row(pack: CustomIconPack) {
     const iconCount = Object.keys(pack.icons).length;
     const artCount = Object.keys(pack.art).length;
+    const markerCount = Object.keys(pack.markers ?? {}).length;
     const sheetCount = Object.keys(pack.sheets).length;
     return html`
       <article class="settings-icon-pack-row" data-pack-id=${pack.id}>
@@ -148,7 +151,7 @@ export class CodexIconPackSettings extends LitElement {
         <div class="settings-icon-pack-meta">
           <strong>${pack.name}</strong>
           ${pack.description ? html`<small>${pack.description}</small>` : nothing}
-          <small>${this.#ui.t("iconPacks.summary", { base: pack.extends, icons: iconCount, art: artCount, sheets: sheetCount })}</small>
+          <small>${this.#ui.t("iconPacks.summary", { base: pack.extends, icons: iconCount, art: artCount, markers: markerCount, sheets: sheetCount })}</small>
         </div>
         <div class="settings-icon-pack-actions">
           <button type="button" class="ui-action" ?disabled=${this.#locked} @click=${() => this.#startEdit(pack)}>
@@ -171,6 +174,7 @@ export class CodexIconPackSettings extends LitElement {
       draft.sheets[this.activeSheetId] ?? (sheets.length > 0 ? sheets[0] : undefined);
     const overriddenIcons = Object.keys(draft.icons) as UiIconName[];
     const overriddenArt = Object.keys(draft.art) as UiArtSlot[];
+    const overriddenMarkers = Object.keys(draft.markers);
     return html`
       <form class="settings-icon-pack-editor" @submit=${this.#saveDraft}>
         <h4>${this.#ui.t(draft.originalId === null ? "iconPacks.newTitle" : "iconPacks.editTitle")}</h4>
@@ -238,6 +242,9 @@ export class CodexIconPackSettings extends LitElement {
                 </optgroup>
                 <optgroup label=${this.#ui.t("iconPacks.artGroup")}>
                   ${allUiArtSlots.map((slot) => html`<option value=${`art:${slot}`}>${slot}</option>`)}
+                </optgroup>
+                <optgroup label=${this.#ui.t("iconPacks.markerGroup")}>
+                  ${allMapMarkerIds.map((id) => html`<option value=${`marker:${id}`}>${id.replaceAll("_", " ")}</option>`)}
                 </optgroup>
               </select>
             </label>
@@ -308,7 +315,7 @@ export class CodexIconPackSettings extends LitElement {
         </fieldset>
 
         ${
-          overriddenIcons.length > 0 || overriddenArt.length > 0
+          overriddenIcons.length > 0 || overriddenArt.length > 0 || overriddenMarkers.length > 0
             ? html`<div class="icon-pack-overrides">
                 <strong>${this.#ui.t("iconPacks.overrides")}</strong>
                 <div class="icon-pack-override-chips">
@@ -324,6 +331,13 @@ export class CodexIconPackSettings extends LitElement {
                       <span>${slot}</span>
                       <button type="button" aria-label=${this.#ui.t("iconPacks.removeOverride", { name: slot })}
                         @click=${() => this.#removeArtOverride(slot)}>${uiIcon("close", { className: "ui-icon-sm" })}</button>
+                    </span>`,
+                  )}
+                  ${overriddenMarkers.map(
+                    (id) => html`<span class="icon-pack-chip">
+                      <span>${id.replaceAll("_", " ")}</span>
+                      <button type="button" aria-label=${this.#ui.t("iconPacks.removeOverride", { name: id })}
+                        @click=${() => this.#removeMarkerOverride(id)}>${uiIcon("close", { className: "ui-icon-sm" })}</button>
                     </span>`,
                   )}
                 </div>
@@ -350,9 +364,10 @@ export class CodexIconPackSettings extends LitElement {
         cells.push({ col, row });
       }
     }
+    const targetLabel = this.targetSlot.replace(/^(?:icon|art|marker):/u, "");
     return html`
       <div class="icon-pack-sheet-wrap">
-        <p class="settings-hint">${this.#ui.t("iconPacks.clickCell", { slot: this.targetSlot.replace(/^(?:icon|art):/u, "") })}</p>
+        <p class="settings-hint">${this.#ui.t("iconPacks.clickCell", { slot: targetLabel })}</p>
         <div
           class="icon-pack-sheet-grid"
           style=${`--sheet-cols: ${sheet.columns}; --sheet-rows: ${sheet.rows}`}
@@ -364,7 +379,7 @@ export class CodexIconPackSettings extends LitElement {
               type="button"
               class=${`icon-pack-sheet-cell${sheet.pixelated ? " is-pixelated" : ""}`}
               title=${`${col + 1}, ${row + 1}`}
-              aria-label=${this.#ui.t("iconPacks.assignCell", { col: col + 1, row: row + 1, slot: this.targetSlot.replace(/^(?:icon|art):/u, "") })}
+              aria-label=${this.#ui.t("iconPacks.assignCell", { col: col + 1, row: row + 1, slot: targetLabel })}
               style=${`--ui-sprite-src: url("${sheet.src}"); --ui-sprite-size: ${sheet.columns * 100}% ${sheet.rows * 100}%; --ui-sprite-pos: ${x}% ${y}%`}
               @click=${() => this.#assignSpriteCell(sheet.id, col, row)}
             ></button>`;
@@ -391,6 +406,7 @@ export class CodexIconPackSettings extends LitElement {
       sheets: Object.freeze({}),
       icons: Object.freeze({}),
       art: Object.freeze({}),
+      markers: Object.freeze({}),
     };
     reportEditState(this, { dirty: true });
   };
@@ -413,6 +429,7 @@ export class CodexIconPackSettings extends LitElement {
       sheets: { ...pack.sheets },
       icons: { ...pack.icons },
       art: { ...pack.art },
+      markers: { ...pack.markers },
     };
     reportEditState(this, { dirty: true });
   }
@@ -446,6 +463,13 @@ export class CodexIconPackSettings extends LitElement {
     this.#updateDraft({ art: next });
   }
 
+  #removeMarkerOverride(id: string): void {
+    if (!this.draft) return;
+    const next = { ...this.draft.markers };
+    delete next[id];
+    this.#updateDraft({ markers: next });
+  }
+
   #resizeSheet(sheetId: string, columns: number, rows: number, pixelated?: boolean): void {
     if (!this.draft) return;
     const existing = this.draft.sheets[sheetId];
@@ -476,10 +500,23 @@ export class CodexIconPackSettings extends LitElement {
       }
       nextArt[k as UiArtSlot] = v;
     }
+    const nextMarkers: Partial<Record<string, ArtDefinition>> = {};
+    for (const [k, v] of Object.entries(this.draft.markers)) {
+      if (
+        v &&
+        typeof v !== "string" &&
+        v.sheet === sheetId &&
+        (v.col >= columns || v.row >= rows)
+      ) {
+        continue;
+      }
+      nextMarkers[k] = v;
+    }
     this.#updateDraft({
       sheets: { ...this.draft.sheets, [sheetId]: updated },
       icons: nextIcons,
       art: nextArt,
+      markers: nextMarkers,
     });
   }
 
@@ -494,6 +531,10 @@ export class CodexIconPackSettings extends LitElement {
       const slot = this.targetSlot.slice(4) as UiArtSlot;
       this.#updateDraft({ art: { ...this.draft.art, [slot]: ref } });
       this.notice = this.#ui.t("iconPacks.assigned", { slot });
+    } else if (this.targetSlot.startsWith("marker:")) {
+      const id = this.targetSlot.slice(7);
+      this.#updateDraft({ markers: { ...this.draft.markers, [id]: ref } });
+      this.notice = this.#ui.t("iconPacks.assigned", { slot: id });
     }
   }
 
@@ -529,6 +570,7 @@ export class CodexIconPackSettings extends LitElement {
     this.error = "";
     const nextIcons: Partial<Record<UiIconName, IconDefinition>> = { ...this.draft.icons };
     const nextArt: Partial<Record<UiArtSlot, ArtDefinition>> = { ...this.draft.art };
+    const nextMarkers: Partial<Record<string, ArtDefinition>> = { ...this.draft.markers };
     let mapped = 0;
     const skipped: string[] = [];
     try {
@@ -540,12 +582,14 @@ export class CodexIconPackSettings extends LitElement {
         }
         if (match.kind === "icon") {
           nextIcons[match.name] = await this.#readIconFile(file);
-        } else {
+        } else if (match.kind === "art") {
           nextArt[match.slot] = await encodeRasterFile(file, 256, 256 * 1024);
+        } else {
+          nextMarkers[match.id] = await encodeRasterFile(file, 128, 128 * 1024);
         }
         mapped++;
       }
-      if (mapped > 0) this.#updateDraft({ icons: nextIcons, art: nextArt });
+      if (mapped > 0) this.#updateDraft({ icons: nextIcons, art: nextArt, markers: nextMarkers });
       this.notice =
         skipped.length === 0
           ? this.#ui.t("iconPacks.batchMapped", { count: mapped })
@@ -575,6 +619,11 @@ export class CodexIconPackSettings extends LitElement {
         const artUrl = await encodeRasterFile(file, 256, 256 * 1024);
         this.#updateDraft({ art: { ...this.draft.art, [slot]: artUrl } });
         this.notice = this.#ui.t("iconPacks.assigned", { slot });
+      } else if (this.targetSlot.startsWith("marker:")) {
+        const id = this.targetSlot.slice(7);
+        const markerUrl = await encodeRasterFile(file, 128, 128 * 1024);
+        this.#updateDraft({ markers: { ...this.draft.markers, [id]: markerUrl } });
+        this.notice = this.#ui.t("iconPacks.assigned", { slot: id });
       }
     } catch (cause: unknown) {
       this.error = cause instanceof Error ? cause.message : this.#ui.t("iconPacks.invalidFile");
@@ -631,6 +680,7 @@ export class CodexIconPackSettings extends LitElement {
         sheets: this.draft.sheets,
         icons: this.draft.icons,
         art: this.draft.art,
+        ...(Object.keys(this.draft.markers).length > 0 ? { markers: this.draft.markers } : {}),
       });
       const ok = await this.#commitPack(candidate, this.draft.originalId ?? candidate.id);
       if (ok && this.isConnected) {

@@ -51,7 +51,32 @@ export type UiIconName =
   | "split-pane"
   | "chevron-down"
   | "highlight"
-  | "list-menu";
+  | "list-menu"
+  // Heraldic / faction / status emblems
+  | "shield"
+  | "blades"
+  | "dagger"
+  | "bow"
+  | "fortress"
+  | "scales"
+  | "flame"
+  | "moon"
+  | "sun"
+  | "star"
+  | "dragon"
+  | "wolf"
+  | "bird"
+  | "rose"
+  | "tree"
+  | "anchor"
+  | "gem"
+  | "coin"
+  | "mask"
+  | "anvil"
+  | "orb"
+  | "chains"
+  | "cross"
+  | "frost";
 
 export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "overview",
@@ -100,6 +125,61 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "chevron-down",
   "highlight",
   "list-menu",
+  "shield",
+  "blades",
+  "dagger",
+  "bow",
+  "fortress",
+  "scales",
+  "flame",
+  "moon",
+  "sun",
+  "star",
+  "dragon",
+  "wolf",
+  "bird",
+  "rose",
+  "tree",
+  "anchor",
+  "gem",
+  "coin",
+  "mask",
+  "anvil",
+  "orb",
+  "chains",
+  "cross",
+  "frost",
+]);
+
+export const allMapMarkerIds: readonly string[] = Object.freeze([
+  "major_city",
+  "city",
+  "town",
+  "village",
+  "fortress",
+  "castle",
+  "tower",
+  "temple",
+  "shrine",
+  "tavern",
+  "market",
+  "academy",
+  "port",
+  "bridge",
+  "camp",
+  "dungeon",
+  "cave",
+  "ruin",
+  "landmark",
+  "graveyard",
+  "battlefield",
+  "forest",
+  "mountain",
+  "lake",
+  "curiosity",
+  "region",
+  "enemy",
+  "custom",
 ]);
 
 export type UiArtSlot =
@@ -197,6 +277,7 @@ export interface IconPack {
   readonly sheets?: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Record<UiIconName, IconDefinition>>;
   readonly art: Readonly<Record<UiArtSlot, ArtDefinition>>;
+  readonly markers?: Readonly<Partial<Record<string, ArtDefinition>>>;
 }
 
 export interface CustomIconPack {
@@ -208,4 +289,5 @@ export interface CustomIconPack {
   readonly sheets: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Partial<Record<UiIconName, IconDefinition>>>;
   readonly art: Readonly<Partial<Record<UiArtSlot, ArtDefinition>>>;
+  readonly markers?: Readonly<Partial<Record<string, ArtDefinition>>>;
 }

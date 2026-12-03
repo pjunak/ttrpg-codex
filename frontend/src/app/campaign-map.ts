@@ -14,6 +14,7 @@ import {
 } from "./campaign-projection.js";
 import { campaignPages } from "./routes.js";
 import { applyRecordFieldPatch, editorFieldsFor } from "./campaign-record-editor.js";
+import { spriteStyleVars, uiMarker } from "../ui/icons/index.js";
 
 export interface MapBounds {
   readonly x1: number;
@@ -27,12 +28,9 @@ export interface MapView {
   readonly icon: string;
   readonly bounds: MapBounds;
 }
-export interface MapLocation extends EntitySummary {
+export interface MapLocation extends EntitySummary, LocationMarker {
   readonly x: number;
   readonly y: number;
-  readonly markerSize: number;
-  readonly markerIcon: string;
-  readonly markerGlyph: string;
 }
 export interface MapEventPoint {
   readonly key: string;
@@ -136,9 +134,27 @@ const defaultSizes: Readonly<Record<string, number>> = Object.freeze({
 /** The marker icons the host ships, by ID. */
 export const bundledMarkerIcons: readonly string[] = Object.freeze(Object.keys(defaultSizes));
 
-/** The URL of a bundled marker icon, or undefined when the host ships none by that ID. */
+export interface MarkerSprite {
+  readonly style: string;
+  readonly pixelated: boolean;
+}
+
+/** The URL of a bundled or custom-pack raster marker icon, or undefined when none applies. */
 export function bundledMarkerIcon(id: string): string | undefined {
+  const custom = uiMarker(id);
+  if (custom?.kind === "image") return custom.src;
+  if (custom?.kind === "sprite") return undefined;
   return Object.hasOwn(defaultSizes, id) ? `/icons-defaults/${id}.svg` : undefined;
+}
+
+/** A custom-pack sprite-sheet slice overriding a bundled marker ID, if configured. */
+export function bundledMarkerSprite(id: string): MarkerSprite | undefined {
+  const custom = uiMarker(id);
+  if (custom?.kind !== "sprite") return undefined;
+  return Object.freeze({
+    style: spriteStyleVars(custom.sheet, custom.sprite),
+    pixelated: custom.sheet.pixelated === true,
+  });
 }
 
 export function mapLocationRecord(
@@ -181,6 +197,7 @@ export function mapMarkerScale(zoom: number, ratio: number): number {
 }
 export interface LocationMarker {
   readonly markerIcon: string;
+  readonly markerSprite?: MarkerSprite;
   readonly markerGlyph: string;
   readonly markerSize: number;
 }
@@ -210,15 +227,21 @@ function markerFor(
     : undefined;
   const size = value["size"] ?? definition?.size ?? defaultSizes[type] ?? 28;
   let icon = "";
+  let sprite: MarkerSprite | undefined;
   if (isRecord(definition?.iconConfig) && Array.isArray(definition.iconConfig["files"])) {
     const files = definition.iconConfig["files"].filter(isRecord);
     const selected =
       files[definition.iconConfig["strategy"] === "random" ? hash(key) % files.length : 0];
     icon = safeMediaURL(selected?.["url"]) ?? "";
   }
-  if (icon === "") icon = bundledMarkerIcon(text(definition?.defaultIconId) || type) ?? "";
+  if (icon === "") {
+    const markerId = text(definition?.defaultIconId) || type;
+    sprite = bundledMarkerSprite(markerId);
+    if (sprite === undefined) icon = bundledMarkerIcon(markerId) ?? "";
+  }
   return {
     markerIcon: icon,
+    ...(sprite !== undefined ? { markerSprite: sprite } : {}),
     markerGlyph: text(definition?.icon) || "📍",
     markerSize:
       typeof size === "number" && Number.isFinite(size) ? Math.min(64, Math.max(14, size)) : 28,

@@ -14,7 +14,7 @@ import {
 } from "./article-context-view.js";
 import { uiPlural, uiText, uiSourceLabel } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
-import { uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
+import { renderStoredIcon, uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import { versionMenuItems } from "./codex-record-twins.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import "./codex-record-form.js";
@@ -808,17 +808,20 @@ function recordArtwork(
   const fallbackContent = marker?.markerIcon
     ? html`<img class="record-marker-icon" src=${marker.markerIcon} alt="" loading=${loading}
         style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing} />`
-    : customIcon !== undefined
-      ? html`<span class="record-visual-glyph"
-          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${customIcon}</span>`
-      : portrait
-        ? uiArt("fallback-character", { className: "ui-art-fallback" })
-        : companion
-          ? uiArt("fallback-companion", { className: "ui-art-fallback" })
-          : marker?.markerGlyph && marker.markerGlyph !== "📍"
-            ? html`<span class="record-visual-glyph"
+    : marker?.markerSprite
+      ? html`<span class=${`record-marker-icon ui-marker-sprite${marker.markerSprite.pixelated ? " is-pixelated" : ""}`}
+          style=${`${marker.markerSprite.style}${entity.attitudeFilter !== undefined ? `; --attitude-filter: ${entity.attitudeFilter}` : ""}`}></span>`
+      : customIcon !== undefined
+        ? html`<span class="record-visual-glyph"
+          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${renderStoredIcon(customIcon)}</span>`
+        : portrait
+          ? uiArt("fallback-character", { className: "ui-art-fallback" })
+          : companion
+            ? uiArt("fallback-companion", { className: "ui-art-fallback" })
+            : marker?.markerGlyph && marker.markerGlyph !== "📍"
+              ? html`<span class="record-visual-glyph"
                 style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${marker.markerGlyph}</span>`
-            : html`<span class="record-visual-glyph"
+              : html`<span class="record-visual-glyph"
                 style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${uiIcon(fallback)}</span>`;
   return artwork({
     source: previewResourceURL(entity.portrait),

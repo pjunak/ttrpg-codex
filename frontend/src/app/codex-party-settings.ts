@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, storedIconName, uiIcon } from "../ui/icons/index.js";
+import { factionIconChoices } from "./record-field-controls.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -72,6 +73,15 @@ export class CodexPartySettings extends LitElement {
           <label><span>${this.#ui.t("settings.partyColor")}</span><input type="color" name="partyColor"
             .value=${this.draft.color} ?disabled=${this.#locked} @input=${(event: Event) => this.#input("color", event)} /></label>
         </div>
+        <details class="icon-field-choices settings-party-icon-choices">
+          <summary><span class="icon-field-preview" aria-hidden="true">${renderStoredIcon(this.draft.icon)}</span> ${this.#ui.t("Choose an icon")}</summary>
+          <div class="icon-field-grid">${factionIconChoices.map((icon) => {
+            const labelToken = storedIconName(icon) ?? icon;
+            return html`<button type="button" class="icon-field-choice" ?disabled=${this.#locked}
+              aria-label=${this.#ui.t("Use {0}", { "0": labelToken })}
+              @click=${(event: Event) => this.#chooseIcon(icon, event)}>${renderStoredIcon(icon)}</button>`;
+          })}</div>
+        </details>
         ${saveFailure(this.error)}
         <div class="settings-edit-actions">
           <button data-ui-variant="primary" type="submit" ?disabled=${this.#locked}>${this.#ui.t(this.saving ? "settings.saving" : "dashboard.save")}</button>
@@ -88,7 +98,7 @@ export class CodexPartySettings extends LitElement {
             : html`
           <ul>${members.map(
             (member) => html`<li><a href=${recordHref(characters, member.key)}>
-            <span aria-hidden="true">${party.badge}</span><span>${text(recordValue(member)["name"]) || member.key}</span>
+            <span aria-hidden="true">${renderStoredIcon(party.badge)}</span><span>${text(recordValue(member)["name"]) || member.key}</span>
             <span class="settings-party-open">${this.#ui.t("settings.partyOpen")}</span>
           </a></li>`,
           )}</ul>`
@@ -117,6 +127,13 @@ export class CodexPartySettings extends LitElement {
     this.draft = { ...this.draft, [field]: (event.currentTarget as HTMLInputElement).value };
     this.error = "";
     this.#setDirty(true);
+  }
+  #chooseIcon(icon: string, event: Event): void {
+    if (this.#locked || this.draft === undefined) return;
+    this.draft = { ...this.draft, icon };
+    this.error = "";
+    this.#setDirty(true);
+    (event.currentTarget as HTMLElement).closest("details")?.removeAttribute("open");
   }
   readonly #cancel = (): void => {
     if (

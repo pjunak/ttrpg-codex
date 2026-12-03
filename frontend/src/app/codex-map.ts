@@ -2,7 +2,7 @@ import { uiText } from "./ui-localization.js";
 import { requestNavigation } from "./address.js";
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
-import { uiIcon } from "../ui/icons/index.js";
+import { onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import { markerGlowLayers } from "./campaign-attitude-glow.js";
 import * as L from "leaflet";
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
@@ -128,6 +128,7 @@ export class CodexMap extends LitElement {
   #imageURL: string | undefined;
   #dirty = false;
   #dragging = false;
+  #unsubscribeIconStyle: (() => void) | undefined;
   readonly #media = new MediaClient();
   readonly #ui = new UiLocalizationController(this);
 
@@ -160,7 +161,13 @@ export class CodexMap extends LitElement {
   protected override createRenderRoot() {
     return this;
   }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#unsubscribeIconStyle = onIconStyleChange(() => this.#renderMarkers());
+  }
   override disconnectedCallback(): void {
+    this.#unsubscribeIconStyle?.();
+    this.#unsubscribeIconStyle = undefined;
     this.#panelControls?.handle.dispose();
     this.#panelControls = undefined;
     this.#dispose();
@@ -620,23 +627,23 @@ export class CodexMap extends LitElement {
       const node = document.createElement("span");
       node.className = "sc-pin";
       node.setAttribute("aria-hidden", "true");
-      const layers = markerGlowLayers(
-        location.attitudes,
-        location.markerSize,
-        Boolean(location.markerIcon),
-      );
+      const hasIconVisual = Boolean(location.markerIcon || location.markerSprite);
+      const layers = markerGlowLayers(location.attitudes, location.markerSize, hasIconVisual);
       for (const layer of layers) {
         const visual = location.markerIcon
           ? document.createElement("img")
           : document.createElement("span");
-        visual.className = `sc-pin-${location.markerIcon ? "icon" : "emoji"}${layers.length > 1 ? "-segment" : ""}`;
+        visual.className = `sc-pin-${hasIconVisual ? "icon" : "emoji"}${layers.length > 1 ? "-segment" : ""}${location.markerSprite ? ` ui-marker-sprite${location.markerSprite.pixelated ? " is-pixelated" : ""}` : ""}`;
+        if (location.markerSprite) {
+          visual.setAttribute("style", location.markerSprite.style);
+        }
         visual.style.filter = layer.filter;
         visual.style.clipPath = layer.clipPath;
         if (visual instanceof HTMLImageElement) {
           visual.src = previewResourceURL(location.markerIcon);
           visual.alt = "";
           visual.draggable = false;
-        } else {
+        } else if (!location.markerSprite) {
           visual.textContent = location.markerGlyph;
           visual.style.fontSize = `${Math.round(location.markerSize * 0.85)}px`;
         }
@@ -1431,7 +1438,7 @@ export class CodexMap extends LitElement {
           (
             view,
           ) => html`<span class="sc-view-preset"><button class="ui-action" ?disabled=${this.status !== "ready"}
-          @click=${() => this.#fitView(view.bounds)}>${view.icon && view.icon !== "📍" ? view.icon : uiIcon("locations")} ${view.label}</button>
+          @click=${() => this.#fitView(view.bounds)}>${view.icon && view.icon !== "📍" ? renderStoredIcon(view.icon) : uiIcon("locations")} ${view.label}</button>
           ${
             this.editing && this.canManageCampaign
               ? html`<button class="ui-action sc-view-edit" aria-label=${this.#ui.t("map.editView", { name: view.label })}

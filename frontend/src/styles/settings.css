@@ -433,6 +433,14 @@ codex-party-settings {
   min-height: 2.65rem;
   padding: var(--space-1);
 }
+.settings-party-icon-choices {
+  margin-bottom: var(--space-4);
+}
+.settings-party-icon-choices .icon-field-preview {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--text-sm);
+}
 .settings-party-members {
   border-top: 1px dashed rgba(var(--accent-gold-rgb), 0.18);
   margin-top: var(--space-6);

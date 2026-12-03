@@ -1,5 +1,6 @@
 import { isRecord } from "../../core/boundary.js";
 import {
+  allMapMarkerIds,
   allUiArtSlots,
   allUiIconNames,
   type ArtDefinition,
@@ -35,6 +36,7 @@ const SAFE_POINTS_RE = /^[0-9eE.,\s+-]+$/u;
 const SAFE_VIEWBOX_RE = /^-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?$/u;
 const ICON_NAME_SET = new Set<string>(allUiIconNames);
 const ART_SLOT_SET = new Set<string>(allUiArtSlots);
+const MAP_MARKER_ID_SET = new Set<string>(allMapMarkerIds);
 
 export class CustomIconPackError extends Error {
   override readonly name = "CustomIconPackError";
@@ -83,6 +85,7 @@ export function parseCustomIconPack(raw: unknown): CustomIconPack {
   const sheets = parseSheets(raw["sheets"] ?? {});
   const icons = parseIcons(raw["icons"] ?? {}, sheets);
   const art = parseArt(raw["art"] ?? {}, sheets);
+  const markers = raw["markers"] !== undefined ? parseMarkers(raw["markers"], sheets) : undefined;
 
   const pack: CustomIconPack = Object.freeze({
     contractVersion: CUSTOM_ICON_PACK_CONTRACT,
@@ -93,6 +96,7 @@ export function parseCustomIconPack(raw: unknown): CustomIconPack {
     sheets,
     icons,
     art,
+    ...(markers && Object.keys(markers).length > 0 ? { markers } : {}),
   });
 
   if (JSON.stringify(pack).length > MAX_PACK_JSON_BYTES) {
@@ -144,14 +148,15 @@ export function starterIconPackTemplate(): CustomIconPack {
 }
 
 /**
- * Matches an uploaded filename (e.g. `overview.svg`, `loading-seal.webp`, `world-map.png`)
- * to either a UI icon name or an illustrated art slot.
+ * Matches an uploaded filename (e.g. `overview.svg`, `loading-seal.webp`, `castle.png`,
+ * or `marker-fortress.png`) to a UI icon name, illustrated art slot, or map marker ID.
  */
 export function matchUploadFilename(
   filename: string,
 ):
   | { readonly kind: "icon"; readonly name: UiIconName }
   | { readonly kind: "art"; readonly slot: UiArtSlot }
+  | { readonly kind: "marker"; readonly id: string }
   | undefined {
   const base = filename
     .trim()
@@ -159,8 +164,14 @@ export function matchUploadFilename(
     .replace(/\.[^.]+$/u, "")
     .toLowerCase()
     .replaceAll(/[_\s]+/gu, "-");
+  if (base.startsWith("marker-") || base.startsWith("pin-")) {
+    const markerId = base.replace(/^(?:marker|pin)-/u, "").replaceAll("-", "_");
+    if (MAP_MARKER_ID_SET.has(markerId)) return { kind: "marker", id: markerId };
+  }
   if (ICON_NAME_SET.has(base)) return { kind: "icon", name: base as UiIconName };
   if (ART_SLOT_SET.has(base)) return { kind: "art", slot: base as UiArtSlot };
+  const markerId = base.replaceAll("-", "_");
+  if (MAP_MARKER_ID_SET.has(markerId)) return { kind: "marker", id: markerId };
   return undefined;
 }
 
@@ -505,6 +516,34 @@ function parseArt(
     } else {
       throw new CustomIconPackError(
         `Artwork "${key}" must be an image data URL or sprite reference.`,
+      );
+    }
+  }
+  return Object.freeze(result);
+}
+
+function parseMarkers(
+  raw: unknown,
+  sheets: Readonly<Record<string, SpriteSheetDefinition>>,
+): Readonly<Partial<Record<string, ArtDefinition>>> {
+  if (!isRecord(raw)) throw new CustomIconPackError("Pack markers must be an object.");
+  const result: Partial<Record<string, ArtDefinition>> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!MAP_MARKER_ID_SET.has(key)) {
+      throw new CustomIconPackError(`Unknown map marker "${key}".`);
+    }
+    if (typeof value === "string") {
+      if (value.length > MAX_ICON_DATA_URL_CHARS || !RASTER_DATA_URL_RE.test(value)) {
+        throw new CustomIconPackError(
+          `Map marker "${key}" must be a valid PNG/WebP/JPEG data URL.`,
+        );
+      }
+      result[key] = value;
+    } else if (isRecord(value) && value["kind"] === "sprite") {
+      result[key] = parseSpriteRef(value, key, sheets);
+    } else {
+      throw new CustomIconPackError(
+        `Map marker "${key}" must be an image data URL or sprite reference.`,
       );
     }
   }

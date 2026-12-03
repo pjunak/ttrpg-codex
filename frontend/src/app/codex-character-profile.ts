@@ -37,7 +37,7 @@ import { CodexMarkdownEditor } from "./codex-markdown-editor.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import { CodexPortraitEditor } from "./codex-portrait-editor.js";
 import { artwork } from "../ui/artwork.js";
-import { uiArt } from "../ui/icons/index.js";
+import { renderStoredIcon, uiArt } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import { versionMenuItems } from "./codex-record-twins.js";
@@ -166,7 +166,7 @@ export class CodexCharacterProfile extends LitElement {
             style: entity.attitudeRing ? `--attitude-ring: ${entity.attitudeRing}` : undefined,
             fallback:
               entity.icon && entity.icon !== "🛡"
-                ? html`<span class="record-visual-glyph">${entity.icon}</span>`
+                ? html`<span class="record-visual-glyph">${renderStoredIcon(entity.icon)}</span>`
                 : uiArt("fallback-character", { className: "ui-art-fallback" }),
           })}${
             this.canEdit

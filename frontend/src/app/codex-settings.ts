@@ -20,7 +20,12 @@ import {
   type CampaignSettingField,
 } from "./campaign-settings.js";
 import { saveCampaign, type CampaignWriteKind, type CampaignWrites } from "./campaign-writes.js";
-import { bundledMarkerIcon, bundledMarkerIcons } from "./campaign-map.js";
+import {
+  bundledMarkerIcon,
+  bundledMarkerIcons,
+  bundledMarkerSprite,
+  type MarkerSprite,
+} from "./campaign-map.js";
 import {
   choicesControl,
   colorControl,
@@ -861,22 +866,22 @@ const hexColorPattern = "#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?";
 
 /** Symbols that read well as a character's status; any other can be typed. */
 const statusSymbols: readonly string[] = Object.freeze([
+  "icon:heart",
+  "icon:cross",
+  "icon:skull",
+  "icon:star",
+  "icon:blades",
+  "icon:chains",
+  "icon:frost",
+  "icon:moon",
+  "icon:clock",
+  "icon:crown",
+  "icon:flag",
+  "icon:sparkle",
   "●",
   "○",
-  "✝",
-  "☠",
   "?",
   "!",
-  "·",
-  "★",
-  "⚔",
-  "⛓",
-  "✚",
-  "❄",
-  "☾",
-  "⌛",
-  "♛",
-  "⚑",
 ]);
 
 /**
@@ -885,19 +890,30 @@ const statusSymbols: readonly string[] = Object.freeze([
  * the host does not ship stays selectable so a save keeps it.
  */
 function markerIconField(definition: CampaignSettingField, selected: string, id: string) {
-  const choice = (value: string, icon: string | undefined, label: string) =>
+  const choice = (
+    value: string,
+    icon: string | undefined,
+    sprite: MarkerSprite | undefined,
+    label: string,
+  ) =>
     html`<label class="marker-icon-choice" title=${label}>
       <input type="radio" name=${definition.key} value=${value} .checked=${value === selected} />
-      ${icon === undefined ? html`<span aria-hidden="true">${uiIcon("locations")}</span>` : html`<img src=${icon} alt="" />`}
+      ${
+        sprite !== undefined
+          ? html`<span class=${`ui-marker-sprite${sprite.pixelated ? " is-pixelated" : ""}`} aria-hidden="true" style=${sprite.style}></span>`
+          : icon === undefined
+            ? html`<span aria-hidden="true">${uiIcon("locations")}</span>`
+            : html`<img src=${icon} alt="" />`
+      }
       <span>${label}</span>
     </label>`;
   const orphaned = selected !== "" && !bundledMarkerIcons.includes(selected);
   return html`<fieldset class="marker-icon-field">
       <legend>${definition.label}</legend>
       <div class="marker-icon-grid">
-        ${choice("", bundledMarkerIcon(id), uiText("Same as its ID"))}
-        ${orphaned ? choice(selected, undefined, uiText("{0} (not in the list)", { "0": selected })) : nothing}
-        ${bundledMarkerIcons.map((icon) => choice(icon, bundledMarkerIcon(icon), icon.replaceAll("_", " ")))}
+        ${choice("", bundledMarkerIcon(id), bundledMarkerSprite(id), uiText("Same as its ID"))}
+        ${orphaned ? choice(selected, undefined, undefined, uiText("{0} (not in the list)", { "0": selected })) : nothing}
+        ${bundledMarkerIcons.map((icon) => choice(icon, bundledMarkerIcon(icon), bundledMarkerSprite(icon), icon.replaceAll("_", " ")))}
       </div>
       ${fieldHelp(definition)}
     </fieldset>`;

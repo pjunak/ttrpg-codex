@@ -690,16 +690,37 @@ codex-record-twins {
   font-family: var(--font-mono);
 }
 
-/* An icon field's chooser opens a grid of common symbols below it. */
+/* An icon field's chooser opens a grid of style-pack emblems below it. */
 .icon-field {
   display: grid;
   gap: var(--space-1);
   align-content: start;
 }
-.icon-field input.icon-field-input {
+.icon-field-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+.icon-field-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--chrome-field-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--accent-gold);
   font-size: var(--text-lg);
 }
+.icon-field input.icon-field-input {
+  font-size: var(--text-base);
+}
 .icon-field-choices > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   width: fit-content;
   color: var(--accent-gold);
   cursor: pointer;
@@ -716,10 +737,14 @@ codex-record-twins {
   background: var(--bg-raised);
 }
 .icon-field-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
+  color: var(--text-parchment);
   font-size: var(--text-xl);
   line-height: 1;
 }

@@ -728,6 +728,10 @@ void test("DM switches built-in icon styles and imports a custom sprite pack liv
       overview: { kind: "sprite", sheet: "sheet1", col: 1, row: 0 },
     },
     art: {},
+    markers: {
+      castle: tinyPng,
+      tower: { kind: "sprite", sheet: "sheet1", col: 0, row: 1 },
+    },
   };
   await page
     .locator("codex-icon-pack-settings .icon-pack-upload-btn input[type='file']")
@@ -738,6 +742,10 @@ void test("DM switches built-in icon styles and imports a custom sprite pack liv
     });
   await saved(page, "iconPacks", 1);
   await page.locator('[data-pack-id="retro-sprites"]').waitFor();
+  assert.match(
+    (await page.locator('[data-pack-id="retro-sprites"]').textContent()) ?? "",
+    /2 map markers/,
+  );
   await styleRadio("retro-sprites").check();
   await page.waitForFunction(
     () => document.documentElement.dataset["iconStyle"] === "retro-sprites",
@@ -746,4 +754,37 @@ void test("DM switches built-in icon styles and imports a custom sprite pack liv
     .locator('.core-navigation a[href="/"] .ui-icon-sprite.is-pixelated[data-ui-icon="overview"]')
     .waitFor();
   await page.screenshot({ path: output + "appearance-icon-packs-desktop.png", fullPage: true });
+});
+
+void test("semantic emblem picker saves icon tokens and renders style-reactive crests", async (t) => {
+  const { page } = await fixture(t);
+  const origin = new URL(page.url()).origin;
+  await openCategory(page, "playerParty");
+  const panel = page.locator("codex-party-settings");
+  const details = panel.locator(".settings-party-icon-choices");
+  await details.locator("summary").click();
+  await page.screenshot({ path: output + "party-icon-picker-desktop.png", fullPage: true });
+  await details.getByRole("button", { name: "Use dragon", exact: true }).click();
+  assert.equal(await panel.locator('input[name="partyIcon"]').inputValue(), "icon:dragon");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await saved(page, "playerParty", 1);
+
+  await page.goto(`${origin}/party`);
+  const crest = page.locator('#party-heading [data-ui-icon="dragon"]');
+  await crest.waitFor();
+  const medievalMarkup = await crest.innerHTML();
+
+  await page.goto(`${origin}/settings`);
+  await openCategory(page, "appearance");
+  await page.locator('.settings-icon-style-form input[value="scifi"]').check();
+  await page.waitForFunction(() => document.documentElement.dataset["iconStyle"] === "scifi");
+
+  await page.goto(`${origin}/party`);
+  await crest.waitFor();
+  const scifiMarkup = await crest.innerHTML();
+  assert.notEqual(
+    scifiMarkup,
+    medievalMarkup,
+    "stored semantic emblem switches artwork with the active style pack",
+  );
 });

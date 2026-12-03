@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import type { CampaignDataset } from "../core/campaign-data.js";
-import { uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import {
   campaignSidebar,
   defaultSidebarLayout,
@@ -90,8 +90,8 @@ export class CodexShellNavigation extends LitElement {
             <h2>${
               group.collapsible
                 ? html`<button class="sidebar-section-toggle" aria-expanded=${open} @click=${() => this.#toggle(group)}>
-              <span aria-hidden="true">${open ? "▾" : "▸"}</span> ${group.icon} ${label}</button>`
-                : html`${group.icon} ${label}`
+              <span aria-hidden="true">${open ? "▾" : "▸"}</span> ${renderStoredIcon(group.icon)} ${label}</button>`
+                : html`${renderStoredIcon(group.icon)} ${label}`
             }</h2>
             <div ?hidden=${!open}>${entries.map(
               (entry) => html`

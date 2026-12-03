@@ -12,6 +12,7 @@ import {
 } from "./campaign-record-editor.js";
 import { recordValue, text } from "./campaign-projection.js";
 import { uiText } from "./ui-localization.js";
+import { createUiIcon, renderStoredIcon, storedIconName } from "../ui/icons/index.js";
 
 /** A control's value in the shape its form data submits. */
 export type FieldFormValue = string | readonly string[] | boolean;
@@ -310,43 +311,49 @@ export function colorControl(
     </label>`;
 }
 
-/** Symbols that read well as a faction's mark; any other emoji or text can be typed. */
+/** Styled emblems that read well as a faction or party mark; any emoji or text can still be typed. */
 export const factionIconChoices: readonly string[] = Object.freeze([
-  "🛡",
-  "⚔",
-  "🗡",
-  "🏹",
-  "👑",
-  "🏰",
-  "⚖",
-  "🗝",
-  "📜",
-  "🕯",
-  "🔥",
-  "🌙",
-  "☀",
-  "⭐",
-  "💀",
-  "🐉",
-  "🦅",
-  "🐺",
-  "🦁",
-  "🐍",
-  "🦉",
-  "🌹",
-  "🌲",
-  "⚓",
-  "💎",
-  "🪙",
-  "🎭",
-  "⚒",
-  "🔮",
-  "⚜",
-  "☠",
-  "⚑",
+  "icon:shield",
+  "icon:blades",
+  "icon:dagger",
+  "icon:bow",
+  "icon:crown",
+  "icon:fortress",
+  "icon:scales",
+  "icon:artifacts",
+  "icon:history",
+  "icon:candle",
+  "icon:flame",
+  "icon:moon",
+  "icon:sun",
+  "icon:star",
+  "icon:skull",
+  "icon:dragon",
+  "icon:bird",
+  "icon:wolf",
+  "icon:rose",
+  "icon:tree",
+  "icon:anchor",
+  "icon:gem",
+  "icon:coin",
+  "icon:mask",
+  "icon:anvil",
+  "icon:orb",
+  "icon:chains",
+  "icon:flag",
 ]);
 
-/** A short icon typed freely or chosen from a grid of common symbols. */
+function syncIconPreview(preview: Element | null | undefined, value: string): void {
+  if (!preview) return;
+  const resolved = storedIconName(value);
+  if (resolved) {
+    preview.replaceChildren(createUiIcon(preview.ownerDocument, resolved));
+  } else {
+    preview.textContent = value.trim();
+  }
+}
+
+/** A short icon typed freely or chosen from a grid of style-pack emblems. */
 export function iconControl(
   field: ControlField,
   shown: string,
@@ -357,22 +364,32 @@ export function iconControl(
     const control = (event.currentTarget as HTMLElement).closest(".icon-field")!;
     const input = control.querySelector<HTMLInputElement>(".icon-field-input")!;
     input.value = icon;
+    syncIconPreview(control.querySelector(".icon-field-preview"), icon);
     input.dispatchEvent(new Event("input", { bubbles: true }));
     control.querySelector("details")?.removeAttribute("open");
     input.focus();
   };
+  const onInput = (event: Event): void => {
+    const input = event.currentTarget as HTMLInputElement;
+    syncIconPreview(
+      input.closest(".icon-field")?.querySelector(".icon-field-preview"),
+      input.value,
+    );
+  };
   return html`<div data-ui-field class="icon-field">
       <label><span>${field.label}</span>
-        <input class="icon-field-input" name=${field.key} maxlength=${field.maximumLength ?? nothing}
-          .value=${shown} autocomplete="off" ?required=${field.required === true} /></label>
+        <span class="icon-field-row">
+          <span class="icon-field-preview" aria-hidden="true">${renderStoredIcon(shown)}</span>
+          <input class="icon-field-input" name=${field.key} maxlength=${field.maximumLength ?? nothing}
+            .value=${shown} autocomplete="off" ?required=${field.required === true} @input=${onInput} />
+        </span></label>
       <details class="icon-field-choices">
         <summary>${uiText("Choose an icon")}</summary>
-        <div class="icon-field-grid">${choices.map(
-          (
-            icon,
-          ) => html`<button type="button" class="icon-field-choice" aria-label=${uiText("Use {0}", { "0": icon })}
-            @click=${(event: Event) => choose(event, icon)}>${icon}</button>`,
-        )}</div>
+        <div class="icon-field-grid">${choices.map((icon) => {
+          const labelToken = storedIconName(icon) ?? icon;
+          return html`<button type="button" class="icon-field-choice" aria-label=${uiText("Use {0}", { "0": labelToken })}
+            @click=${(event: Event) => choose(event, icon)}>${renderStoredIcon(icon)}</button>`;
+        })}</div>
       </details>
       ${help}
     </div>`;

@@ -11,6 +11,7 @@ import type { CampaignEnumCategory, CampaignMutation } from "../core/campaign-mu
 import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
 import { placeTimelineEvent } from "./campaign-timeline.js";
+import { storedIconPlainText } from "../ui/icons/index.js";
 
 export interface CampaignEditorField {
   readonly key: string;
@@ -1381,7 +1382,8 @@ function ownerOptions(campaign: CampaignDataset): readonly CampaignEditorOption[
 
 function partyOptionLabel(campaign: CampaignDataset): string {
   const party = campaignPartyIdentity(campaign);
-  return `${party.badge} ${party.name}`;
+  const badge = storedIconPlainText(party.badge);
+  return badge ? `${badge} ${party.name}` : party.name;
 }
 
 function applyVisibility(

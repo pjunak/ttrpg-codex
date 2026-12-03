@@ -1,8 +1,8 @@
 import { html, nothing, type TemplateResult } from "lit";
 import type { CampaignEnumCategory } from "../core/campaign-mutations.js";
-import { uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import { attitudeRing } from "./campaign-attitude-glow.js";
-import { bundledMarkerIcon } from "./campaign-map.js";
+import { bundledMarkerIcon, bundledMarkerSprite } from "./campaign-map.js";
 import { cssHexColor } from "./campaign-projection.js";
 import { uiText } from "./ui-localization.js";
 
@@ -23,9 +23,11 @@ export function definitionMark(
     case "relationshipTypes":
       return html`<span class="definition-line" aria-hidden="true"
         style=${`--definition-color: ${color ?? "currentColor"}; --line-style: ${lineStyle(values)}`}></span>`;
-    case "characterStatuses":
+    case "characterStatuses": {
+      const symbol = text(values["icon"]).trim();
       return html`<span class="definition-symbol" aria-hidden="true"
-        style=${color ? `--definition-color: ${color}` : nothing}>${text(values["icon"]) || "?"}</span>`;
+        style=${color ? `--definition-color: ${color}` : nothing}>${symbol ? renderStoredIcon(symbol) : "?"}</span>`;
+    }
     case "eventPriorities":
       return html`<span class="definition-flag" aria-hidden="true"
         style=${color ? `--definition-color: ${color}` : nothing}>${uiIcon("flag")}</span>`;
@@ -33,8 +35,14 @@ export function definitionMark(
       return html`<span class="definition-glow" aria-hidden="true"
         style=${glow(color, values) ?? nothing}></span>`;
     case "pinTypes": {
-      const icon = bundledMarkerIcon(text(values["defaultIconId"]) || id);
+      const markerId = text(values["defaultIconId"]) || id;
+      const sprite = bundledMarkerSprite(markerId);
+      const icon = bundledMarkerIcon(markerId);
       const size = markerSize(values);
+      if (sprite !== undefined) {
+        return html`<span class=${`definition-marker ui-marker-sprite${sprite.pixelated ? " is-pixelated" : ""}`}
+          aria-hidden="true" style=${`${sprite.style}; width: ${size}px; height: ${size}px`}></span>`;
+      }
       return icon === undefined
         ? html`<span class="definition-marker" aria-hidden="true">${uiIcon("locations")}</span>`
         : html`<img class="definition-marker" src=${icon} alt="" width=${size} height=${size} />`;

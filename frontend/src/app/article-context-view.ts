@@ -11,6 +11,7 @@ import { previewResourceURL } from "../core/player-preview.js";
 import { relationshipEditorRowsFor, relationshipTypeOptionsFor } from "./campaign-record-editor.js";
 import { locationRoleDrafts } from "./campaign-structured-editors.js";
 import { uiText } from "./ui-localization.js";
+import { renderStoredIcon } from "../ui/icons/index.js";
 
 /**
  * A character's faction, the party included, as a chip: its picture or icon
@@ -22,7 +23,7 @@ export function renderFactionChip(faction: CampaignFactionIdentity, link = true)
   const content = html`${
     faction.picture
       ? html`<img class="faction-chip-mark" src=${previewResourceURL(faction.picture)} alt="" loading="lazy" />`
-      : html`<span class="faction-chip-mark" aria-hidden="true">${faction.icon}</span>`
+      : html`<span class="faction-chip-mark" aria-hidden="true">${renderStoredIcon(faction.icon)}</span>`
   }<span class="faction-chip-name">${faction.name}</span>`;
   const style = faction.color ? `--faction-color: ${faction.color}` : nothing;
   return link && faction.href
@@ -64,7 +65,7 @@ export function renderArticleReferences(references: readonly ArticleReference[])
     : html`<span>—</span>`;
 }
 export function renderArticleChip(reference: ArticleReference) {
-  const content = html`${reference.icon ? html`<span class="article-chip-icon" aria-hidden="true">${reference.icon}</span>` : nothing}${reference.label}`;
+  const content = html`${reference.icon ? html`<span class="article-chip-icon" aria-hidden="true">${renderStoredIcon(reference.icon)}</span>` : nothing}${reference.label}`;
   return reference.href
     ? html`<a class="article-chip" href=${reference.href}>${content}</a>`
     : html`<span class="article-chip is-unavailable">${content}</span>`;
