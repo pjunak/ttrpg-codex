@@ -25,9 +25,11 @@ disabled book.
 A reference without its own `summary` or explanation shows the resolving wiki
 provider's [preview card](../../examples/addons/API_V3.md#preview-cards) when
 the provider declares one: title and kind, badges, fact tiles, score cells,
-label/value lines, a level list and Markdown rules text, with the source. Saved
-sources do not change this; the card shows the current entry. The card is
-requested on first hover, focus or open and cached for the view. Without a card
+label/value lines, a level list and Markdown rules text, with a minor fact such
+as a price in the bottom corner; the sourcebook is left to the full entry.
+References in facts and text open their own card over it. Saved sources do not
+change this; the card shows the current entry. The card is requested on first
+hover, focus or open and cached for the view. Without a card
 the panel shows the resolve description. Once the reference resolves, the
 panel's title links to the full entry.
 
@@ -43,8 +45,9 @@ Pointer departure, activation, dismissal and disposal cancel pending previews.
 Keyboard focus remains immediate. Click, tap, Enter or Space pins a named non-modal
 dialog, with a visible close action and its title linking to the full entry. Escape
 closes it and restores the initiating control when appropriate. Moving onto the
-panel keeps it open; related references use one panel with a back path. Position
-and height follow the available viewport on scroll, resize and content updates.
+panel keeps it open; a reference inside it opens its own panel on top, which
+Escape closes first. Position and height follow the available viewport on
+scroll, resize and content updates.
 Disposal closes the panel and cancels generation-owned work. Chrome UI messages
 use English/Czech catalogs; source-authored prose retains its source language.
 

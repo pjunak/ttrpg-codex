@@ -205,7 +205,8 @@ function wikiPackage(id: string, { version = "1.0.0", roles = ["dm", "player"] }
       if (request.operation === 'preview') return { contractVersion: 'wiki-links.v1', preview: request.reference.hint === 'spell:shield' ? {
         title: 'Shield', kind: 'Spell', subtitle: 'Level 1 Abjuration', badges: [{ label: 'Reaction', tone: 'accent' }],
         tiles: [{ label: 'Range', value: 'Self' }, { label: 'Duration', value: '1 round' }],
-        body: 'An imperceptible barrier grants **+5 AC**.', more: true, source: 'Fixture' } : undefined };
+        pairs: [{ label: 'Related', value: 'See [[Shield ward|spell:shield]].' }],
+        body: 'An imperceptible barrier grants **+5 AC**.', more: true, footnote: 'Cost: 5 GP' } : undefined };
       const target = { route: 'detail', query: [['id', 'shield']] };
       return { contractVersion: 'wiki-links.v1', matches: request.operation === 'search' ? [{index:0,label:'Shield reference',target}] : request.references.flatMap((reference,index) => {
         if (reference.label === 'Captain') throw Error('Core references should take priority');
@@ -280,11 +281,21 @@ for (const mobile of [false, true])
     assert.equal(await card.locator(".body strong").innerText(), "+5 AC");
     assert.match(
       await card.locator(".card-foot").innerText(),
-      /Fixture · continues in the full entry/u,
+      /^continues in the full entry\s+Cost: 5 GP$/u,
     );
     await page.screenshot({
       path: resolve(output, `wiki-preview-${mobile ? "phone" : "desktop"}.png`),
     });
+    // A reference in a fact opens its own card over this one; Escape closes them in turn.
+    const related = card.locator("codex-addon-rule-details");
+    await related.getByRole("button", { name: "Shield ward", exact: true }).click();
+    await related
+      .getByRole("dialog")
+      .getByRole("heading", { name: "Shield", exact: true })
+      .waitFor();
+    await page.keyboard.press("Escape");
+    await related.getByRole("dialog").waitFor({ state: "hidden" });
+    await card.getByRole("heading", { name: "Shield", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     // A sheet's saved source still shows the provider's current card.
     await ward.evaluate((node) => {
@@ -304,7 +315,7 @@ for (const mobile of [false, true])
       .filter({ has: page.getByRole("button", { name: "Saved ward", exact: true }) });
     await saved.getByRole("button", { name: "Saved ward", exact: true }).click();
     await saved.getByRole("heading", { name: "Shield", exact: true }).getByRole("link").waitFor();
-    assert.match(await saved.locator(".card-foot").innerText(), /^Fixture/u);
+    assert.match(await saved.locator(".card-foot").innerText(), /Cost: 5 GP$/u);
     await page.keyboard.press("Escape");
     await saved.evaluate((node) => node.remove());
     await installReviewedPackage(admin, csrf, id, wikiPackage(id, { version: "1.0.1" }), []);

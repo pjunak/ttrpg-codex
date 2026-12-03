@@ -41,7 +41,7 @@ export interface WikiPreview {
   /** Markdown, rendered by the host's safe renderer. */
   readonly body: string;
   readonly more: boolean;
-  readonly source?: string;
+  readonly footnote?: string;
 }
 export interface WikiPreviewResult {
   readonly preview: WikiPreview | undefined;
@@ -110,7 +110,7 @@ const previewKeys = [
   "steps",
   "body",
   "more",
-  "source",
+  "footnote",
 ];
 
 /** Returns the provider's card, or undefined when it has none for the reference. */
@@ -140,7 +140,7 @@ export function parseWikiPreview(value: unknown): WikiPreview | undefined {
     throw new TypeError("Invalid wiki preview");
   const kind = optional("kind", 80),
     subtitle = optional("subtitle", 300),
-    source = optional("source", 120);
+    footnote = optional("footnote", 120);
   return {
     title: text(preview["title"], 200, true),
     ...(kind === undefined ? {} : { kind }),
@@ -157,7 +157,7 @@ export function parseWikiPreview(value: unknown): WikiPreview | undefined {
     steps: facts("steps", 40),
     body,
     more: preview["more"] === true,
-    ...(source === undefined ? {} : { source }),
+    ...(footnote === undefined ? {} : { footnote }),
   };
 }
 

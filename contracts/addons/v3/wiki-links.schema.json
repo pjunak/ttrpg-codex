@@ -87,7 +87,7 @@
         "steps": { "type": "array", "maxItems": 40, "items": { "$ref": "#/$defs/fact" } },
         "body": { "type": "string", "maxLength": 12000 },
         "more": { "type": "boolean" },
-        "source": { "$ref": "#/$defs/text", "maxLength": 120 }
+        "footnote": { "$ref": "#/$defs/text", "maxLength": 120 }
       }
     }
   }

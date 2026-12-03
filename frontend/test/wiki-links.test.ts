@@ -207,6 +207,7 @@ describe("public wiki links", () => {
       steps: [{ label: "1", value: "Rage" }],
       body: "**Hit.** 1d8\n\n- one",
       more: true,
+      footnote: "Cost: 50 GP",
     };
     expect(parseWikiPreview({ contractVersion: "wiki-links.v1", preview: card })).toEqual({
       ...card,
@@ -225,6 +226,7 @@ describe("public wiki links", () => {
       { title: "Shield", badges: [{ label: "Rare", tone: "gold" }] },
       { title: "Shield", tiles: [{ label: "Range" }] },
       { title: "Shield", body: "bell\u0007" },
+      { title: "Shield", source: "PHB" },
       { title: "Shield", body: "x".repeat(12_001) },
       { title: "Shield", steps: Array.from({ length: 41 }, () => ({ label: "1", value: "x" })) },
     ])

@@ -322,6 +322,7 @@ export interface RuleDetails {
 
 export interface WikiPreviewFact {
   readonly label: string;
+  /** Plain text; a `[[Label|kind:id]]` reference in it opens its own card. */
   readonly value: string;
   readonly note?: string;
 }
@@ -350,7 +351,8 @@ export interface WikiPreview {
   readonly body?: string;
   /** The full entry has more than the card shows. */
   readonly more?: boolean;
-  readonly source?: string;
+  /** A minor fact shown small in the card's bottom corner, such as an item's price. */
+  readonly footnote?: string;
 }
 
 export interface UIAPI {

@@ -642,18 +642,21 @@ lays out; it never carries HTML:
 { "title": "Fireball", "kind": "Spell", "subtitle": "Level 3 Evocation",
   "badges": [{ "label": "Concentration", "tone": "accent" }],
   "tiles": [{ "label": "Casting time", "value": "Action" }, { "label": "Range", "value": "150 ft" }],
-  "pairs": [{ "label": "Material", "value": "a ball of bat guano and sulfur" }],
-  "body": "A bright streak flashes from you…", "more": false, "source": "PHB" }
+  "pairs": [{ "label": "Classes", "value": "[[Sorcerer|class:sorcerer]], [[Wizard|class:wizard]]" }],
+  "body": "A bright streak flashes from you…", "more": false }
 ```
 
 `title` is required. `tiles` (up to 12) are the main facts, `scores` (12) small
 equal cells such as ability scores, `pairs` (16) label/value lines and `steps`
 (40) a dense two-column list; each item has a `label` (60 characters), `value`
-(1,000) and optional `note` (120). `badges` (8) take a tone: `neutral`,
+(1,000) and optional `note` (120); a `[[Label|kind:id]]` reference in a
+`value` opens its own card over this one. `badges` (8) take a tone: `neutral`,
 `accent`, `positive`, `info`, `special` or `danger`. `body` is Markdown up to
-12,000 characters, rendered by the host's safe renderer, so `[[Label|kind:id]]`
-references open in the same panel. Set `more` when the full entry has more
-than the card. Texts other than `body` are single-line plain text. Show the
+12,000 characters, rendered by the host's safe renderer, whose references open
+the same way. Set `more` when the full entry has more than the card.
+`footnote` (120) is a minor fact the card shows small in its bottom corner,
+such as an item's price; leave the sourcebook to the full entry. Texts other
+than `body` are single-line plain text. Show the
 rules a reader needs at the table and leave lore, tables and repeated facts to
 the full entry, which the card's title opens. A consumer that passes its own
 `summary` or explanation to [rule details](../../docs/reference/RULE_DETAILS.md)

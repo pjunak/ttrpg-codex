@@ -198,7 +198,7 @@ export class CodexAddonRuleDetails extends LitElement {
     .body :is(p,ul,ol,blockquote){margin:0 0 .45rem}.body :is(ul,ol){padding-left:1.2rem}.body strong{color:var(--text-parchment)}
     .body :is(h2,h3,h4){font:600 var(--text-xs)/1.2 var(--font-ui);color:var(--addon-meta-text);margin:.7rem 0 .3rem}
     .body .markdown-table-scroll{overflow-x:auto;margin:0 0 .45rem}.body table{border-collapse:collapse;font-size:var(--text-sm)}.body :is(th,td){border:1px solid var(--border-subtle);padding:.15rem .4rem;text-align:left}
-    .card-foot{border-top:1px solid var(--border-subtle);margin:.5rem 0 0;padding-top:.45rem;font-size:var(--text-sm);color:var(--addon-meta-text)}
+    .card-foot{display:flex;flex-wrap:wrap;gap:.2rem 1rem;border-top:1px solid var(--border-subtle);margin:.5rem 0 0;padding-top:.45rem;font-size:var(--text-sm);color:var(--addon-meta-text)}.card-foot .footnote{margin-left:auto}
   `;
   constructor() {
     super();
@@ -450,10 +450,9 @@ export class CodexAddonRuleDetails extends LitElement {
       items.length
         ? html`<dl class=${name}>${items.map(
             (fact) =>
-              html`<div><dt>${fact.label}</dt><dd>${fact.value}${fact.note ? html`<small>${fact.note}</small>` : nothing}</dd></div>`,
+              html`<div><dt>${fact.label}</dt><dd>${factValue(fact.value)}${fact.note ? html`<small>${fact.note}</small>` : nothing}</dd></div>`,
           )}</dl>`
         : nothing;
-    const foot = [card.source, card.more ? this.#ui.t("ruleDetails.more") : ""].filter(Boolean);
     return html`<div class="card-head">${title}${card.kind ? html`<span class="kind">${card.kind}</span>` : nothing}${close}</div>
       ${back}
       ${
@@ -464,17 +463,40 @@ export class CodexAddonRuleDetails extends LitElement {
       ${facts("tiles", card.tiles)}${facts("scores", card.scores)}
       ${
         card.pairs.length
-          ? html`<dl class="pairs">${card.pairs.map((fact) => html`<dt>${fact.label}</dt><dd>${fact.value}${fact.note ? html` <small>${fact.note}</small>` : nothing}</dd>`)}</dl>`
+          ? html`<dl class="pairs">${card.pairs.map((fact) => html`<dt>${fact.label}</dt><dd>${factValue(fact.value)}${fact.note ? html` <small>${fact.note}</small>` : nothing}</dd>`)}</dl>`
           : nothing
       }
       ${
         card.steps.length
-          ? html`<ul class="steps">${card.steps.map((fact) => html`<li><b>${fact.label}</b><span>${fact.value}</span></li>`)}</ul>`
+          ? html`<ul class="steps">${card.steps.map((fact) => html`<li><b>${fact.label}</b><span>${factValue(fact.value)}</span></li>`)}</ul>`
           : nothing
       }
       ${card.body ? html`<div class="body"><codex-addon-markdown .source=${card.body}></codex-addon-markdown></div>` : nothing}
-      ${foot.length ? html`<p class="card-foot">${foot.join(" · ")}</p>` : nothing}`;
+      ${
+        card.more || card.footnote
+          ? html`<p class="card-foot">${card.more ? html`<span>${this.#ui.t("ruleDetails.more")}</span>` : nothing}${card.footnote ? html`<span class="footnote">${card.footnote}</span>` : nothing}</p>`
+          : nothing
+      }`;
   }
+}
+const factLink = /\[\[([^\]|\n]{1,200})\|([^\]\n]{1,300})\]\]/gu;
+/** Fact values are plain text whose `[[Label|kind:id]]` references open in the same panel. */
+function factValue(value: string): unknown[] {
+  const parts: unknown[] = [];
+  let at = 0;
+  for (const match of value.matchAll(factLink)) {
+    const label = match[1]!.trim(),
+      hint = match[2]!.trim();
+    parts.push(
+      value.slice(at, match.index),
+      label && hint
+        ? html`<codex-addon-rule-details .details=${{ label, wiki: { label, hint } }}></codex-addon-rule-details>`
+        : match[0],
+    );
+    at = match.index + match[0].length;
+  }
+  parts.push(value.slice(at));
+  return parts;
 }
 function display(value: unknown): string {
   if (value === undefined || value === null) return "—";

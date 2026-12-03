@@ -42,7 +42,7 @@ func TestWikiLinksSchemaAcceptsDocumentedMessages(t *testing.T) {
 		{`{"contractVersion":"wiki-links.v1","preview":{"title":"Shield","kind":"Spell","subtitle":"Level 1 Abjuration",
 			"badges":[{"label":"Ritual","tone":"accent"}],"tiles":[{"label":"Range","value":"Self","note":"reaction"}],
 			"scores":[{"label":"STR","value":"+2","note":"15"}],"pairs":[{"label":"Material","value":"none"}],
-			"steps":[{"label":"1","value":"Rage"}],"body":"**Hit.** 1d8\n\nMore.","more":true,"source":"PHB"}}`, true},
+			"steps":[{"label":"1","value":"Rage"}],"body":"**Hit.** 1d8\n\nMore.","more":true,"footnote":"Cost: 50 GP"}}`, true},
 		{`{"contractVersion":"wiki-links.v1","preview":{"kind":"Spell"}}`, false},
 		{`{"contractVersion":"wiki-links.v1","preview":{"title":"Shield","html":"<b>x</b>"}}`, false},
 		{`{"contractVersion":"wiki-links.v1","preview":{"title":"Shield","badges":[{"label":"Rare","tone":"gold"}]}}`, false},
