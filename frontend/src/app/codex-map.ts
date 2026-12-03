@@ -2,6 +2,7 @@ import { uiText } from "./ui-localization.js";
 import { requestNavigation } from "./address.js";
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { markerGlowLayers } from "./campaign-attitude-glow.js";
 import * as L from "leaflet";
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
@@ -269,13 +270,13 @@ export class CodexMap extends LitElement {
       canUpload = this.canEdit && (this.route.parentId !== null || this.canManageCampaign);
     return html`<section class="sc-shell" aria-label=${this.#ui.t("map.world")}>
       <header class="sc-toolbar">
-        <h1 class="sc-title">🗺 ${parent === undefined ? this.#ui.t("map.world") : text(recordValue(parent)["name"])}</h1>
+        <h1 class="sc-title">${uiIcon("world-map")} ${parent === undefined ? this.#ui.t("map.world") : text(recordValue(parent)["name"])}</h1>
         ${parent === undefined ? nothing : html`<a class="ui-action" href=${mapHref(null)}>↩ ${this.#ui.t("map.world")}</a>`}
         ${imageless ? nothing : this.#navigationTools(results, mapViews(this.campaign, this.route.parentId))}
         ${
           this.editing
             ? html`
-          <button class="ui-action" ?disabled=${this.#locked || this.status !== "ready"} @click=${() => this.#place("")}>＋ ${this.#ui.t("map.add")}</button>
+          <button class="ui-action" ?disabled=${this.#locked || this.status !== "ready"} @click=${() => this.#place("")}>${uiIcon("add")} ${this.#ui.t("map.add")}</button>
           ${
             unplaced.length === 0
               ? nothing
@@ -300,8 +301,8 @@ export class CodexMap extends LitElement {
             <option value="">${this.#ui.t("map.pickEvent")}</option>${events.map((record) => html`<option value=${record.key}>${text(recordValue(record)["name"]) || record.key}</option>`)}
           </select>`
           }
-          ${this.canManageCampaign ? html`<button class="ui-action" ?disabled=${this.#locked || this.status !== "ready"} @click=${() => this.#openView()}>✚ ${this.#ui.t("map.saveView")}</button>` : nothing}
-          ${this.canManageCampaign ? html`<a class="ui-action" href=${mapSettingsHref(this.route.parentId)}>⚙ ${this.#ui.t("map.settings")}</a>` : nothing}
+          ${this.canManageCampaign ? html`<button class="ui-action" ?disabled=${this.#locked || this.status !== "ready"} @click=${() => this.#openView()}>${uiIcon("add")} ${this.#ui.t("map.saveView")}</button>` : nothing}
+          ${this.canManageCampaign ? html`<a class="ui-action" href=${mapSettingsHref(this.route.parentId)}>${uiIcon("settings")} ${this.#ui.t("map.settings")}</a>` : nothing}
         `
             : nothing
         }
@@ -309,7 +310,7 @@ export class CodexMap extends LitElement {
         ${
           this.canEdit
             ? html`<button class="ui-action" aria-pressed=${this.editing} ?disabled=${this.#locked}
-          @click=${this.#toggleEditing}>✏ ${this.#ui.t(this.editing ? "map.done" : "map.edit")}</button>`
+          @click=${this.#toggleEditing}>${uiIcon("edit")} ${this.#ui.t(this.editing ? "map.done" : "map.edit")}</button>`
             : nothing
         }
       </header>
@@ -340,7 +341,7 @@ export class CodexMap extends LitElement {
           <div class="legend-title">${this.#ui.t("map.eventPaths")}</div>
           <div class="legend-item"><span class="legend-line"></span>${this.#ui.t("map.storyPath")}</div>
           <div class="legend-item"><span class="sc-event-marker-tiny is-sitting">S#</span>${this.#ui.t("map.inSession")}</div>
-          <div class="legend-item"><span class="sc-event-marker-tiny is-past">✦</span>${this.#ui.t("map.pastEvent")}</div>
+          <div class="legend-item"><span class="sc-event-marker-tiny is-past">${uiIcon("sparkle")}</span>${this.#ui.t("map.pastEvent")}</div>
           ${mapEventPoints(this.campaign, this.route.parentId).length === 0 ? html`<p class="legend-hint">${this.#ui.t("map.noEvents")}</p>` : nothing}
         </aside>`
             : nothing
@@ -353,7 +354,7 @@ export class CodexMap extends LitElement {
     const draft = this.eventDraft;
     if (draft === undefined) return nothing;
     return html`<aside class="sc-panel" aria-label=${this.#ui.t("map.eventPosition")}>
-      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>✕</button>
+      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       <h2>${draft.name}</h2>
       <a class="ui-action" href=${recordHref(eventPage, draft.key)}>${this.#ui.t("map.eventArticle")}</a>
       ${
@@ -376,7 +377,7 @@ export class CodexMap extends LitElement {
     const draft = this.viewDraft;
     if (draft === undefined) return nothing;
     return html`<aside class="sc-panel" aria-label=${this.#ui.t("map.savedView")}>
-      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>✕</button>
+      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       <form @submit=${this.#saveView} @input=${this.#viewInput}>
         <h2>${this.#ui.t("map.savedView")}</h2>
         <label>${this.#ui.t("map.viewName")}<input name="label" required maxlength="200" .value=${draft.label} ?readonly=${this.#locked} /></label>
@@ -409,7 +410,7 @@ export class CodexMap extends LitElement {
     if (Array.isArray(this.draft?.fields?.["attitudes"]))
       draftValue["attitudes"] = (this.draft.fields["attitudes"] as string[]).map((id) => ({ id }));
     return html`<aside class=${this.draft === undefined ? "sc-panel" : "sc-panel sc-location-editor"} aria-label=${this.#ui.t("map.location")}>
-      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>✕</button>
+      <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       ${
         this.draft === undefined
           ? html`
@@ -1034,7 +1035,7 @@ export class CodexMap extends LitElement {
       detail.record = { page: locationPage, key: locationKey };
       items.push({
         label: uiText("menu.zoomTo"),
-        icon: "🔍",
+        icon: "search",
         run: () => {
           map.setView(this.#point(location.x, location.y), Math.max(map.getZoom(), 0));
           this.#select(location);
@@ -1043,14 +1044,14 @@ export class CodexMap extends LitElement {
       if (safeMediaURL(recordValue(record)["localMap"]) !== undefined)
         items.push({
           label: uiText("map.local"),
-          icon: "🗺",
+          icon: "world-map",
           run: () => requestNavigation(mapHref(locationKey)),
         });
       if (editable)
         items.push(
           {
             label: uiText("menu.movePin"),
-            icon: "✥",
+            icon: "move",
             disabled: blocked,
             run: () => {
               this.editing = true;
@@ -1059,7 +1060,7 @@ export class CodexMap extends LitElement {
           },
           {
             label: uiText("map.removePin"),
-            icon: "✕",
+            icon: "close",
             danger: true,
             disabled: blocked,
             run: () => {
@@ -1086,7 +1087,7 @@ export class CodexMap extends LitElement {
       if (!editable) return;
       items.push({
         label: uiText(ownPin ? "menu.movePin" : "map.placeEvent"),
-        icon: "✥",
+        icon: "move",
         disabled: blocked,
         run: () => {
           this.editing = true;
@@ -1096,7 +1097,7 @@ export class CodexMap extends LitElement {
       if (ownPin)
         items.push({
           label: uiText("map.removeEvent"),
-          icon: "✕",
+          icon: "close",
           danger: true,
           disabled: blocked,
           run: () => {
@@ -1127,10 +1128,10 @@ export class CodexMap extends LitElement {
     items.push(
       {
         label: uiText("map.zoomIn"),
-        icon: "+",
+        icon: "add",
         run: () => map.setView(latlng, Math.min(2, map.getZoom() + 1)),
       },
-      { label: uiText("map.fit"), icon: "🌐", run: this.#fit },
+      { label: uiText("map.fit"), icon: "globe", run: this.#fit },
     );
     if (!editable || !mapCoordinate(x) || !mapCoordinate(y)) return;
     const named = (records: readonly CampaignRecord[]) =>
@@ -1146,14 +1147,14 @@ export class CodexMap extends LitElement {
     items.push(
       {
         label: uiText("menu.newLocationHere"),
-        icon: "📍",
+        icon: "locations",
         separator: true,
         disabled: blocked,
         run: () => this.#placeAt("", x, y),
       },
       {
         label: uiText("menu.placeLocationHere"),
-        icon: "⌖",
+        icon: "target",
         disabled: blocked || (unplaced.length === 0 ? uiText("menu.nothingToPlace") : false),
         searchable: unplaced.length > 8,
         children: () =>
@@ -1164,7 +1165,7 @@ export class CodexMap extends LitElement {
       },
       {
         label: uiText("menu.pinEventHere"),
-        icon: "✦",
+        icon: "sparkle",
         disabled: blocked || (unpinned.length === 0 ? uiText("menu.nothingToPlace") : false),
         searchable: unpinned.length > 8,
         children: () =>
@@ -1424,17 +1425,17 @@ export class CodexMap extends LitElement {
           }</div>`
           }
         </div>
-        <button class="ui-action" aria-pressed=${this.eventsVisible} @click=${this.#toggleEvents} ?disabled=${this.status !== "ready"}>📜 ${this.#ui.t("map.eventPaths")}</button>
-        <button class="ui-action" @click=${this.#fit} ?disabled=${this.status !== "ready"}>🌐 ${this.#ui.t("map.fit")}</button>
+        <button class="ui-action" aria-pressed=${this.eventsVisible} @click=${this.#toggleEvents} ?disabled=${this.status !== "ready"}>${uiIcon("history")} ${this.#ui.t("map.eventPaths")}</button>
+        <button class="ui-action" @click=${this.#fit} ?disabled=${this.status !== "ready"}>${uiIcon("globe")} ${this.#ui.t("map.fit")}</button>
         ${views.map(
           (
             view,
           ) => html`<span class="sc-view-preset"><button class="ui-action" ?disabled=${this.status !== "ready"}
-          @click=${() => this.#fitView(view.bounds)}>${view.icon} ${view.label}</button>
+          @click=${() => this.#fitView(view.bounds)}>${view.icon && view.icon !== "📍" ? view.icon : uiIcon("locations")} ${view.label}</button>
           ${
             this.editing && this.canManageCampaign
               ? html`<button class="ui-action sc-view-edit" aria-label=${this.#ui.t("map.editView", { name: view.label })}
-            ?disabled=${this.#locked} @click=${() => this.#openView(view)}>✎</button>`
+            ?disabled=${this.#locked} @click=${() => this.#openView(view)}>${uiIcon("edit")}</button>`
               : nothing
           }</span>`,
         )}`;

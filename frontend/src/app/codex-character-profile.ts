@@ -37,6 +37,7 @@ import { CodexMarkdownEditor } from "./codex-markdown-editor.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import { CodexPortraitEditor } from "./codex-portrait-editor.js";
 import { artwork } from "../ui/artwork.js";
+import { uiArt } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import { versionMenuItems } from "./codex-record-twins.js";
@@ -163,7 +164,10 @@ export class CodexCharacterProfile extends LitElement {
             source: previewResourceURL(entity.portrait),
             className: `record-portrait${entity.portrait ? "" : " record-portrait-placeholder"}`,
             style: entity.attitudeRing ? `--attitude-ring: ${entity.attitudeRing}` : undefined,
-            fallback: html`<span class="record-visual-glyph">${entity.icon || "♟"}</span>`,
+            fallback:
+              entity.icon && entity.icon !== "🛡"
+                ? html`<span class="record-visual-glyph">${entity.icon}</span>`
+                : uiArt("fallback-character", { className: "ui-art-fallback" }),
           })}${
             this.canEdit
               ? html`<button type="button" class="inline-edit-button record-portrait-edit" aria-label=${uiText("Change portrait")}

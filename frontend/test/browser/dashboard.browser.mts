@@ -270,7 +270,7 @@ void test("party creation uses the original defaults, survives live refresh, and
     await page.getByRole("button", { name: "Edit campaign name", exact: true }).isDisabled(),
     true,
   );
-  await page.getByRole("button", { name: "＋ Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.locator(".record-editor").waitFor();
   assert.equal(await page.locator('[name="faction"]').inputValue(), "party");
   assert.equal(await formValue(page, "status"), "alive");
@@ -327,7 +327,7 @@ void test("party creation cancellation protects notes and returns to the roster 
 
 void test("party creation remains saveable without an alive status definition", async (t) => {
   const { page, writes } = await fixture(t, { statuses: false });
-  await page.getByRole("button", { name: "＋ Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill("First member");
   assert.equal(await formValue(page, "status"), "");
   await page.getByRole("button", { name: "Save entry", exact: true }).click();
@@ -348,7 +348,7 @@ for (const mobile of [false, true]) {
     );
     assert.equal(await page.locator(".campaign-title-page .inline-field-editor").count(), 0);
     if (mobile) await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "＋ Add", exact: true }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     assert.equal(
       await page
         .locator('input[name="password"]')

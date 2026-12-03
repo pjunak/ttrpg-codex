@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -56,7 +57,7 @@ export class CodexPartySettings extends LitElement {
     const characters = campaignPages.find(({ collection }) => collection === "characters")!;
     const party = campaignPartyIdentity(this.campaign);
     return html`<section class="settings-ledger settings-party-panel" aria-labelledby="settings-party-title">
-      <header class="settings-ledger-heading"><h2 id="settings-party-title">🛡 ${this.#ui.t("settings.playerParty")}</h2></header>
+      <header class="settings-ledger-heading"><h2 id="settings-party-title">${uiIcon("party")} ${this.#ui.t("settings.playerParty")}</h2></header>
       <p class="settings-hint">${this.#ui.t("settings.partyIntro")}</p>
       ${invalid ? html`<p role="alert">${this.#ui.t("settings.partyInvalid")}</p>` : nothing}
       ${

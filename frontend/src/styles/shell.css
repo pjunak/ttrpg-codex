@@ -155,17 +155,12 @@ codex-account-menu {
   text-decoration: none;
 }
 
-.core-navigation a > span {
-  font-size: var(--text-xs);
-  opacity: 0.7;
-}
-
-/* Add-on pages carry no icon of their own; a shared mark keeps their names
-   aligned with the core pages above. */
-.addon-navigation-link::before {
-  content: "🧩" / "";
-  font-size: var(--text-xs);
-  opacity: 0.7;
+.core-navigation a > span,
+.addon-navigation-link > .addon-navigation-icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-md);
+  opacity: 0.78;
 }
 
 .core-navigation a:hover,

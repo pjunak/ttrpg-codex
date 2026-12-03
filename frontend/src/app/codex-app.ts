@@ -1,4 +1,5 @@
 import { bindLongPress, openContextMenu } from "../ui/context-menu.js";
+import { uiArt, uiIcon } from "../ui/icons/index.js";
 import {
   factionRankMenu,
   recordContextMenu,
@@ -249,15 +250,15 @@ export class CodexApp extends LitElement {
               <span><strong>${branding.title}</strong><small>${branding.subtitle}</small></span>
             </a>
           </header>
-          <a class="sidebar-search" href="/search" aria-haspopup="dialog" @click=${this.#openQuickSearch}><span aria-hidden="true">🔍</span>${this.#ui.t("shell.search")}…<kbd>Ctrl K</kbd></a>
+          <a class="sidebar-search" href="/search" aria-haspopup="dialog" @click=${this.#openQuickSearch}><span aria-hidden="true">${uiIcon("search")}</span>${this.#ui.t("shell.search")}…<kbd>Ctrl K</kbd></a>
           <codex-shell-navigation .campaign=${campaign} .route=${this.route} .canManage=${session.canManage}></codex-shell-navigation>
           <section class="addon-navigation-section" aria-labelledby="addon-navigation-title" ?hidden=${this.#addons.navigationCount === 0}>
             <h2 id="addon-navigation-title">${this.#ui.t("shell.addons")}</h2>
             <nav class="addon-navigation" data-addon-navigation hidden></nav>
           </section>
           <footer class="sidebar-footer">
-            ${session.canManage ? html`<a href="/dm" aria-current=${this.route.kind === "dm" ? "page" : nothing}>🛡 ${this.#ui.t("dm.title")}</a>` : nothing}
-            <a href="/settings" aria-current=${coreRouteActive(this.route, "settings") ? "page" : nothing}>⚙ ${this.#ui.t("shell.settings")}</a>
+            ${session.canManage ? html`<a href="/dm" aria-current=${this.route.kind === "dm" ? "page" : nothing}>${uiIcon("dm")} ${this.#ui.t("dm.title")}</a>` : nothing}
+            <a href="/settings" aria-current=${coreRouteActive(this.route, "settings") ? "page" : nothing}>${uiIcon("settings")} ${this.#ui.t("shell.settings")}</a>
             <codex-account-menu .authority=${session.authority} .readiness=${session.readiness}
               .liveState=${session.liveState} .addonState=${this.#addons.state} .busy=${this.busy}
               .signIn=${(password: string) => session.login(password)}
@@ -411,7 +412,7 @@ export class CodexApp extends LitElement {
   #campaignTemplate() {
     const state = this.#campaign.state;
     if (state.state === "loading") {
-      return html`<section class="loading-page" aria-live="polite"><span aria-hidden="true">✦</span><p>${this.#ui.t("shell.openingCampaign")}</p></section>`;
+      return html`<section class="loading-page" aria-live="polite">${uiArt("loading-seal", { className: "ui-art-seal" })}<p>${this.#ui.t("shell.openingCampaign")}</p></section>`;
     }
     if (state.state === "unavailable") {
       return html`
@@ -488,7 +489,7 @@ export class CodexApp extends LitElement {
           return html`<section class="unavailable-page"><p class="page-kicker">${this.#ui.t("shell.addonPage")}</p><h1>${this.#ui.t("shell.signInAddon")}</h1><p>${this.#ui.t("shell.addonRoleHint")}</p></section>`;
         }
         if (this.#addons.routeCount === 0) {
-          return html`<section class="loading-page"><span aria-hidden="true">✦</span><p>${this.#ui.t("shell.openingAddon")}</p></section>`;
+          return html`<section class="loading-page">${uiArt("loading-seal", { className: "ui-art-seal" })}<p>${this.#ui.t("shell.openingAddon")}</p></section>`;
         }
         return nothing;
       case "not-found":

@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import type { InlineCommit, InlineDraft } from "./inline-draft.js";
 import { uiText, UiLocalizationController } from "./ui-localization.js";
@@ -175,13 +176,13 @@ export class CodexInlineField extends LitElement {
           title=${labelled ? nothing : uiText("inlineEdit.save", { "0": this.label })}
           ?disabled=${draft.pending || draft.conflict}
           @pointerdown=${(event: PointerEvent) => event.preventDefault()}
-          @click=${() => void draft.commit(true)}>${labelled ? uiText("inlineEdit.confirm") : "✓"}</button>
+          @click=${() => void draft.commit(true)}>${labelled ? uiText("inlineEdit.confirm") : uiIcon("check")}</button>
         <button type="button" class="inline-edit-cancel"
           aria-label=${labelled ? nothing : uiText("inlineEdit.cancel", { "0": this.label })}
           title=${labelled ? nothing : uiText("inlineEdit.cancel", { "0": this.label })}
           ?disabled=${draft.pending}
           @pointerdown=${(event: PointerEvent) => event.preventDefault()}
-          @click=${() => this.#cancel(draft)}>${labelled ? uiText("Cancel") : "✕"}</button>
+          @click=${() => this.#cancel(draft)}>${labelled ? uiText("Cancel") : uiIcon("close")}</button>
       </span>`;
     return html`<span class=${`inline-field-editor${draft.pending ? " is-pending" : ""}`}
       data-field=${this.name}

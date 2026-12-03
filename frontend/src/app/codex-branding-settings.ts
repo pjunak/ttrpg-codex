@@ -1,5 +1,6 @@
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { isRecord } from "../core/boundary.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -53,7 +54,7 @@ export class CodexBrandingSettings extends LitElement {
     const record = brandingRecord(this.campaign),
       invalid = record !== undefined && !isRecord(record.value);
     return html`<section class="settings-branding" aria-labelledby="branding-title">
-      <h3 id="branding-title">🐉 ${this.#ui.t("branding.title")}</h3>
+      <h3 id="branding-title">${uiIcon("branding")} ${this.#ui.t("branding.title")}</h3>
       <p class="settings-hint">${this.#ui.t("branding.intro")}</p>
       ${invalid ? html`<p role="alert">${this.#ui.t("branding.invalid")}</p>` : nothing}
       <div class="settings-branding-preview"><img src=${previewResourceURL(this.draft.logoUrl || defaultLogo)} alt=${this.#ui.t("branding.logo")}

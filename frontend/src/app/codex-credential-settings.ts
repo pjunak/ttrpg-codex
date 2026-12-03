@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import {
   changePassword,
   CredentialRequestError,
@@ -70,7 +71,7 @@ export class CodexCredentialSettings extends LitElement {
 
   protected override render() {
     return html`<section class="settings-ledger settings-account-panel" aria-labelledby="credentials-title">
-      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">🖥</span><div>
+      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">${uiIcon("sessions")}</span><div>
         <h2 id="credentials-title">${this.#ui.t("credentials.title")}</h2><p>${this.#ui.t("credentials.intro")}</p>
       </div></div></header>
       ${this.#preview()}
@@ -85,7 +86,7 @@ export class CodexCredentialSettings extends LitElement {
       <div class="settings-password-card-head"><h3 id="player-preview-title">${this.#ui.t("preview.title")}</h3></div>
       <p class="settings-hint">${this.#ui.t("preview.intro")}</p>
       <button type="button" ?disabled=${this.busy || this.saving} @click=${() => this.openPlayerPreview()}>
-        <span aria-hidden="true">👁</span> ${this.#ui.t("preview.open")}
+        <span aria-hidden="true">${uiIcon("eye")}</span> ${this.#ui.t("preview.open")}
       </button>
     </section>`;
   }

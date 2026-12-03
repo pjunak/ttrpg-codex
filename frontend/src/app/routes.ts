@@ -1,4 +1,5 @@
 import type { CampaignCollectionName } from "../core/campaign-data.js";
+import type { UiIconName } from "../ui/icons/index.js";
 import { uiCollectionLabel } from "./ui-localization.js";
 import { isBrowserAddonRouteHref } from "../addons/navigation.js";
 import { parseAddonGraphHref, type GraphSelection } from "./campaign-addon-graph.js";
@@ -8,20 +9,20 @@ export interface CampaignPageDefinition {
   readonly collection: CampaignCollectionName;
   readonly singular: string;
   readonly plural: string;
-  readonly icon: string;
+  readonly icon: UiIconName;
   readonly group: "campaign" | "world";
 }
 
 export const campaignPages: readonly CampaignPageDefinition[] = Object.freeze([
-  page("characters", "characters", "Character", "Characters", "👤", "campaign"),
-  page("locations", "locations", "Location", "Locations", "📍", "world"),
-  page("events", "events", "Event", "Events", "⏳", "campaign"),
-  page("mysteries", "mysteries", "Mystery", "Mysteries", "❓", "campaign"),
-  page("factions", "factions", "Faction", "Factions", "⬡", "world"),
-  page("pantheon", "pantheon", "Deity", "Pantheon", "✨", "world"),
-  page("artifacts", "artifacts", "Artifact", "Artifacts", "🗝", "world"),
-  page("history", "historicalEvents", "Historical event", "History", "📜", "world"),
-  page("companions", "companions", "Companion", "Companions", "🐾", "campaign"),
+  page("characters", "characters", "Character", "Characters", "characters", "campaign"),
+  page("locations", "locations", "Location", "Locations", "locations", "world"),
+  page("events", "events", "Event", "Events", "events", "campaign"),
+  page("mysteries", "mysteries", "Mystery", "Mysteries", "mysteries", "campaign"),
+  page("factions", "factions", "Faction", "Factions", "factions", "world"),
+  page("pantheon", "pantheon", "Deity", "Pantheon", "pantheon", "world"),
+  page("artifacts", "artifacts", "Artifact", "Artifacts", "artifacts", "world"),
+  page("history", "historicalEvents", "Historical event", "History", "history", "world"),
+  page("companions", "companions", "Companion", "Companions", "companions", "campaign"),
 ]);
 
 export const contextCreationActions = {
@@ -325,7 +326,7 @@ function page(
   collection: CampaignCollectionName,
   singular: string,
   plural: string,
-  icon: string,
+  icon: UiIconName,
   group: CampaignPageDefinition["group"],
 ): CampaignPageDefinition {
   return Object.freeze({

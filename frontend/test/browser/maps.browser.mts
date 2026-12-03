@@ -875,7 +875,7 @@ for (const mobile of [false, true]) {
     await page.getByRole("link", { name: "Local map", exact: true }).click();
     await marker(page, "Upper Room").waitFor();
     assert.equal(await page.locator(".sc-marker").count(), 1);
-    await page.getByRole("button", { name: "📍 Gate interior", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Gate interior", exact: true }).waitFor();
     if (mobile) {
       await page.locator("[data-menu-toggle]").click();
       assert.equal(
@@ -965,7 +965,9 @@ void test("card and article glows surround portraits and follow icon silhouettes
   assert.match(ring, /rgba\(64, 208, 128, 0.7\) 0px 0px 10px 1px/);
   assert.match(ring, /rgb\(237, 66, 100\) 0px 0px 4px 1px/);
   assert.equal(
-    await card.locator(".record-visual-glyph").evaluate((node) => getComputedStyle(node).filter),
+    await card
+      .locator(".ui-artwork-fallback > *")
+      .evaluate((node) => getComputedStyle(node).filter),
     "none",
   );
   await page.goto(`${origin}/characters/ryn`);
@@ -1340,7 +1342,7 @@ void test("saved views and local map upload use the existing optimistic records 
   await page.getByRole("button", { name: "Save view", exact: false }).click();
   await page.getByLabel("Name this map view").fill("Northern coast");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "📍 Northern coast", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Northern coast", exact: true }).waitFor();
   assert.equal(writes[0][0].expectedRevision, 4);
   assert.equal((writes[0][0].value as unknown as { extension: boolean }[])[0].extension, true);
   await page.goto(`${origin}/map/local/unplaced`);

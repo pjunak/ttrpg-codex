@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { EditorState, NodeSelection, TextSelection, type Command } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import {
@@ -395,7 +396,7 @@ export class CodexMarkdownEditor extends LitElement {
         this.expanded
           ? html`<div class="writer-heading"><span class="writer-title">${this.label || uiText("Wiki text")}</span>
         <button type="button" class="writer-expand" aria-label=${uiText("writer.collapse")} title=${uiText("writer.collapse")}
-          @click=${this.#expand}>✕</button></div>`
+          @click=${this.#expand}>${uiIcon("close")}</button></div>`
           : nothing
       }
       ${this.#recovery()}
@@ -420,9 +421,9 @@ export class CodexMarkdownEditor extends LitElement {
           ${this.#button(html`<b>B</b>`, "Bold", () => this.#format("strong"))}
           ${this.#button(html`<i>I</i>`, "Italic", () => this.#format("em"), "writer-secondary")}
           ${this.#button(html`<u>U</u>`, "Underline", () => this.#format("effect", "underline"), "writer-optional")}
-          ${this.#menuButton(html`<span class="writer-color-icon">A</span>⌄`, "Text color", "color", "writer-color-menu")}
-          ${this.#menuButton("▰⌄", "Highlight", "highlight", "writer-secondary")}
-          ${this.#menuButton("≡⌄", "Lists and insert", "insert", "writer-optional")}
+          ${this.#menuButton(html`<span class="writer-color-icon">A</span>${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Text color", "color", "writer-color-menu")}
+          ${this.#menuButton(html`${uiIcon("highlight")}${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Highlight", "highlight", "writer-secondary")}
+          ${this.#menuButton(html`${uiIcon("list-menu")}${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Lists and insert", "insert", "writer-optional")}
           ${this.#menuButton("⋯", "More formatting", "more")}
           <span class="writer-toolbar-space"></span>
           <select class="writer-mode" aria-label=${uiText("Editor view")} .value=${this.mode} @change=${(e: Event) => this.#setMode((e.target as HTMLSelectElement).value as Mode)}>
@@ -432,7 +433,7 @@ export class CodexMarkdownEditor extends LitElement {
             aria-pressed=${this.split} @click=${() => {
               this.split = !this.split;
               if (this.split && this.mode === "preview") this.#setMode("formatted");
-            }}>◫</button>
+            }}>${uiIcon("split-pane")}</button>
           ${
             this.expanded
               ? nothing
@@ -1010,7 +1011,7 @@ export class CodexMarkdownEditor extends LitElement {
     const items: ContextMenuItem[] = [
       {
         label: uiText(wiki ? "Change link…" : "Link to…"),
-        icon: "⌕",
+        icon: "search",
         detail: "Ctrl+K",
         run: () => this.#openLinkSearch(range, point),
       },
@@ -1068,13 +1069,13 @@ export class CodexMarkdownEditor extends LitElement {
       aria-label=${uiText("Selected text")} @pointerdown=${(event: Event) => event.preventDefault()}>
       ${
         bar.wiki
-          ? html`<button type="button" tabindex="-1" @click=${link}>⌕ ${uiText("Change link…")}</button>
+          ? html`<button type="button" tabindex="-1" @click=${link}>${uiIcon("search")} ${uiText("Change link…")}</button>
             <button type="button" tabindex="-1" @click=${this.#unlink}>${uiText("Unlink")}</button>`
           : html`<button type="button" tabindex="-1" aria-label=${uiText("Bold")} title=${uiText("Bold")}
               @click=${() => this.#format("strong")}><b>B</b></button>
             <button type="button" tabindex="-1" aria-label=${uiText("Italic")} title=${uiText("Italic")}
               @click=${() => this.#format("em")}><i>I</i></button>
-            <button type="button" tabindex="-1" class="writer-selection-link" @click=${link}>⌕ ${uiText("Link to…")}</button>`
+            <button type="button" tabindex="-1" class="writer-selection-link" @click=${link}>${uiIcon("search")} ${uiText("Link to…")}</button>`
       }
     </div>`;
   }

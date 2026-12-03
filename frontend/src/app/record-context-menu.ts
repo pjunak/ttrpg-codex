@@ -78,7 +78,7 @@ export function recordContextMenu(
     { label: uiText("menu.openTab"), icon: "⧉", run: () => actions.openInNewTab(route) },
     {
       label: uiText("menu.copyLink"),
-      icon: "🔗",
+      icon: "link",
       run: () => actions.copy(new URL(route, location.href).href, uiText("menu.copied")),
     },
     {
@@ -90,7 +90,7 @@ export function recordContextMenu(
   if (!actions.canEdit) return { title: entity.name, items };
   items.push({
     label: uiText("Edit"),
-    icon: "✎",
+    icon: "edit",
     separator: true,
     run: () => actions.navigate(recordEditHref(page, key)),
   });
@@ -202,15 +202,19 @@ export function recordContextMenu(
     case "characters":
       more.push(
         choose("status", "●"),
-        choose("faction", "⬡"),
-        choose("location", "📍"),
+        choose("faction", "factions"),
+        choose("location", "locations"),
         value["faction"] === "party"
-          ? { label: field("attitudes")!.label, icon: "♥", disabled: uiText("menu.partyAttitudes") }
-          : toggle("attitudes", "♥"),
+          ? {
+              label: field("attitudes")!.label,
+              icon: "heart",
+              disabled: uiText("menu.partyAttitudes"),
+            }
+          : toggle("attitudes", "heart"),
         rankItem(campaign, record, actions),
         relationshipItem(campaign, key, actions),
-        addTo("events", "characters", uiText("menu.addToEvent"), "⏳"),
-        addTo("mysteries", "characters", uiText("menu.linkMystery"), "❓"),
+        addTo("events", "characters", uiText("menu.addToEvent"), "events"),
+        addTo("mysteries", "characters", uiText("menu.linkMystery"), "mysteries"),
       );
       break;
     case "locations": {
@@ -218,7 +222,7 @@ export function recordContextMenu(
       more.push(
         {
           label: uiText("menu.addHere"),
-          icon: "+",
+          icon: "add",
           children: [
             {
               label: uiText("creation.character"),
@@ -236,21 +240,21 @@ export function recordContextMenu(
         },
         {
           label: uiText(placed ? "menu.showOnMap" : "menu.placeOnMap"),
-          icon: "⌖",
+          icon: "target",
           run: () =>
             actions.navigate(locationMapHref(mapParent(value), key, placed ? "show" : "place")),
         },
         choose("parentId", "⤒"),
         toggle("connections", "⇄"),
-        toggle("attitudes", "♥"),
-        addTo("events", "locations", uiText("menu.addToEvent"), "⏳"),
+        toggle("attitudes", "heart"),
+        addTo("events", "locations", uiText("menu.addToEvent"), "events"),
       );
       break;
     }
     case "factions":
       more.push({
         label: uiText("menu.members"),
-        icon: "👤",
+        icon: "characters",
         disabled: blocked,
         searchable: true,
         children: () => {
@@ -279,14 +283,14 @@ export function recordContextMenu(
       });
       more.push({
         label: uiText("creation.member"),
-        icon: "+",
+        icon: "add",
         run: () => actions.navigate(contextualCreateHref("faction-member", key)),
       });
       break;
     case "events":
-      more.push(toggle("characters", "👤"), toggle("locations", "📍"), {
+      more.push(toggle("characters", "characters"), toggle("locations", "locations"), {
         label: uiText(hasEventPin(value) ? "menu.showOnMap" : "menu.placeOnMap"),
-        icon: "⌖",
+        icon: "target",
         run: () =>
           actions.navigate(
             eventMapHref(eventMapParent(value), key, hasEventPin(value) ? "show" : "place"),
@@ -294,10 +298,10 @@ export function recordContextMenu(
       });
       break;
     case "mysteries":
-      more.push(toggle("characters", "👤"), toggle("locations", "📍"));
+      more.push(toggle("characters", "characters"), toggle("locations", "locations"));
       break;
     case "historicalEvents":
-      more.push(toggle("characters", "👤"), toggle("locations", "📍"));
+      more.push(toggle("characters", "characters"), toggle("locations", "locations"));
       break;
     case "artifacts":
     case "campaign":
@@ -340,7 +344,7 @@ function rankItem(
     }));
   return {
     label: uiText("menu.rank"),
-    icon: "♛",
+    icon: "crown",
     detail: current,
     disabled: actions.writeBlocked || false,
     children: () => [
@@ -491,7 +495,7 @@ export function factionRankMenu(
     items: [
       {
         label: uiText("menu.assignRank"),
-        icon: "👤",
+        icon: "characters",
         disabled: blocked || (members.length === 0 ? uiText("menu.noMembers") : false),
         searchable: members.length > 8,
         children: () =>

@@ -1,6 +1,7 @@
 import { uiText } from "./ui-localization.js";
 import { UIControlsController } from "../ui/controller.js";
 import { LitElement, html, nothing } from "lit";
+import { uiArt, uiIcon } from "../ui/icons/index.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import { searchCampaign } from "./campaign-search.js";
 import type { EntitySummary } from "./campaign-projection.js";
@@ -67,7 +68,7 @@ export class CodexSearch extends LitElement {
           }
           <div class="campaign-search-field">
             <label class="visually-hidden" for=${this.quick ? "quick-campaign-query" : "campaign-query"}>${this.#ui.t("search.label")}</label>
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true">${uiIcon("search")}</span>
             <input
               type="search" data-ui="search" id=${this.quick ? "quick-campaign-query" : "campaign-query"}
               .value=${this.query}
@@ -90,14 +91,14 @@ export class CodexSearch extends LitElement {
               </section>`
                 : html`<p class="search-prompt">${this.#ui.t("search.prompt")}</p>`
               : count === 0 && !addons.loading && !addons.results.some((result) => result.failed)
-                ? html`<p class="empty-state" role="status">${this.#ui.t("search.empty", { query: this.query.trim() })}</p>`
+                ? html`<p class="empty-state" role="status">${uiArt("empty-archive", { className: "ui-art-empty" })}<span>${this.#ui.t("search.empty", { query: this.query.trim() })}</span></p>`
                 : html`
                 <p class="search-count" role="status">${this.#ui.plural("search.count", count)}</p>
                 ${groups.map(
                   (group) => html`
                   <section class="search-group" aria-label=${uiCollectionLabel(group.page.id, "other")}>
                     <header>
-                      <h3><span aria-hidden="true">${group.page.icon}</span>${uiCollectionLabel(group.page.id, "other")}</h3>
+                      <h3><span aria-hidden="true">${uiIcon(group.page.icon)}</span>${uiCollectionLabel(group.page.id, "other")}</h3>
                       <span>${group.results.length}</span>
                     </header>
                     <div>${group.results.map((result) => searchResult(result))}</div>

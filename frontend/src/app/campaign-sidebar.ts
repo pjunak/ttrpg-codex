@@ -8,6 +8,7 @@ import {
   uiTextInAnyLocale,
   type MessageKey,
 } from "./ui-localization.js";
+import type { UiIconName } from "../ui/icons/index.js";
 import type { BrowserNavigationEntry } from "../addons/navigation.js";
 
 export interface SidebarSection extends Readonly<Record<string, unknown>> {
@@ -84,31 +85,38 @@ export class SidebarEditError extends Error {
     super(`sidebar layout is ${kind}`);
   }
 }
-export function sidebarPage(canonical: string) {
+export function sidebarPage(canonical: string):
+  | {
+      readonly id: string;
+      readonly route: string;
+      readonly label: string;
+      readonly icon: UiIconName;
+    }
+  | undefined {
   if (canonical === "/")
-    return { id: "dashboard", route: canonical, label: uiText("shell.overview"), icon: "🏠" };
+    return { id: "dashboard", route: canonical, label: uiText("shell.overview"), icon: "overview" };
   if (canonical === "/party")
-    return { id: "party", route: canonical, label: uiText("shell.party"), icon: "🛡" };
+    return { id: "party", route: canonical, label: uiText("shell.party"), icon: "party" };
   if (canonical === "/timeline")
-    return { id: "timeline", route: canonical, label: uiText("timeline.title"), icon: "⏳" };
+    return { id: "timeline", route: canonical, label: uiText("timeline.title"), icon: "events" };
   if (canonical === "/graph/factions")
-    return { id: "graph-factions", route: canonical, label: uiText("graph.title"), icon: "☁" };
+    return { id: "graph-factions", route: canonical, label: uiText("graph.title"), icon: "graph" };
   if (canonical === "/graph/relationships")
     return {
       id: "graph-relationships",
       route: canonical,
       label: `${uiText("graph.title")}: ${uiText("graph.relationships")}`,
-      icon: "☁",
+      icon: "graph",
     };
   if (canonical === "/graph/mysteries")
     return {
       id: "graph-mysteries",
       route: canonical,
       label: `${uiText("graph.title")}: ${uiText("graph.mysteries")}`,
-      icon: "☁",
+      icon: "graph",
     };
   if (canonical === "/map/world")
-    return { id: "map", route: canonical, label: uiText("map.world"), icon: "🗺" };
+    return { id: "map", route: canonical, label: uiText("map.world"), icon: "world-map" };
   const page = campaignPages.find((page) => `/${page.id}` === canonical);
   return page === undefined
     ? undefined

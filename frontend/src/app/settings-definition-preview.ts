@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit";
 import type { CampaignEnumCategory } from "../core/campaign-mutations.js";
+import { uiIcon } from "../ui/icons/index.js";
 import { attitudeRing } from "./campaign-attitude-glow.js";
 import { bundledMarkerIcon } from "./campaign-map.js";
 import { cssHexColor } from "./campaign-projection.js";
@@ -27,7 +28,7 @@ export function definitionMark(
         style=${color ? `--definition-color: ${color}` : nothing}>${text(values["icon"]) || "?"}</span>`;
     case "eventPriorities":
       return html`<span class="definition-flag" aria-hidden="true"
-        style=${color ? `--definition-color: ${color}` : nothing}>⚑</span>`;
+        style=${color ? `--definition-color: ${color}` : nothing}>${uiIcon("flag")}</span>`;
     case "attitudes":
       return html`<span class="definition-glow" aria-hidden="true"
         style=${glow(color, values) ?? nothing}></span>`;
@@ -35,7 +36,7 @@ export function definitionMark(
       const icon = bundledMarkerIcon(text(values["defaultIconId"]) || id);
       const size = markerSize(values);
       return icon === undefined
-        ? html`<span class="definition-marker" aria-hidden="true">📍</span>`
+        ? html`<span class="definition-marker" aria-hidden="true">${uiIcon("locations")}</span>`
         : html`<img class="definition-marker" src=${icon} alt="" width=${size} height=${size} />`;
     }
     case "genders":
@@ -66,7 +67,7 @@ export function definitionPreview(
     case "characterStatuses":
       return html`${mark}<span class="record-status" style=${color ? `--status-color: ${color}` : nothing}>${label}</span>`;
     case "eventPriorities":
-      return html`<span class="definition-flag" style=${color ? `--definition-color: ${color}` : nothing}>⚑ ${label}</span>`;
+      return html`<span class="definition-flag" style=${color ? `--definition-color: ${color}` : nothing}>${uiIcon("flag")} ${label}</span>`;
     case "attitudes":
       return html`<span class="definition-portrait" aria-hidden="true" style=${glow(color, values) ?? nothing}>${label[0]?.toLocaleUpperCase()}</span>
         <span class="record-badges"><span class="attitude-badge" style=${color ? `--attitude-color: ${color}` : nothing}>${label}</span></span>`;

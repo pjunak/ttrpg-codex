@@ -14,6 +14,7 @@ import {
 } from "./article-context-view.js";
 import { uiPlural, uiText, uiSourceLabel } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
+import { uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import { versionMenuItems } from "./codex-record-twins.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import "./codex-record-form.js";
@@ -648,7 +649,7 @@ export class CodexRecordPage extends LitElement {
       return [{ label: uiText("creation.backPage"), href: route.returnTo }, { label: name }];
     if (route.page.collection === "events")
       return [
-        { label: this.#ui.t("timeline.title"), href: "/timeline", icon: "⏳" },
+        { label: this.#ui.t("timeline.title"), href: "/timeline", icon: "events" },
         { label: name },
       ];
     const crumbs: Crumb[] = [
@@ -789,16 +790,36 @@ function recordRow(
 
 function recordArtwork(
   entity: EntitySummary,
-  fallback: string,
+  fallback: UiIconName,
   className: string,
   loading: "lazy" | "eager" = "eager",
   locationCampaign?: CampaignDataset,
 ) {
   const portrait = entity.route.startsWith("/characters/");
+  const companion = entity.route.startsWith("/companions/");
   const marker =
     locationCampaign && entity.portrait === undefined && entity.icon === undefined
       ? locationMarker(locationCampaign, entity.key, entity.raw)
       : undefined;
+  const customIcon =
+    (companion && entity.icon === "🐾") || (portrait && entity.icon === "🛡")
+      ? undefined
+      : entity.icon;
+  const fallbackContent = marker?.markerIcon
+    ? html`<img class="record-marker-icon" src=${marker.markerIcon} alt="" loading=${loading}
+        style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing} />`
+    : customIcon !== undefined
+      ? html`<span class="record-visual-glyph"
+          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${customIcon}</span>`
+      : portrait
+        ? uiArt("fallback-character", { className: "ui-art-fallback" })
+        : companion
+          ? uiArt("fallback-companion", { className: "ui-art-fallback" })
+          : marker?.markerGlyph && marker.markerGlyph !== "📍"
+            ? html`<span class="record-visual-glyph"
+                style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${marker.markerGlyph}</span>`
+            : html`<span class="record-visual-glyph"
+                style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${uiIcon(fallback)}</span>`;
   return artwork({
     source: previewResourceURL(entity.portrait),
     className,
@@ -807,12 +828,7 @@ function recordArtwork(
       (portrait || entity.portrait !== undefined) && entity.attitudeRing !== undefined
         ? `--attitude-ring: ${entity.attitudeRing}`
         : undefined,
-    fallback: marker?.markerIcon
-      ? html`<img class="record-marker-icon" src=${marker.markerIcon} alt="" loading=${loading}
-        style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing} />`
-      : html`<span class="record-visual-glyph"
-      style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${entity.icon ?? marker?.markerGlyph ?? fallback}</span>
-    `,
+    fallback: fallbackContent,
   });
 }
 

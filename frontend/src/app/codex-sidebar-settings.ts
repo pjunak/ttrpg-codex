@@ -1,6 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
+import { uiIcon } from "../ui/icons/index.js";
 import {
   campaignSidebar,
   defaultSidebarLayout,
@@ -64,14 +65,14 @@ export class CodexSidebarSettings extends LitElement {
   }
   protected override render() {
     return html`<section class="settings-ledger settings-sidebar-panel" aria-labelledby="sidebar-editor-title">
-      <header class="settings-ledger-heading"><h2 id="sidebar-editor-title">🧭 ${this.#ui.t("sidebar.title")}</h2></header>
+      <header class="settings-ledger-heading"><h2 id="sidebar-editor-title">${uiIcon("sidebar")} ${this.#ui.t("sidebar.title")}</h2></header>
       <p class="settings-hint">${this.#ui.t("sidebar.intro")}</p>
       ${this.invalid ? html`<p role="alert">${this.#ui.t("sidebar.invalid")}</p>` : nothing}
       ${
         this.layout === undefined
           ? nothing
           : html`<fieldset class="settings-sidebar-controls" ?disabled=${this.#locked}>
-        <div class="settings-edit-actions"><button type="button" @click=${this.#add}>＋ ${this.#ui.t("sidebar.addSection")}</button>
+        <div class="settings-edit-actions"><button type="button" @click=${this.#add}>${uiIcon("add")} ${this.#ui.t("sidebar.addSection")}</button>
           <button type="button" @click=${this.#defaults}>↺ ${this.#ui.t("sidebar.defaults")}</button></div>
         <div class="sb-editor">${repeat(
           this.layout.sections,
@@ -86,7 +87,7 @@ export class CodexSidebarSettings extends LitElement {
         ${
           this.addonPages.length === 0
             ? nothing
-            : html`<section class="sb-addon-panel"><h3>🧩 ${this.#ui.t("sidebar.addonPages")}</h3><p class="settings-hint">${this.#ui.t("sidebar.addonHint")}</p>
+            : html`<section class="sb-addon-panel"><h3>${uiIcon("addons")} ${this.#ui.t("sidebar.addonPages")}</h3><p class="settings-hint">${this.#ui.t("sidebar.addonHint")}</p>
           ${this.addonPages.map((page) => {
             const key = addonSidebarKey(page),
               mode =
@@ -127,7 +128,7 @@ export class CodexSidebarSettings extends LitElement {
         <label><span class="visually-hidden">${this.#ui.t("sidebar.icon")}</span><input class="sb-sec-icon" maxlength="100" placeholder=${this.#ui.t("sidebar.iconPlaceholder")} title=${this.#ui.t("sidebar.icon")} .value=${section.icon} @input=${(event: Event) => this.#field(section.id, { icon: (event.target as HTMLInputElement).value })} /></label>
         <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.sectionUp", { name })} ?disabled=${index === 0} @click=${() => this.#moveSection(section.id, index - 1)}>↑</button>
           <button type="button" aria-label=${this.#ui.t("sidebar.sectionDown", { name })} ?disabled=${index === this.layout!.sections.length - 1} @click=${() => this.#moveSection(section.id, index + 1)}>↓</button></span>
-        <button type="button" aria-label=${this.#ui.t("sidebar.deleteSection", { name })} @click=${() => this.#delete(section.id)}>🗑</button>
+        <button type="button" aria-label=${this.#ui.t("sidebar.deleteSection", { name })} @click=${() => this.#delete(section.id)}>${uiIcon("delete")}</button>
       </div>
       <div class="sb-sec-flags">
         <label><input type="checkbox" .checked=${section.collapsible} @change=${(event: Event) => this.#field(section.id, { collapsible: (event.target as HTMLInputElement).checked })} />${this.#ui.t("sidebar.collapsible")}</label>
@@ -148,7 +149,7 @@ export class CodexSidebarSettings extends LitElement {
         <span class="sb-grip" draggable="true" aria-hidden="true" @dragstart=${(event: DragEvent) => this.#startDrag(event, "page", route)} @dragend=${() => {
           this.#drag = undefined;
         }}>⠿</span>
-        <span class="sb-page-label">${page?.icon ?? "·"} ${name}</span>
+        <span class="sb-page-label">${page ? uiIcon(page.icon) : "·"} ${name}</span>
         <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.pageUp", { name })} ?disabled=${index === 0} @click=${() => this.#movePage(route, section, index - 1)}>↑</button>
           <button type="button" aria-label=${this.#ui.t("sidebar.pageDown", { name })} ?disabled=${index === pages.length - 1} @click=${() => this.#movePage(route, section, index + 1)}>↓</button></span>
         <select class="sb-move" aria-label=${this.#ui.t("sidebar.movePage", { name })} @change=${(

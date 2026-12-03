@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { openContextMenu, type ContextMenuItem } from "../ui/context-menu.js";
+import { isUiIconName, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import { uiText } from "./ui-localization.js";
 
@@ -7,7 +8,7 @@ import { uiText } from "./ui-localization.js";
 export interface Crumb {
   readonly label: string;
   readonly href?: string;
-  readonly icon?: string;
+  readonly icon?: UiIconName | (string & {});
 }
 
 /** The pages above this one as large, separate links. */
@@ -19,7 +20,7 @@ export function breadcrumbs(crumbs: readonly Crumb[]) {
           ? html`<span class="breadcrumb-current" aria-current="page">${crumb.label}</span>`
           : html`<a class="breadcrumb-link" href=${crumb.href}>${
               crumb.icon
-                ? html`<span class="breadcrumb-icon" aria-hidden="true">${crumb.icon}</span>`
+                ? html`<span class="breadcrumb-icon" aria-hidden="true">${isUiIconName(crumb.icon) ? uiIcon(crumb.icon) : crumb.icon}</span>`
                 : nothing
             }${crumb.label}</a>`
       }</li>`,
@@ -73,15 +74,10 @@ export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
 
 /** The DM version: the same shield as the DM panel in the sidebar. */
 export function dmVersionIcon() {
-  return html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-    focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z" /></svg>`;
+  return uiIcon("dm");
 }
 
 /** The player version: what the players see. */
 export function playerVersionIcon() {
-  return html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-    stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-    focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle
-    cx="12" cy="12" r="3" /></svg>`;
+  return uiIcon("eye");
 }

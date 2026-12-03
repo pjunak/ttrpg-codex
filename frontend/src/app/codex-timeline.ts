@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
   campaignCollection,
@@ -174,7 +175,7 @@ export class CodexTimeline extends LitElement {
     );
     return html`<section class=${`tl-shell${this.editing ? " is-editing" : ""}`} aria-label=${this.#ui.t("timeline.title")}>
       <header class="tl-toolbar">
-        <h1 class="tl-title">⏳ ${this.#ui.t("timeline.title")}</h1>
+        <h1 class="tl-title">${uiIcon("events")} ${this.#ui.t("timeline.title")}</h1>
         ${records.size === 0 && !this.editing ? nothing : html`<span class="tl-hint">${this.#ui.t(this.editing ? "timeline.dragHint" : "timeline.hint")}</span>`}
         ${
           this.draft === undefined
@@ -186,10 +187,10 @@ export class CodexTimeline extends LitElement {
         ${
           this.canEdit
             ? html`<button class="ui-action" aria-pressed=${this.editing} ?disabled=${this.#locked} @click=${this.#toggleEditing}>
-          ✎ ${this.#ui.t(this.editing ? "timeline.done" : "timeline.edit")}</button>`
+          ${uiIcon("edit")} ${this.#ui.t(this.editing ? "timeline.done" : "timeline.edit")}</button>`
             : nothing
         }
-        ${this.editing ? html`<a class="ui-action" href=${`/timeline/new/${latestTimelineSitting(columns)}`}>＋ ${this.#ui.t("timeline.newEvent")}</a>` : nothing}
+        ${this.editing ? html`<a class="ui-action" href=${`/timeline/new/${latestTimelineSitting(columns)}`}>${uiIcon("add")} ${this.#ui.t("timeline.newEvent")}</a>` : nothing}
         ${this.#slot("timeline:toolbar", null, [])}
       </header>
       ${this.error === "" ? nothing : html`<p class="tl-message" role="alert">${this.error}</p>`}
@@ -230,7 +231,7 @@ export class CodexTimeline extends LitElement {
               ${
                 // With no events at all, the first one is a click away instead of behind Edit timeline.
                 records.size === 0 && this.canEdit && !this.editing
-                  ? html`<a class="tl-col-add" href=${`/timeline/new/${sitting}`}>＋ ${this.#ui.t("timeline.newEvent")}</a>`
+                  ? html`<a class="tl-col-add" href=${`/timeline/new/${sitting}`}>${uiIcon("add")} ${this.#ui.t("timeline.newEvent")}</a>`
                   : nothing
               }
               ${repeat(
@@ -263,14 +264,14 @@ export class CodexTimeline extends LitElement {
                         ${
                           charIDs.length === 0
                             ? nothing
-                            : html`<div class="tl-card-chars">👤 ${charIDs
+                            : html`<div class="tl-card-chars">${uiIcon("characters")} ${charIDs
                                 .slice(0, 4)
                                 .map((id) => text(characters.get(id)?.["name"]) || id)
                                 .join(
                                   ", ",
                                 )}${charIDs.length > 4 ? html` <span class="tl-more">+${charIDs.length - 4}</span>` : nothing}</div>`
                         }
-                        ${locIDs.length === 0 ? nothing : html`<div class="tl-card-loc">📍 ${locIDs.map((id) => text(locations.get(id)?.["name"]) || id).join(" → ")}</div>`}
+                        ${locIDs.length === 0 ? nothing : html`<div class="tl-card-loc">${uiIcon("locations")} ${locIDs.map((id) => text(locations.get(id)?.["name"]) || id).join(" → ")}</div>`}
                       </div>
                     </a>
                     ${this.#slot("timeline:card:extra", sitting, [record])}

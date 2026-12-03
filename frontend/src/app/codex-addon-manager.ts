@@ -2,6 +2,7 @@ import { formText } from "../core/forms.js";
 import "./codex-runtime-diagnostics.js";
 import { LitElement, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { uiIcon } from "../ui/icons/index.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import { AddonContributionsController } from "./addon-contributions-controller.js";
@@ -243,7 +244,7 @@ export class CodexAddonManager extends LitElement {
       ...new Set(this.#contributions.list("settings").map((active) => active.addonId)),
     ].sort();
     return html`<section class="settings-ledger addon-manager" aria-busy=${this.#busy}>
-      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">🧩</span><div><h2>${t("addons.title")}</h2><p>${t(this.canManage ? "addons.intro" : "addons.settingsIntro")}</p></div></div></header>
+      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">${uiIcon("addons")}</span><div><h2>${t("addons.title")}</h2><p>${t(this.canManage ? "addons.intro" : "addons.settingsIntro")}</p></div></div></header>
       ${
         tabbed
           ? html`<div class="addon-settings-tabs" role="tablist" data-ui-tabs aria-label=${t("addons.title")}>
@@ -753,7 +754,7 @@ export class CodexAddonManager extends LitElement {
           : []),
         {
           label: t("addons.uninstall"),
-          icon: "🗑",
+          icon: "delete",
           danger: true,
           separator: true,
           run: () => this.#prepareUninstall(addonId),

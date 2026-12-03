@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { UIControlsController } from "../ui/controller.js";
+import { uiIcon, type UiIconName } from "../ui/icons/index.js";
 import {
   BackupImportError,
   importBackup,
@@ -66,10 +67,10 @@ export class CodexRecoverySettings extends LitElement {
     const addons =
       this.listing?.parts.flatMap((part) => (part.scope === "addon" ? [part.addonId] : [])) ?? [];
     return html`<section class="settings-ledger settings-recovery-panel" aria-labelledby="recovery-title">
-      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">💾</span><div><h2 id="recovery-title">${this.#ui.t("recovery.title")}</h2></div></div>
+      <header class="settings-ledger-heading"><div><span class="settings-category-mark" aria-hidden="true">${uiIcon("recovery")}</span><div><h2 id="recovery-title">${this.#ui.t("recovery.title")}</h2></div></div>
         <div class="settings-recovery-actions">
-          <a class="ui-action" href="/api/backup" download>📥 ${this.#ui.t("recovery.download")}</a>
-          <button type="button" ?disabled=${this.busy || !!this.review} @click=${() => void this.#request({ kind: "create" })}>＋ ${this.#ui.t("recovery.create")}</button>
+          <a class="ui-action" href="/api/backup" download>${uiIcon("download")} ${this.#ui.t("recovery.download")}</a>
+          <button type="button" ?disabled=${this.busy || !!this.review} @click=${() => void this.#request({ kind: "create" })}>${uiIcon("add")} ${this.#ui.t("recovery.create")}</button>
           <button type="button" ?disabled=${this.busy} @click=${() => void this.#request()}>↻ ${this.#ui.t("recovery.refresh")}</button>
         </div>
       </header>
@@ -180,20 +181,22 @@ export class CodexRecoverySettings extends LitElement {
     );
   }
   #row(point: RecoveryPoint) {
-    const reasons: Readonly<Record<RecoveryPoint["reason"], MessageKey>> = {
-      manual: "recovery.manual",
-      "pre-restore": "recovery.safety",
-      save: "recovery.edit",
-      download: "recovery.downloaded",
-      imported: "recovery.imported",
+    const reasons: Readonly<
+      Record<RecoveryPoint["reason"], { readonly key: MessageKey; readonly icon?: UiIconName }>
+    > = {
+      manual: { key: "recovery.manual", icon: "sparkle" },
+      "pre-restore": { key: "recovery.safety", icon: "warning" },
+      save: { key: "recovery.edit", icon: "edit" },
+      download: { key: "recovery.downloaded", icon: "download" },
+      imported: { key: "recovery.imported", icon: "recovery" },
     };
     const reason = reasons[point.reason];
     return html`<div class="settings-snapshot-row" data-point-id=${point.id}>
-      <span aria-hidden="true">🕒</span><time datetime=${point.createdAt}>${this.#date(point.createdAt)}</time><span class="settings-snapshot-reason">${this.#ui.t(reason)}</span>
+      <span aria-hidden="true">${uiIcon("clock")}</span><time datetime=${point.createdAt}>${this.#date(point.createdAt)}</time><span class="settings-snapshot-reason">${reason.icon ? uiIcon(reason.icon, { className: "ui-icon-sm" }) : nothing} ${this.#ui.t(reason.key)}</span>
       <span class="settings-row-usage">${Math.max(1, Math.round(point.bytes / 1024))} kB</span>
       <div class="settings-recovery-actions">
         <button type="button" class="settings-btn-edit" aria-label=${`${this.#ui.t("recovery.restore")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "restore")}>↶</button>
-        <button type="button" class="settings-btn-del" aria-label=${`${this.#ui.t("recovery.delete")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "delete")}>🗑</button>
+        <button type="button" class="settings-btn-del" aria-label=${`${this.#ui.t("recovery.delete")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "delete")}>${uiIcon("delete")}</button>
       </div></div>`;
   }
   #review(point: RecoveryPoint, kind: "restore" | "delete"): void {

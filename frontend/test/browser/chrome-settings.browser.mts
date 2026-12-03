@@ -678,7 +678,7 @@ void test("section drag, addition and reset keep layout extensions", async (t) =
     await panel.locator("[data-section]").first().getAttribute("data-section"),
     "private",
   );
-  await panel.getByRole("button", { name: "＋ Add section", exact: true }).click();
+  await panel.getByRole("button", { name: "Add section", exact: true }).click();
   assert.equal(await panel.locator("[data-section]").count(), 4);
   page.once("dialog", (dialog) => dialog.accept());
   await panel.getByRole("button", { name: "↺ Reset layout", exact: true }).click();
@@ -687,4 +687,63 @@ void test("section drag, addition and reset keep layout extensions", async (t) =
   await saved(page, "sidebarLayout", 5);
   assert.equal(setting("sidebarLayout").value.sections[0].id, "overview");
   assert.deepEqual(setting("sidebarLayout").value.extension, { keep: true });
+});
+
+void test("DM switches built-in icon styles and imports a custom sprite pack live", async (t) => {
+  const { page } = await fixture(t);
+  await openCategory(page, "appearance");
+  const styleRadio = (value: string) =>
+    page.locator(`.settings-icon-style-form input[value="${value}"]`);
+  const activeStyle = () => page.evaluate(() => document.documentElement.dataset["iconStyle"]);
+  await styleRadio("scifi").waitFor();
+  assert.equal(await activeStyle(), "medieval");
+
+  const medievalOverview = await page
+    .locator('.core-navigation a[href="/"] [data-ui-icon="overview"]')
+    .innerHTML();
+  await styleRadio("scifi").check();
+  await page.waitForFunction(() => document.documentElement.dataset["iconStyle"] === "scifi");
+  const scifiOverview = await page
+    .locator('.core-navigation a[href="/"] [data-ui-icon="overview"]')
+    .innerHTML();
+  assert.notEqual(
+    scifiOverview,
+    medievalOverview,
+    "switching icon style updates sidebar SVGs live",
+  );
+
+  // Import a custom JSON pack with a pixel sprite sheet and verify live selection.
+  const tinyPng =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+  const customPack = {
+    contractVersion: "codex-icon-pack.v1",
+    id: "retro-sprites",
+    name: "Retro Sprites",
+    description: "Custom pixel sprite sheet pack",
+    extends: "modern",
+    sheets: {
+      sheet1: { src: tinyPng, columns: 2, rows: 2, pixelated: true },
+    },
+    icons: {
+      overview: { kind: "sprite", sheet: "sheet1", col: 1, row: 0 },
+    },
+    art: {},
+  };
+  await page
+    .locator("codex-icon-pack-settings .icon-pack-upload-btn input[type='file']")
+    .setInputFiles({
+      name: "retro-sprites.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(customPack)),
+    });
+  await saved(page, "iconPacks", 1);
+  await page.locator('[data-pack-id="retro-sprites"]').waitFor();
+  await styleRadio("retro-sprites").check();
+  await page.waitForFunction(
+    () => document.documentElement.dataset["iconStyle"] === "retro-sprites",
+  );
+  await page
+    .locator('.core-navigation a[href="/"] .ui-icon-sprite.is-pixelated[data-ui-icon="overview"]')
+    .waitFor();
+  await page.screenshot({ path: output + "appearance-icon-packs-desktop.png", fullPage: true });
 });

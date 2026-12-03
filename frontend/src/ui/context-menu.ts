@@ -1,9 +1,10 @@
+import { createUiIcon, isUiIconName, type UiIconName } from "./icons/index.js";
 import { folded, messages } from "./messages.js";
 
 export interface ContextMenuItem {
   readonly label: string;
-  /** Short emoji or symbol shown before the label. */
-  readonly icon?: string;
+  /** Semantic icon name from the active icon pack, or a short fallback symbol. */
+  readonly icon?: UiIconName | (string & {});
   /** Secondary text shown at the end of the row (a current value or hint). */
   readonly detail?: string;
   /** True, or a reason shown as the row's tooltip. */
@@ -155,7 +156,13 @@ export function openContextMenu(
       const mark = document.createElement("span");
       mark.className = "ui-menu-icon";
       mark.setAttribute("aria-hidden", "true");
-      mark.textContent = entry.checked ? "✓" : (entry.icon ?? "");
+      if (entry.checked) {
+        mark.append(createUiIcon(document, "check"));
+      } else if (isUiIconName(entry.icon)) {
+        mark.append(createUiIcon(document, entry.icon));
+      } else {
+        mark.textContent = entry.icon ?? "";
+      }
       const text = document.createElement("span");
       text.className = "ui-menu-label";
       text.textContent = entry.label;

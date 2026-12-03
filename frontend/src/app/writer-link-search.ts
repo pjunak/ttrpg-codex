@@ -1,3 +1,4 @@
+import { createUiIcon } from "../ui/icons/index.js";
 import { uiText } from "./ui-localization.js";
 
 export interface WriterLinkChoice {
@@ -150,7 +151,7 @@ export function openLinkSearch(
     const icon = document.createElement("span");
     icon.className = "ui-menu-icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = choice.hint ? "⌕" : "✎";
+    icon.append(createUiIcon(document, choice.hint ? "search" : "edit"));
     const label = document.createElement("span");
     label.className = "ui-menu-label";
     label.textContent = choice.label;

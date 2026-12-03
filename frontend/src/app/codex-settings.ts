@@ -1,6 +1,7 @@
 import { formText, formTextValues } from "../core/forms.js";
 import { uiText } from "./ui-localization.js";
 import { LitElement, html, nothing } from "lit";
+import { isUiIconName, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import type {
   CampaignEnumCategory,
@@ -249,7 +250,7 @@ export class CodexSettings extends LitElement {
       <section class="settings-ledger" aria-labelledby="settings-category-title">
         <header class="settings-ledger-heading">
           <div>
-            <span class="settings-category-mark" aria-hidden="true">${descriptor.icon}</span>
+            <span class="settings-category-mark" aria-hidden="true">${uiIcon(descriptor.icon)}</span>
             <div>
               <h2 id="settings-category-title">${descriptor.label}</h2>
               <p>${descriptor.summary}</p>
@@ -285,18 +286,23 @@ export class CodexSettings extends LitElement {
     const categories: readonly {
       readonly id: SettingsCategory;
       readonly label: string;
-      readonly icon: string;
+      readonly icon: UiIconName | (string & {});
       readonly group: Group;
     }[] = [
       { id: "language", label: this.#ui.t("settings.language"), icon: "文", group: "personal" },
-      { id: "appearance", label: this.#ui.t("settings.appearance"), icon: "◐", group: "personal" },
+      {
+        id: "appearance",
+        label: this.#ui.t("settings.appearance"),
+        icon: "appearance",
+        group: "personal",
+      },
       ...(!this.canManageCampaign &&
       (this.#contributions.list("settings").length > 0 || this.activeCategory === "addons")
         ? [
             {
               id: "addons" as const,
               label: this.#ui.t("addons.title"),
-              icon: "🧩",
+              icon: "addons" as const,
               group: "system" as const,
             },
           ]
@@ -306,19 +312,19 @@ export class CodexSettings extends LitElement {
             {
               id: "maps" as const,
               label: this.#ui.t("map.settings"),
-              icon: "🗺",
+              icon: "world-map" as const,
               group: "campaign" as const,
             },
             {
               id: "playerParty" as const,
               label: this.#ui.t("settings.playerParty"),
-              icon: "🛡",
+              icon: "party" as const,
               group: "campaign" as const,
             },
             {
               id: "sidebar" as const,
               label: this.#ui.t("sidebar.title"),
-              icon: "🧭",
+              icon: "sidebar" as const,
               group: "campaign" as const,
             },
             ...campaignEnumDescriptors.map((descriptor) => ({
@@ -330,19 +336,19 @@ export class CodexSettings extends LitElement {
             {
               id: "addons" as const,
               label: this.#ui.t("addons.title"),
-              icon: "🧩",
+              icon: "addons" as const,
               group: "system" as const,
             },
             {
               id: "account" as const,
               label: this.#ui.t("credentials.title"),
-              icon: "🖥",
+              icon: "sessions" as const,
               group: "system" as const,
             },
             {
               id: "backup" as const,
               label: this.#ui.t("recovery.title"),
-              icon: "💾",
+              icon: "recovery" as const,
               group: "system" as const,
             },
           ]
@@ -381,7 +387,7 @@ export class CodexSettings extends LitElement {
                   @click=${(event: Event) => {
                     if (busy) event.preventDefault();
                   }}>
-                  <span aria-hidden="true">${category.icon}</span>
+                  <span aria-hidden="true">${isUiIconName(category.icon) ? uiIcon(category.icon) : category.icon}</span>
                   <span>${category.label}</span>
                 </a>
               `,
@@ -882,7 +888,7 @@ function markerIconField(definition: CampaignSettingField, selected: string, id:
   const choice = (value: string, icon: string | undefined, label: string) =>
     html`<label class="marker-icon-choice" title=${label}>
       <input type="radio" name=${definition.key} value=${value} .checked=${value === selected} />
-      ${icon === undefined ? html`<span aria-hidden="true">📍</span>` : html`<img src=${icon} alt="" />`}
+      ${icon === undefined ? html`<span aria-hidden="true">${uiIcon("locations")}</span>` : html`<img src=${icon} alt="" />`}
       <span>${label}</span>
     </label>`;
   const orphaned = selected !== "" && !bundledMarkerIcons.includes(selected);

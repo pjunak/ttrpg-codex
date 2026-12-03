@@ -1,5 +1,6 @@
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import { MediaClient, MediaHTTPError } from "../core/media.js";
@@ -102,15 +103,15 @@ export class CodexMapSettings extends LitElement {
       all !== undefined && (!isRecord(all) || (all[key] !== undefined && !isRecord(all[key])));
     const views = mapViews(this.campaign, this.parentId);
     return html`<section class="settings-ledger settings-map-panel" aria-label=${this.#ui.t("map.settings")}>
-      <header class="settings-ledger-heading"><h2>🗺 ${this.#ui.t("map.settings")}</h2></header>
+      <header class="settings-ledger-heading"><h2>${uiIcon("world-map")} ${this.#ui.t("map.settings")}</h2></header>
       <div class="settings-maps-shell">
         <nav class="settings-maps-tree" aria-label=${this.#ui.t("map.selectMap")}>
-          <button class="settings-map-node" aria-current=${this.parentId === null ? "page" : nothing} ?disabled=${this.#locked} @click=${() => this.#select(null)}>🌐 ${this.#ui.t("map.world")}</button>
+          <button class="settings-map-node" aria-current=${this.parentId === null ? "page" : nothing} ?disabled=${this.#locked} @click=${() => this.#select(null)}>${uiIcon("globe")} ${this.#ui.t("map.world")}</button>
           ${locations.map(
             (
               location,
             ) => html`<button class="settings-map-node" aria-current=${this.parentId === location.key ? "page" : nothing}
-            ?disabled=${this.#locked} @click=${() => this.#select(location.key)}>🗺 ${text(recordValue(location)["name"]) || location.key}</button>`,
+            ?disabled=${this.#locked} @click=${() => this.#select(location.key)}>${uiIcon("world-map")} ${text(recordValue(location)["name"]) || location.key}</button>`,
           )}
         </nav>
         <section class="settings-maps-detail">

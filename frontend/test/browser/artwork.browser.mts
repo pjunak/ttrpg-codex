@@ -122,10 +122,14 @@ async function fitsImage(mark: Locator) {
   assert.ok(Math.abs(pixels.height - bounds.height) < 1, "image uses the reserved height");
 }
 async function fallback(mark: Locator) {
-  const image = mark.locator("img");
+  const image = mark.locator(":scope > img");
   if (await image.count()) await settled(image);
-  assert.ok((await mark.textContent())?.trim(), "unavailable artwork retains a visible emblem");
-  assert.ok(await mark.locator(".ui-artwork-fallback").isVisible());
+  const emblem = mark.locator(".ui-artwork-fallback");
+  assert.ok(await emblem.isVisible(), "unavailable artwork retains a visible emblem");
+  const hasVisibleContent =
+    Boolean((await emblem.textContent())?.trim()) ||
+    (await emblem.locator("svg, img, .ui-art").count()) > 0;
+  assert.ok(hasVisibleContent, "fallback emblem renders visible artwork or glyph");
   assert.equal((await image.count()) > 0 && (await image.isVisible()), false);
 }
 

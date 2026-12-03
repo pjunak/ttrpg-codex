@@ -1,5 +1,6 @@
 import { cssHexColor } from "./campaign-projection.js";
 import { isRecord } from "../core/boundary.js";
+import type { UiIconName } from "../ui/icons/index.js";
 import { uiSourceLabel, uiText } from "./ui-localization.js";
 import {
   campaignCollection,
@@ -31,7 +32,7 @@ export interface CampaignEnumDescriptor {
   readonly category: CampaignEnumCategory;
   readonly label: string;
   readonly singular: string;
-  readonly icon: string;
+  readonly icon: UiIconName;
   readonly summary: string;
   readonly fields: readonly CampaignSettingField[];
 }
@@ -68,7 +69,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "relationshipTypes",
     "Relationships",
     "relationship",
-    "◇",
+    "link",
     "Names and line styles for relationships between characters, shown on profiles and in the Mind Palace.",
     [
       field("label", "Display name", "text", true),
@@ -89,7 +90,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "genders",
     "Genders",
     "gender",
-    "⚥",
+    "characters",
     "Choices offered by the character editor. Stored IDs remain unchanged when labels change.",
     [field("label", "Display name", "text", true)],
   ),
@@ -97,7 +98,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "pinTypes",
     "Map markers",
     "marker type",
-    "⌖",
+    "target",
     "Marker types a location can show on the map.",
     [
       field("label", "Display name", "text", true),
@@ -111,7 +112,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "characterStatuses",
     "Character statuses",
     "status",
-    "●",
+    "heart",
     "Life-state choices used by character records.",
     [
       field("label", "Display name", "text", true),
@@ -123,7 +124,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "eventPriorities",
     "Event priorities",
     "priority",
-    "⚑",
+    "flag",
     "Priority choices used by campaign events.",
     [field("label", "Display name", "text", true), colorField("color", "Color")],
   ),
@@ -131,7 +132,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "attitudes",
     "Party attitudes",
     "attitude",
-    "✦",
+    "sparkle",
     "The shared palette behind character, location, and faction attitude glows.",
     [
       field("label", "Display name", "text", true),
@@ -493,7 +494,7 @@ function descriptor(
   category: CampaignEnumCategory,
   label: string,
   singular: string,
-  icon: string,
+  icon: UiIconName,
   summary: string,
   fields: readonly CampaignSettingField[],
 ): CampaignEnumDescriptor {

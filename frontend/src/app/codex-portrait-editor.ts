@@ -4,6 +4,7 @@ import { safeMediaURL } from "./campaign-projection.js";
 import { portraitAccept, validPortraitFile } from "./record-picture.js";
 import { UiLocalizationController, uiText } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
+import { uiArt } from "../ui/icons/index.js";
 
 /** Wording for a character's portrait or a faction's picture. */
 const wording = Object.freeze({
@@ -17,7 +18,7 @@ const wording = Object.freeze({
     remove: "Remove portrait",
     undo: "Undo portrait change",
     saveFirst: "Save the character first, then edit it to add a portrait.",
-    fallback: "👤",
+    fallback: "fallback-character",
   },
   picture: {
     section: "Faction picture",
@@ -29,7 +30,7 @@ const wording = Object.freeze({
     remove: "Remove picture",
     undo: "Undo picture change",
     saveFirst: "Save the faction first, then edit it to add a picture.",
-    fallback: "🛡️",
+    fallback: "fallback-party",
   },
 } as const);
 
@@ -86,7 +87,7 @@ export class CodexPortraitEditor extends LitElement {
       ${artwork({
         source: this.preview ?? previewResourceURL(image),
         className: "portrait-editor-preview portrait-editor-empty",
-        fallback: this.fallback.trim() || words.fallback,
+        fallback: this.fallback.trim() || uiArt(words.fallback, { className: "ui-art-fallback" }),
         label: image === undefined ? undefined : uiText(words.preview),
         unavailableLabel: uiText(words.unavailable),
       })}

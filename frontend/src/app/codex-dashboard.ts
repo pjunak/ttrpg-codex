@@ -2,6 +2,7 @@ import { previewResourceURL } from "../core/player-preview.js";
 import { requestNavigation } from "./address.js";
 import { cardEditLink } from "../ui/card-actions.js";
 import { artwork } from "../ui/artwork.js";
+import { uiArt, uiIcon } from "../ui/icons/index.js";
 import { LitElement, html, nothing } from "lit";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -169,11 +170,11 @@ export class CodexDashboard extends LitElement {
     return html`
       <section class="chronicle-section party-section" aria-labelledby="party-heading">
         <div class="section-heading">
-          <h2 id="party-heading"><span aria-hidden="true">${model.partyIdentity.badge}</span> ${model.partyIdentity.name}</h2>
+          <h2 id="party-heading"><span aria-hidden="true">${model.partyIdentity.badge === "🛡" ? uiIcon("party") : model.partyIdentity.badge}</span> ${model.partyIdentity.name}</h2>
           <div class="party-section-actions">
             ${compact ? html`<a href="/party">${this.#ui.t("dashboard.openRoster")}</a>` : nothing}
             <button class="ui-action" type="button" title=${this.#ui.t("dashboard.addPartyMember")}
-              @click=${this.#addPartyMember} ?disabled=${this.busy}>＋ ${this.#ui.t("dashboard.add")}</button>
+              @click=${this.#addPartyMember} ?disabled=${this.busy}>${uiIcon("add")} ${this.#ui.t("dashboard.add")}</button>
           </div>
         </div>
         ${
@@ -213,9 +214,13 @@ export class CodexDashboard extends LitElement {
   }
 
   #companion(companion: EntitySummary) {
+    const fallback =
+      companion.icon && companion.icon !== "🐾"
+        ? companion.icon
+        : uiArt("fallback-companion", { className: "ui-art-fallback" });
     return html`<div class="party-record-card ui-card">
       <a class="companion" href=${companion.route}>
-        ${artwork({ source: previewResourceURL(companion.portrait), className: "companion-mark", fallback: companion.icon ?? "🐾", loading: "lazy" })}
+        ${artwork({ source: previewResourceURL(companion.portrait), className: "companion-mark", fallback, loading: "lazy" })}
         <strong>${companion.name}</strong>
         ${companion.title === "" ? nothing : html`<span>${companion.title}</span>`}
       </a>${this.#cardEdit(companion)}
@@ -226,12 +231,12 @@ export class CodexDashboard extends LitElement {
     return html`
       <section class="chronicle-section session-section" aria-labelledby="session-heading">
         <div class="section-heading">
-          <h2 id="session-heading"><span aria-hidden="true">🕯</span> ${this.#ui.t("dashboard.lastSession")}</h2>
+          <h2 id="session-heading"><span aria-hidden="true">${uiIcon("candle")}</span> ${this.#ui.t("dashboard.lastSession")}</h2>
           ${model.lastSession === undefined ? nothing : html`<span class="session-number">${this.#ui.t("dashboard.session", { n: model.lastSession })}</span>`}
         </div>
         ${
           model.lastSession === undefined
-            ? html`<p class="empty-state">${this.#ui.t("dashboard.emptySession")} <a href="/timeline">${this.#ui.t("dashboard.openTimeline")}</a></p>`
+            ? html`<p class="empty-state">${uiArt("empty-archive", { className: "ui-art-empty" })}<span>${this.#ui.t("dashboard.emptySession")} <a href="/timeline">${this.#ui.t("dashboard.openTimeline")}</a></span></p>`
             : html`<ol class="session-events">
           ${model.lastSessionEvents.map((event) => this.#sessionEvent(event))}
         </ol>`
@@ -260,7 +265,7 @@ export class CodexDashboard extends LitElement {
     if (model.recent.length === 0 && !this.authenticated) return nothing;
     return html`
       <section class="chronicle-section recent-section" aria-labelledby="recent-heading">
-        <div class="section-heading"><h2 id="recent-heading"><span aria-hidden="true">🕘</span> ${this.#ui.t("dashboard.recent")}</h2></div>
+        <div class="section-heading"><h2 id="recent-heading"><span aria-hidden="true">${uiIcon("clock")}</span> ${this.#ui.t("dashboard.recent")}</h2></div>
         ${
           model.recent.length === 0
             ? html`<p class="empty-state">${this.#ui.t("dashboard.emptyRecent")}</p>`
@@ -268,7 +273,7 @@ export class CodexDashboard extends LitElement {
           ${model.recent.map(
             (entity) => html`
             <a href=${entity.route}>
-              <span><i class="recent-kind" aria-hidden="true">${campaignPages.find((page) => entity.route.startsWith(`/${page.id}/`))?.icon ?? "📜"}</i>${entity.name}
+              <span><i class="recent-kind" aria-hidden="true">${uiIcon(campaignPages.find((page) => entity.route.startsWith(`/${page.id}/`))?.icon ?? "history")}</i>${entity.name}
                 <small class="recent-summary">${describeActivity(this.campaign!, entity)}</small></span>
               <time datetime=${entity.updatedAt ?? ""}>${this.#ui.relativeDate(entity.updatedAt)}</time>
             </a>
@@ -282,10 +287,14 @@ export class CodexDashboard extends LitElement {
 }
 
 function portrait(entity: EntitySummary) {
+  const fallback =
+    entity.icon && entity.icon !== "🛡"
+      ? entity.icon
+      : uiArt("fallback-character", { className: "ui-art-fallback" });
   return artwork({
     source: previewResourceURL(entity.portrait),
     className: `party-portrait${entity.portrait === undefined ? " portrait-fallback" : ""}`,
-    fallback: entity.icon ?? "🛡",
+    fallback,
     style:
       entity.attitudeRing === undefined ? undefined : `--attitude-ring: ${entity.attitudeRing}`,
     loading: "lazy",

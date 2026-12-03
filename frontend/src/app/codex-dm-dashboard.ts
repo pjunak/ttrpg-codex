@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { BrowserContributionOutlet } from "../addons/contribution-outlet.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import { browserAddonRouteHref } from "../addons/navigation.js";
@@ -113,7 +114,7 @@ export class CodexDmDashboard extends LitElement {
   }
   protected override render() {
     return html`<section class="dm-panel" aria-labelledby="dm-page-title">
-      <h1 id="dm-page-title">🛡 ${this.#ui.t("dm.title")}</h1>
+      <h1 id="dm-page-title">${uiIcon("dm")} ${this.#ui.t("dm.title")}</h1>
       ${
         !this.canManage
           ? html`<p class="dm-stub">${this.#ui.t("dm.refusal")}</p>`

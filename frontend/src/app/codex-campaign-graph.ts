@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, svg } from "lit";
+import { uiArt, uiIcon } from "../ui/icons/index.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -363,7 +364,7 @@ export class CodexCampaignGraph extends LitElement {
     const typeScale = this.zoom <= 1 ? 1 : Math.floor((this.zoom + Number.EPSILON) / 0.25) * 0.25;
     return html`<section class="cm-shell" aria-label=${this.#ui.t("graph.title")}>
       <header class="map-toolbar">
-        <h1 class="map-title">☁ ${this.#ui.t("graph.title")}</h1>
+        <h1 class="map-title">${uiIcon("graph")} ${this.#ui.t("graph.title")}</h1>
         ${graphModes.map(
           (
             mode,
@@ -378,8 +379,8 @@ export class CodexCampaignGraph extends LitElement {
         )}
         <span class="map-hint">${this.#ui.t("graph.hint")}</span>
         <span class="cm-view-actions">
-          <span class="cm-canvas-purpose">◉ ${this.#ui.t("graph.readOnly")}</span>
-          ${detail === "full" ? nothing : html`<span class="cm-visibility-indicator" role="status">◐ ${this.#ui.t("graph.hiddenDetails")}</span>`}
+          <span class="cm-canvas-purpose">${uiIcon("eye")} ${this.#ui.t("graph.readOnly")}</span>
+          ${detail === "full" ? nothing : html`<span class="cm-visibility-indicator" role="status">${uiIcon("appearance")} ${this.#ui.t("graph.hiddenDetails")}</span>`}
           <span class="cm-zoom-controls" role="group" aria-label=${this.#ui.t("graph.zoomControls")}>
             <button ?disabled=${this.zoom <= 0.25} aria-label=${this.#ui.t("graph.zoomOut")} @click=${() => this.#setZoom(stepGraphZoom(this.zoom, -1))}>−</button>
             <button class="cm-zoom-level" aria-label=${this.#ui.t("graph.zoomReset")} @click=${() => this.#setZoom(1)}>${Math.round(this.zoom * 100)}%</button>
@@ -432,7 +433,7 @@ export class CodexCampaignGraph extends LitElement {
           @click=${() => {
             this.focusId = undefined;
             this.#setFilters({ ...this.filters, focusMode: !this.filters.focusMode });
-          }}>🎯 ${this.#ui.t("graph.focus")}</button>
+          }}>${uiIcon("target")} ${this.#ui.t("graph.focus")}</button>
         <span class="cm-focus-hops" ?hidden=${!this.filters.focusMode}><input type="range" min="1" max="4" step="1" .value=${String(this.filters.focusHops)} aria-label=${this.#ui.t("graph.focusHops")}
           @input=${(event: Event) => this.#setFilters({ ...this.filters, focusHops: Number((event.target as HTMLInputElement).value) })} />${this.filters.focusHops}</span>
         <button class="cm-clear-filters" aria-label=${this.#ui.t("graph.clearFilters")} @click=${this.#clearFilters}>×</button>
@@ -483,14 +484,14 @@ export class CodexCampaignGraph extends LitElement {
             style=${`left:${Math.round(box.x - box.width / 2)}px;top:${Math.round(box.y - box.height / 2)}px;--cc:${node.color};--cw:${graphCardSize(node).width}px`}
             @click=${(event: MouseEvent) => this.#nodeClick(event, node)} @contextmenu=${(event: MouseEvent) => this.#openMenu(event, node.key)}>
             <div class=${`cm-cloud${node.kind === "faction" ? " cm-faction-hub" : ` cm-${node.kind}`}${node.status === "dead" ? " cm-dead" : ""}${state.dim ? " cm-vfilter-dim" : ""}${this.focusId === node.key ? " cm-highlighted" : ""}`}>
-              <div class="cm-strip">${node.kind === "addon" ? `${node.badge} ${node.title}` : node.kind === "character" ? `${node.badge} ${node.factionName}` : node.kind === "faction" ? `${node.badge} ${this.#ui.t("graph.factionStrip")}` : node.kind === "location" ? `📍 ${this.#ui.t("graph.placeStrip")}` : `❓ ${this.#ui.t("graph.mysteryStrip")}`}</div>
-              <div class="cm-name">${node.status === "dead" ? "💀 " : ""}${node.name}</div>
+              <div class="cm-strip">${node.kind === "addon" ? `${node.badge} ${node.title}` : node.kind === "character" ? `${node.badge} ${node.factionName}` : node.kind === "faction" ? `${node.badge} ${this.#ui.t("graph.factionStrip")}` : node.kind === "location" ? html`${uiIcon("locations")} ${this.#ui.t("graph.placeStrip")}` : html`${uiIcon("mysteries")} ${this.#ui.t("graph.mysteryStrip")}`}</div>
+              <div class="cm-name">${node.status === "dead" ? html`${uiIcon("skull")} ` : nothing}${node.name}</div>
               <div class="cm-divider"></div>${this.#renderFacts(node)}
             </div>
           </a>`;
           },
         )}
-        ${visible.length ? nothing : html`<div class="cm-empty-state"><div class="cm-empty-icon">☁</div><strong>${this.#ui.t(this.mode === "relationships" ? "graph.empty" : "graph.emptyCards")}</strong><span>${this.#ui.t(this.mode === "relationships" ? "graph.emptyHint" : "graph.emptyCardsHint")}</span></div>`}
+        ${visible.length ? nothing : html`<div class="cm-empty-state"><div class="cm-empty-icon">${uiArt("empty-graph", { className: "ui-art-empty" })}</div><strong>${this.#ui.t(this.mode === "relationships" ? "graph.empty" : "graph.emptyCards")}</strong><span>${this.#ui.t(this.mode === "relationships" ? "graph.emptyHint" : "graph.emptyCardsHint")}</span></div>`}
       </div>
       <details class="map-legend-shell"><summary>${this.#ui.t("graph.legend")}</summary><div class="map-legend">
         <strong class="legend-title">${this.#ui.t("graph.edgeTypes")}</strong>
@@ -520,7 +521,7 @@ export class CodexCampaignGraph extends LitElement {
           this.focusId = this.contextMenu?.key;
           this.#setFilters({ ...this.filters, focusMode: true });
           this.#closeMenu(true);
-        }}>🎯 ${this.#ui.t("graph.focusNeighborhood")}</button>
+        }}>${uiIcon("target")} ${this.#ui.t("graph.focusNeighborhood")}</button>
       </div>`
       }
     </section>`;
@@ -531,7 +532,7 @@ export class CodexCampaignGraph extends LitElement {
     if (node.kind === "faction")
       return html`<div class="cm-fact">${this.#ui.plural("graph.memberCount", node.count)}</div>`;
     if (node.kind === "mystery")
-      return html`<div class="cm-fact cm-fact-priority" style=${`color:${node.priorityColor}`}>⚑ ${node.priority || this.#ui.t("graph.priorityMedium")}</div>
+      return html`<div class="cm-fact cm-fact-priority" style=${`color:${node.priorityColor}`}>${uiIcon("flag")} ${node.priority || this.#ui.t("graph.priorityMedium")}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
     if (this.mode === "factions")
       return html`${node.title ? html`<div class="cm-fact">${node.title}</div>` : nothing}

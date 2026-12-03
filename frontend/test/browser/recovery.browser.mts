@@ -370,7 +370,7 @@ void test("recovery retains uncertain results, guards pending writes and keeps b
     await blocked;
     await route.fulfill({ response });
   });
-  await panel(page).getByRole("button", { name: "＋ Create recovery point", exact: true }).click();
+  await panel(page).getByRole("button", { name: "Create recovery point", exact: true }).click();
   await started;
   assert.equal(await unloadBlocked(page), true);
   assert.equal(await page.locator("[data-category=account]").isDisabled(), true);

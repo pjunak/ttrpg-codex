@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { uiIcon } from "../ui/icons/index.js";
 import { UIControlsController } from "../ui/controller.js";
 import {
   campaignCollection,
@@ -190,7 +191,7 @@ export class CodexRecordForm extends LitElement {
               : nothing
           }
           <p class="record-form-legend">
-            <span>${uiText("form.legendPick")}</span><span>${uiText("form.legendType")}</span><span>${uiText("form.legendDepends")}</span>
+            <span>${uiText("form.legendPick")}</span><span>${uiIcon("edit", { className: "ui-icon-sm" })} ${uiText("form.legendType")}</span><span>${uiText("form.legendDepends")}</span>
           </p>
         </header>
         <fieldset class="record-editor-body record-form-body" ?disabled=${this.#locked}>

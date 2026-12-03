@@ -1,3 +1,4 @@
+import { createUiIcon, getActiveIconStyle } from "../ui/icons/index.js";
 import type { ActiveBrowserContribution, BrowserContributionRegistry } from "./browser-sdk.js";
 import type { BrowserRole } from "./generation-manager.js";
 import { activeContributionLabel } from "./contribution-label.js";
@@ -164,13 +165,17 @@ export class BrowserNavigationOutlet {
       for (const entry of listBrowserNavigation(this.#registry, this.#role, this.#locale())) {
         if (!this.#include(entry)) continue;
         const key = `${entry.addonId}:${entry.generationId}:${entry.contributionId}`;
-        const identity = `${entry.href}:${entry.label}`;
+        const identity = `${entry.href}:${entry.label}:${getActiveIconStyle()}`;
         let mounted = this.#mounted.get(key);
         if (mounted === undefined || mounted.identity !== identity) {
           const anchor = this.#document.createElement("a");
           anchor.className = "addon-navigation-link";
           anchor.href = entry.href;
-          anchor.textContent = entry.label;
+          const mark = this.#document.createElement("span");
+          mark.className = "addon-navigation-icon";
+          mark.setAttribute("aria-hidden", "true");
+          mark.append(createUiIcon(this.#document, "addons"));
+          anchor.append(mark, this.#document.createTextNode(entry.label));
           anchor.dataset["addonId"] = entry.addonId;
           anchor.dataset["contributionId"] = entry.contributionId;
           mounted = { identity, anchor };

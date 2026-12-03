@@ -169,18 +169,39 @@ class FakeDocument {
   createElement(tag: string): HTMLElement {
     return new FakeElement(tag) as unknown as HTMLElement;
   }
+
+  createElementNS(_ns: string, tag: string): Element {
+    return new FakeElement(tag) as unknown as Element;
+  }
+
+  createTextNode(text: string): Text {
+    return { textContent: text } as unknown as Text;
+  }
 }
 
 class FakeElement {
   readonly dataset: Record<string, string> = {};
   readonly attributes = new Map<string, string>();
-  children: FakeElement[] = [];
+  children: (FakeElement | { readonly textContent: string })[] = [];
   className = "";
   hidden = false;
   href = "";
-  textContent: string | null = null;
+  #text: string | null = null;
 
   constructor(readonly tagName: string) {}
+
+  get textContent(): string | null {
+    if (this.#text !== null) return this.#text;
+    return this.children.map((child) => child.textContent ?? "").join("");
+  }
+
+  set textContent(value: string | null) {
+    this.#text = value;
+  }
+
+  append(...nodes: (FakeElement | { readonly textContent: string })[]): void {
+    this.children.push(...nodes);
+  }
 
   replaceChildren(...nodes: FakeElement[]): void {
     this.children = [...nodes];
