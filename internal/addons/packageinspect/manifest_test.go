@@ -190,9 +190,16 @@ func TestManifestSchemaRequiresCanonicalNavigationMetadata(t *testing.T) {
 			name: "wiki provider",
 			contribution: map[string]any{
 				"id": "library.wiki", "surface": "wiki-kind", "label": "Library",
-				"config": map[string]any{"contractVersion": 1, "kinds": []any{"spell", "magic-item"}, "search": true},
+				"config": map[string]any{"contractVersion": 1, "kinds": []any{"spell", "magic-item"}, "search": true, "preview": true},
 			},
 			valid: true,
+		},
+		{
+			name: "wiki preview flag",
+			contribution: map[string]any{
+				"id": "library.wiki", "surface": "wiki-kind", "label": "Library",
+				"config": map[string]any{"contractVersion": 1, "kinds": []any{"spell"}, "preview": "yes"},
+			},
 		},
 		{
 			name: "wiki unsupported contract",

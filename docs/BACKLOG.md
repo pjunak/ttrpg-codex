@@ -68,6 +68,40 @@ not obvious. Move an entry between sections instead of duplicating it.
   on the phone is kept without the role it was read under, so a site whose
   session ended or changed role can still show the earlier role's copy while
   offline. Keep the role with the copy as the sheet copies do.
+- **Install the play commands and release the companion** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — [ADR-0009](decisions/0009-sheet-commands-and-views.md)
+  is built this far: the companion draws the play view, fetches whole rules
+  text by reference and sends every change as a play command, checked on an
+  emulator. It offers the sheet only on a site with Character Sheets 6.7.0 or
+  newer (`dnd5e.character` 4.2.0), which is released. Install it on the site,
+  then release the companion; check it on a phone, then delete this entry.
+- **Names for what a character is trained with** `addon-dnd-character-sheets`,
+  `ttrpg-companion` — The play view lists armor, weapon and tool training as
+  IDs, so the companion reads names from them ("Calligraphers supplies"). Send
+  the rules data's names in the view.
+- **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
+  for a record that does not exist fails with `500 INTERNAL`; answer it as not
+  found.
+- **Coins and item counts on the phone** `ttrpg-companion` — The commands
+  exist (`change-coins`, `change-item-quantity`); the Gear tab has no controls
+  for them yet.
+- **Builder saves only the build part** `addon-dnd-character-sheets` — Every
+  play edit has a command now (Character Sheets 6.8.0, `dnd5e.character`
+  4.3.0), and the website's save session sends commands whenever they make the
+  whole edit. A document is still saved, with the play state in it, for: an
+  edit that touches build and play within one save, hit points and prepared
+  spells of an unfinished character (the Engine's commands need a finished
+  one), a value still being typed (a level of 0, half a coin), a character
+  without a saved sheet and one under changed rules. Decide each of those,
+  split a mixed edit into its commands and a build-only document, then have a
+  `build` save carry and replace only `inputs.build` and delete the browser's
+  merge of play state and the worker's checks that a document left
+  command-only values alone.
+- **Compact draws the play view** `addon-dnd-character-sheets` — Move Compact
+  to the view panel by panel, so hit points, combat, equipment and spells have
+  one source of rows and commands. Classic implements them separately today
+  (Compact parses free-text hit point changes, Classic sends play commands);
+  the owner decides whether Classic follows or is retired once Compact is done.
 - **Long rest and Exhaustion** `addon-dnd-engine` — A long rest restores hit
   points, temporary hit points and active features but leaves conditions as
   they are, so Exhaustion keeps its level; the 2024 rules lower it by one.
@@ -197,10 +231,15 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   point or restore over the limit answers a generic "could not complete the
   recovery request". Show the skip in Settings and give `ErrTooLarge` its own
   message.
-- **Shared Classic and Compact panels** `addon-dnd-character-sheets` — Both
-  layouts implement hit points, combat, equipment and spells separately, with
-  different behaviour (Compact parses free-text HP changes, Classic sends play
-  commands). Share panel data and commands once the Compact refinement settles.
+- **Saved snapshot as the play view** `addon-dnd-character-sheets` — Last step
+  of [ADR-0009](decisions/0009-sheet-commands-and-views.md): store the play
+  view instead of the Engine's `Sheet`, so print and reading without rules keep
+  working and an Engine output change is no longer a stored-format change.
+  Needs a stored-format upgrade; do it after Compact and print draw the view.
+- **Builder commands** `addon-dnd-character-sheets` — Planned in ADR-0009, not
+  started: turn Builder controls into commands one at a time on the play
+  commands' envelope. Start when a second client should build or level up, or
+  when character history is wanted; do not rewrite the Builder in one go.
 - **Base forms for the named magic weapons and armor** `addon-dnd-2024-compendium`
   — The DMG's +1/+2/+3 weapon, armor and shield declare `baseItem`; the named
   ones (Flame Tongue, Sun Blade, Elven Chain, Dwarven Plate and the rest) do

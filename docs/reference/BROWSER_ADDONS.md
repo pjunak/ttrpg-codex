@@ -456,6 +456,8 @@ view caches, search debounce, retries, and cancellation. Record articles and
 Markdown previews preserve core resolution priority; global search appends
 provider groups to existing campaign results. Disabling/replacing a binding clears all
 cached results synchronously. Provider callbacks have a ten-second deadline.
+Preview cards come only from the provider that resolved a reference, on first
+use, and share the resolve cache's lifetime.
 
 `installed-wiki.browser.mts` exercises real reviewed ZIPs on desktop and phone,
 roles, core priority, search, old hashes, replacement, disable and reactivation.

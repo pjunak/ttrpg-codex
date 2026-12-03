@@ -2,7 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://junak.eu/ttrpg-codex/contracts/addons/v3/wiki-links.schema.json",
   "title": "Wiki links v1 requests and responses",
-  "oneOf": [{ "$ref": "#/$defs/resolve" }, { "$ref": "#/$defs/search" }, { "$ref": "#/$defs/response" }],
+  "oneOf": [
+    { "$ref": "#/$defs/resolve" }, { "$ref": "#/$defs/search" }, { "$ref": "#/$defs/previewRequest" },
+    { "$ref": "#/$defs/response" }, { "$ref": "#/$defs/previewResponse" }
+  ],
   "$defs": {
     "reference": {
       "type": "object", "additionalProperties": false, "required": ["label", "hint"], "properties": {
@@ -20,6 +23,12 @@
       "type": "object", "additionalProperties": false, "required": ["contractVersion", "operation", "query", "limit"], "properties": {
         "contractVersion": { "const": "wiki-links.v1" }, "operation": { "const": "search" },
         "query": { "type": "string", "maxLength": 200 }, "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "previewRequest": {
+      "type": "object", "additionalProperties": false, "required": ["contractVersion", "operation", "reference"], "properties": {
+        "contractVersion": { "const": "wiki-links.v1" }, "operation": { "const": "preview" },
+        "reference": { "$ref": "#/$defs/reference" }
       }
     },
     "response": {
@@ -45,6 +54,40 @@
             { "type": "string", "minLength": 1, "maxLength": 64 }, { "type": "string", "maxLength": 1024 }
           ], "items": false
         } }
+      }
+    },
+    "previewResponse": {
+      "type": "object", "additionalProperties": false, "required": ["contractVersion"], "properties": {
+        "contractVersion": { "const": "wiki-links.v1" },
+        "preview": { "$ref": "#/$defs/preview" }
+      }
+    },
+    "text": { "type": "string", "minLength": 1, "pattern": "^\\P{Cc}+$" },
+    "fact": {
+      "type": "object", "additionalProperties": false, "required": ["label", "value"], "properties": {
+        "label": { "$ref": "#/$defs/text", "maxLength": 60 },
+        "value": { "$ref": "#/$defs/text", "maxLength": 1000 },
+        "note": { "$ref": "#/$defs/text", "maxLength": 120 }
+      }
+    },
+    "preview": {
+      "type": "object", "additionalProperties": false, "required": ["title"], "properties": {
+        "title": { "$ref": "#/$defs/text", "maxLength": 200 },
+        "kind": { "$ref": "#/$defs/text", "maxLength": 80 },
+        "subtitle": { "$ref": "#/$defs/text", "maxLength": 300 },
+        "badges": { "type": "array", "maxItems": 8, "items": {
+          "type": "object", "additionalProperties": false, "required": ["label"], "properties": {
+            "label": { "$ref": "#/$defs/text", "maxLength": 60 },
+            "tone": { "enum": ["neutral", "accent", "positive", "info", "special", "danger"] }
+          }
+        } },
+        "tiles": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/fact" } },
+        "scores": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/fact" } },
+        "pairs": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/fact" } },
+        "steps": { "type": "array", "maxItems": 40, "items": { "$ref": "#/$defs/fact" } },
+        "body": { "type": "string", "maxLength": 12000 },
+        "more": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/text", "maxLength": 120 }
       }
     }
   }
