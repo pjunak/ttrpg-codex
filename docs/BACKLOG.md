@@ -56,25 +56,15 @@ not obvious. Move an entry between sections instead of duplicating it.
   its unit tests but has not run on a phone. Check gestures, tile loading,
   pins and labels, offline viewing and TalkBack against a real site, then
   delete this entry.
-- **Companion character sheet on a phone** `ttrpg-companion` — The native
-  sheet over `dnd5e.character` (header, five tabs, the phone's copy, "My
-  character") is built and passed an emulator check against a throwaway host.
-  Check it on a phone against a site with host 2.2.0 and Character Sheets 6.x,
-  then delete this entry. Known rough edges: the fixed header takes most of a
-  small or landscape screen; opening a sheet loads it twice (the event
-  stream's `hello` reloads it); a rules policy change reaches an open sheet
-  only when its screen returns.
-- **Companion campaign copy and roles** `ttrpg-companion` — The campaign copy
-  on the phone is kept without the role it was read under, so a site whose
-  session ended or changed role can still show the earlier role's copy while
-  offline. Keep the role with the copy as the sheet copies do.
-- **Install the play commands and release the companion** `addon-dnd-character-sheets`,
-  `ttrpg-companion` — [ADR-0009](decisions/0009-sheet-commands-and-views.md)
-  is built this far: the companion draws the play view, fetches whole rules
-  text by reference and sends every change as a play command, checked on an
-  emulator. It offers the sheet only on a site with Character Sheets 6.7.0 or
-  newer (`dnd5e.character` 4.2.0), which is released. Install it on the site,
-  then release the companion; check it on a phone, then delete this entry.
+- **Companion character sheet on a phone** `ttrpg-companion`,
+  `addon-dnd-character-sheets` — The native sheet draws the play view of
+  `dnd5e.character` ([ADR-0009](decisions/0009-sheet-commands-and-views.md)),
+  fetches whole rules text by reference and sends every change as a play
+  command; it passed an emulator check against a throwaway host. It is offered
+  only on a site with host 2.2.0 and Character Sheets 6.7.0 or newer; coins
+  and item counts need 6.8.0. Install that on the site, check the sheet on a
+  phone, then delete this entry. Known rough edge: a rules policy change
+  reaches an open sheet only when its screen returns.
 - **Names for what a character is trained with** `addon-dnd-character-sheets`,
   `ttrpg-companion` — The play view lists armor, weapon and tool training as
   IDs, so the companion reads names from them ("Calligraphers supplies"). Send
@@ -82,9 +72,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
   for a record that does not exist fails with `500 INTERNAL`; answer it as not
   found.
-- **Coins and item counts on the phone** `ttrpg-companion` — The commands
-  exist (`change-coins`, `change-item-quantity`); the Gear tab has no controls
-  for them yet.
 - **Builder saves only the build part** `addon-dnd-character-sheets` — Every
   play edit has a command now (Character Sheets 6.8.0, `dnd5e.character`
   4.3.0), and the website's save session sends commands whenever they make the
