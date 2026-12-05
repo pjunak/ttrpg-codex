@@ -665,7 +665,7 @@ void test("shared places and mysteries follow faction visibility and return with
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
   await typedNode(page, "mystery", "gate").focus();
   await page.keyboard.press("Shift+F10");
-  await page.getByRole("menuitem", { name: "↗ Open detail", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Open detail", exact: true }).click();
   await page.waitForURL(/\/mysteries\/gate$/);
 });
 

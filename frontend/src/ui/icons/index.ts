@@ -9,6 +9,7 @@ import type {
   IconDefinition,
   IconPack,
   IconStyleID,
+  MarkerDefinition,
   SpriteIconDefinition,
   SpriteSheetDefinition,
   UiArtSlot,
@@ -28,6 +29,7 @@ export {
   type IconPack,
   type IconStyleID,
   type ImageIconDefinition,
+  type MarkerDefinition,
   type SpriteIconDefinition,
   type SpriteSheetDefinition,
   type UiArtSlot,
@@ -72,6 +74,12 @@ const iconStyleChangeTarget = new EventTarget();
 let customPacksList: readonly CustomIconPack[] = Object.freeze([]);
 const resolvedCustomPacks = new Map<string, IconPack>();
 let currentIconStyle: IconStyleID = "medieval";
+let iconRegistryRevision = 0;
+
+/** Monotonic counter incremented whenever the active style or custom pack list changes. */
+export function getIconRegistryRevision(): number {
+  return iconRegistryRevision;
+}
 
 /** Notifies listeners whenever the active icon style or custom pack registry changes. */
 export function onIconStyleChange(listener: () => void, signal?: AbortSignal): () => void {
@@ -86,6 +94,10 @@ export function setCustomIconPacks(packs: readonly CustomIconPack[]): void {
   resolvedCustomPacks.clear();
   for (const custom of packs) {
     const base = builtInPacks[custom.extends] ?? medievalIconPack;
+    const markers =
+      base.markers !== undefined || custom.markers !== undefined
+        ? Object.freeze({ ...base.markers, ...custom.markers })
+        : undefined;
     resolvedCustomPacks.set(
       custom.id,
       Object.freeze({
@@ -93,11 +105,12 @@ export function setCustomIconPacks(packs: readonly CustomIconPack[]): void {
         sheets: custom.sheets,
         icons: Object.freeze({ ...base.icons, ...custom.icons }),
         art: Object.freeze({ ...base.art, ...custom.art }),
-        ...(custom.markers ? { markers: custom.markers } : {}),
+        ...(markers ? { markers } : {}),
       }),
     );
   }
   if (!isIconStyleID(currentIconStyle)) currentIconStyle = "medieval";
+  iconRegistryRevision++;
   iconStyleChangeTarget.dispatchEvent(new Event("change"));
 }
 
@@ -119,6 +132,7 @@ export function getActiveIconStyle(): IconStyleID {
 export function setActiveIconStyle(style: IconStyleID): void {
   if (!isIconStyleID(style) || style === currentIconStyle) return;
   currentIconStyle = style;
+  iconRegistryRevision++;
   iconStyleChangeTarget.dispatchEvent(new Event("change"));
 }
 
@@ -139,6 +153,7 @@ const LEGACY_DEFAULT_ICON_MAP: Readonly<Record<string, UiIconName>> = Object.fre
   "✝": "cross",
   "✝️": "cross",
   "🐾": "companions",
+  "📍": "locations",
 });
 
 /** Encodes a semantic icon name for persistence in badge/icon text fields. */
@@ -194,18 +209,46 @@ export type ResolvedMarkerIcon =
       readonly sprite: SpriteIconDefinition;
     };
 
-/** Returns a custom pack's override for a bundled map marker ID, if any. */
+/** Encodes a validated VectorIconDefinition into a self-contained SVG data URI. */
+export function vectorIconDataUrl(definition: VectorIconDefinition, color = "#ffffff"): string {
+  const viewBox = definition.viewBox ?? "0 0 24 24";
+  const body = definition.paths
+    .map((node) => {
+      const fill = node.kind !== "line" && node.fill === "currentColor" ? color : "none";
+      const opacity = node.opacity ? ` opacity='${node.opacity}'` : "";
+      switch (node.kind) {
+        case "path":
+          return `<path d='${node.d}' fill='${fill}'${opacity}/>`;
+        case "circle":
+          return `<circle cx='${node.cx}' cy='${node.cy}' r='${node.r}' fill='${fill}'${opacity}/>`;
+        case "line":
+          return `<line x1='${node.x1}' y1='${node.y1}' x2='${node.x2}' y2='${node.y2}'${opacity}/>`;
+        case "rect":
+          return `<rect x='${node.x}' y='${node.y}' width='${node.width}' height='${node.height}'${node.rx !== undefined ? ` rx='${node.rx}'` : ""} fill='${fill}'${opacity}/>`;
+        case "polygon":
+          return `<polygon points='${node.points}' fill='${fill}'${opacity}/>`;
+      }
+    })
+    .join("");
+  const markup = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${viewBox}' fill='none' stroke='${color}' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(markup)}`;
+}
+
+/** Returns a built-in or custom pack's override for a bundled map marker ID, if any. */
 export function uiMarker(
   markerId: string,
   style: IconStyleID = currentIconStyle,
 ): ResolvedMarkerIcon | undefined {
   const pack = iconPack(style);
-  const definition = pack.markers?.[markerId];
+  const definition: MarkerDefinition | undefined = pack.markers?.[markerId];
   if (!definition) return undefined;
   if (typeof definition === "string") return { kind: "image", src: definition };
-  const sheet = pack.sheets?.[definition.sheet];
-  if (!sheet) return undefined;
-  return { kind: "sprite", sheet, sprite: definition };
+  if (definition.kind === "sprite") {
+    const sheet = pack.sheets?.[definition.sheet];
+    if (!sheet) return undefined;
+    return { kind: "sprite", sheet, sprite: definition };
+  }
+  return { kind: "image", src: vectorIconDataUrl(definition, "#ffffff") };
 }
 
 export interface UiIconOptions {
@@ -381,17 +424,30 @@ export function uiArt(slot: UiArtSlot, options: UiArtOptions = {}): TemplateResu
   const definition: ArtDefinition = pack.art[slot];
   const label = options.label;
   if (typeof definition !== "string") {
-    const sheet = pack.sheets?.[definition.sheet];
-    if (sheet) {
-      const classes = `ui-art ui-art-sprite${sheet.pixelated ? " is-pixelated" : ""}${options.className ? ` ${options.className}` : ""}`;
-      return html`<span
+    if (definition.kind === "sprite") {
+      const sheet = pack.sheets?.[definition.sheet];
+      if (sheet) {
+        const classes = `ui-art ui-art-sprite${sheet.pixelated ? " is-pixelated" : ""}${options.className ? ` ${options.className}` : ""}`;
+        return html`<span
+          class=${classes}
+          data-ui-art=${slot}
+          style=${spriteStyleVars(sheet, definition)}
+          role=${label === undefined ? nothing : "img"}
+          aria-label=${label ?? nothing}
+          aria-hidden=${label === undefined ? "true" : nothing}
+        ></span>`;
+      }
+    } else {
+      const classes = `ui-art ui-art-vector${options.className ? ` ${options.className}` : ""}`;
+      return html`<svg
         class=${classes}
         data-ui-art=${slot}
-        style=${spriteStyleVars(sheet, definition)}
+        viewBox=${definition.viewBox ?? "0 0 24 24"}
         role=${label === undefined ? nothing : "img"}
         aria-label=${label ?? nothing}
         aria-hidden=${label === undefined ? "true" : nothing}
-      ></span>`;
+        focusable="false"
+      >${definition.paths.map(renderSvgNode)}</svg>`;
     }
   }
   const src = typeof definition === "string" ? definition : (medievalIconPack.art[slot] as string);

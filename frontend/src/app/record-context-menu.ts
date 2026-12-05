@@ -74,8 +74,8 @@ export function recordContextMenu(
   const items: ContextMenuItem[] = [
     ...(actions.current
       ? []
-      : [{ label: uiText("menu.open"), icon: "↗", run: () => actions.navigate(route) }]),
-    { label: uiText("menu.openTab"), icon: "⧉", run: () => actions.openInNewTab(route) },
+      : [{ label: uiText("menu.open"), icon: "external", run: () => actions.navigate(route) }]),
+    { label: uiText("menu.openTab"), icon: "copy", run: () => actions.openInNewTab(route) },
     {
       label: uiText("menu.copyLink"),
       icon: "link",
@@ -201,7 +201,7 @@ export function recordContextMenu(
   switch (page.collection) {
     case "characters":
       more.push(
-        choose("status", "●"),
+        choose("status", "shield"),
         choose("faction", "factions"),
         choose("location", "locations"),
         value["faction"] === "party"
@@ -244,8 +244,8 @@ export function recordContextMenu(
           run: () =>
             actions.navigate(locationMapHref(mapParent(value), key, placed ? "show" : "place")),
         },
-        choose("parentId", "⤒"),
-        toggle("connections", "⇄"),
+        choose("parentId", "locations"),
+        toggle("connections", "swap"),
         toggle("attitudes", "heart"),
         addTo("events", "locations", uiText("menu.addToEvent"), "events"),
       );
@@ -376,7 +376,7 @@ function relationshipItem(
   const rows = relationshipEditorRowsFor(campaign, key, actions.canManageVisibility === true);
   return {
     label: uiText("menu.relationship"),
-    icon: "⇢",
+    icon: "graph",
     detail: rows.length ? String(rows.length) : "",
     disabled: actions.writeBlocked || false,
     children: () =>
@@ -461,7 +461,7 @@ export function factionRankMenu(
     const next = position + offset;
     return {
       label: uiText(offset < 0 ? "menu.rankUp" : "menu.rankDown"),
-      icon: offset < 0 ? "↑" : "↓",
+      icon: offset < 0 ? "arrow-up" : "arrow-down",
       disabled: blocked || next < 0 || next >= chain.ranks.length,
       run: () => {
         const raw = recordValue(faction)["rankChains"];

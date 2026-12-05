@@ -90,7 +90,7 @@ export class CodexShellNavigation extends LitElement {
             <h2>${
               group.collapsible
                 ? html`<button class="sidebar-section-toggle" aria-expanded=${open} @click=${() => this.#toggle(group)}>
-              <span aria-hidden="true">${open ? "▾" : "▸"}</span> ${renderStoredIcon(group.icon)} ${label}</button>`
+              <span aria-hidden="true">${uiIcon(open ? "chevron-down" : "chevron-right", { className: "ui-icon-sm" })}</span> ${renderStoredIcon(group.icon)} ${label}</button>`
                 : html`${renderStoredIcon(group.icon)} ${label}`
             }</h2>
             <div ?hidden=${!open}>${entries.map(

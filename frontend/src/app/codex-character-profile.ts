@@ -21,6 +21,7 @@ import {
 } from "./campaign-record-editor.js";
 import { saveCampaign, type CampaignWriteResult } from "./campaign-writes.js";
 import { recordValue, text, stringList, type EntitySummary } from "./campaign-projection.js";
+import { uiIcon } from "../ui/icons/index.js";
 import {
   factionRankChains,
   locationRoleDrafts,
@@ -544,7 +545,7 @@ export class CodexCharacterProfile extends LitElement {
 
   #panelValue(panel: string, label: string) {
     return this.canEdit
-      ? html`<button type="button" class=${`inline-field-value${label ? "" : " is-empty"}`} @click=${() => this.#openPanel(panel)}>${label || uiText("Add {0}", { "0": panel === "relationships" ? uiText("Relationships").toLocaleLowerCase() : this.#field(panel).label.toLocaleLowerCase() })}</button>`
+      ? html`<button type="button" class=${`inline-field-value${label ? "" : " is-empty"}`} @click=${() => this.#openPanel(panel)}>${label || uiText("Add {0}", { "0": panel === "relationships" ? uiText("Relationships").toLocaleLowerCase() : this.#field(panel).label.toLocaleLowerCase() })}${uiIcon("edit", { className: "inline-field-edit-icon" })}</button>`
       : html`<span>${label || "—"}</span>`;
   }
   #openPanel(panel: string): void {

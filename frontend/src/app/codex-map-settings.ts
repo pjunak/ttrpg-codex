@@ -1,6 +1,6 @@
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
-import { uiIcon } from "../ui/icons/index.js";
+import { renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import { MediaClient, MediaHTTPError } from "../core/media.js";
@@ -145,7 +145,7 @@ export class CodexMapSettings extends LitElement {
           </form>`
           }
           <div class="settings-map-views"><h3>${this.#ui.t("map.savedViews")}</h3>
-            ${views.length ? html`<ul>${views.map((view) => html`<li>${view.icon} ${view.label}</li>`)}</ul>` : html`<p class="settings-hint">${this.#ui.t("map.noViews")}</p>`}
+            ${views.length ? html`<ul>${views.map((view) => html`<li>${renderStoredIcon(view.icon, { fallback: "locations" })} ${view.label}</li>`)}</ul>` : html`<p class="settings-hint">${this.#ui.t("map.noViews")}</p>`}
             <a class="ui-action" href=${mapHref(this.parentId)}>${this.#ui.t("map.manageViews")}</a>
           </div>
         </section>

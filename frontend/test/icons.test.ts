@@ -150,6 +150,7 @@ describe("icon style packs", () => {
     expect(storedIconName("⚑")).toBe("flag");
     expect(storedIconName("✝")).toBe("cross");
     expect(storedIconName("🐾")).toBe("companions");
+    expect(storedIconName("📍")).toBe("locations");
     // User-authored emojis and plain text stay literal.
     expect(storedIconName("🦉")).toBeUndefined();
     expect(storedIconName("⚔")).toBeUndefined();
@@ -238,5 +239,38 @@ describe("icon style packs", () => {
         markers: { "unknown-pin": TINY_PNG },
       }),
     ).toThrow();
+
+    // Modern and Sci-Fi built-in packs provide distinct vector map markers for every bundled ID.
+    for (const style of ["modern", "scifi"] as const) {
+      setActiveIconStyle(style);
+      for (const id of allMapMarkerIds) {
+        const marker = uiMarker(id);
+        expect(marker?.kind).toBe("image");
+        expect(bundledMarkerIcon(id)).toMatch(/^data:image\/svg\+xml,/u);
+      }
+    }
+
+    // Custom packs also accept vector art and vector marker definitions.
+    const vectorCustom = parseCustomIconPack({
+      ...starterIconPackTemplate(),
+      id: "vector-atlas",
+      name: "Vector Atlas",
+      extends: "modern",
+      art: {
+        "loading-seal": { kind: "vector", paths: [{ kind: "circle", cx: 12, cy: 12, r: 8 }] },
+      },
+      markers: {
+        castle: { kind: "vector", paths: [{ kind: "rect", x: 5, y: 5, width: 14, height: 14 }] },
+      },
+    });
+    setCustomIconPacks([vectorCustom]);
+    setActiveIconStyle("vector-atlas");
+    expect(uiArt("loading-seal")).toBeTruthy();
+    expect(bundledMarkerIcon("castle")).toMatch(/^data:image\/svg\+xml,/u);
+    const modernVillage = uiMarker("village", "modern");
+    expect(modernVillage?.kind).toBe("image");
+    if (modernVillage?.kind === "image") {
+      expect(bundledMarkerIcon("village")).toBe(modernVillage.src);
+    }
   });
 });

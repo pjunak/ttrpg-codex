@@ -1,11 +1,13 @@
 import { expect, it } from "vitest";
 import type * as Public from "../../contracts/addons/v3/browser-sdk.js";
+import type { UIIconName } from "../../contracts/addons/v3/ui-controls.js";
 import type { BrowserAddonContext, BrowserContributionBinding } from "../src/addons/browser-sdk.js";
 import type { BrowserContributionElementContext } from "../src/addons/contribution-outlet.js";
 import type { AddonDataMutation, AddonQueryOptions } from "../src/addons/data-client.js";
 import type { BrowserContributionSurface } from "../src/addons/generation-manager.js";
 import type { RuleDetails } from "../src/addons/rule-details.js";
 import type { WikiPreview } from "../src/addons/wiki-links.js";
+import type { UiIconName } from "../src/ui/icons/index.js";
 import type {
   AddonServiceHTTPError,
   BrowserServiceCallOptions,
@@ -33,6 +35,7 @@ const checks: readonly true[] = [
   true satisfies Assignable<Public.RuleDetails, RuleDetails>,
   // A provider's card, once read with its defaults, is what the host renders.
   true satisfies Assignable<WikiPreview, Public.WikiPreview>,
+  true satisfies Same<UiIconName, UIIconName>,
 ];
 
 it("keeps the host implementation within the public browser SDK types", () => {

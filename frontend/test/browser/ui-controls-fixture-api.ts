@@ -10,6 +10,7 @@ export interface UIControlsFixture {
   abort(): void;
   reattach(): void;
   theme(value: string): void;
+  iconStyle(value: string): void;
   locale(value: string): void;
   options(count: number): void;
   state(value: string): void;

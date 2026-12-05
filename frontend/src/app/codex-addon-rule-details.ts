@@ -5,6 +5,7 @@ import type {
   AddonPreviewState,
 } from "./addon-links-controller.js";
 import type { WikiPreview, WikiReference } from "../addons/wiki-links.js";
+import { uiIcon } from "../ui/icons/index.js";
 import { UiLocalizationController } from "./ui-localization.js";
 import { linkSearchEvent, type LinkSearchRequest } from "./writer-link-search.js";
 import "./codex-addon-markdown.js";
@@ -199,6 +200,11 @@ export class CodexAddonRuleDetails extends LitElement {
     .body :is(h2,h3,h4){font:600 var(--text-xs)/1.2 var(--font-ui);color:var(--addon-meta-text);margin:.7rem 0 .3rem}
     .body .markdown-table-scroll{overflow-x:auto;margin:0 0 .45rem}.body table{border-collapse:collapse;font-size:var(--text-sm)}.body :is(th,td){border:1px solid var(--border-subtle);padding:.15rem .4rem;text-align:left}
     .card-foot{display:flex;flex-wrap:wrap;gap:.2rem 1rem;border-top:1px solid var(--border-subtle);margin:.5rem 0 0;padding-top:.45rem;font-size:var(--text-sm);color:var(--addon-meta-text)}.card-foot .footnote{margin-left:auto}
+    .ui-icon{display:inline-block;width:1.05em;height:1.05em;flex-shrink:0;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    .ui-icon-sm{width:.95em;height:.95em;vertical-align:-.12em}
+    .ui-icon-raster{background-image:var(--ui-icon-src);background-position:center;background-repeat:no-repeat;background-size:contain}
+    .ui-icon-sprite{background-image:var(--ui-sprite-src);background-position:var(--ui-sprite-pos);background-repeat:no-repeat;background-size:var(--ui-sprite-size)}
+    .ui-icon.is-pixelated{image-rendering:pixelated}
   `;
   constructor() {
     super();
@@ -394,7 +400,7 @@ export class CodexAddonRuleDetails extends LitElement {
     const close = html`<button type="button" class="close" aria-label=${this.#ui.t("ruleDetails.close")} @click=${() => {
         this.#close();
         this.#focusTrigger();
-      }}>×</button>`,
+      }}>${uiIcon("close", { className: "ui-icon-sm" })}</button>`,
       back = this.#trail.length
         ? html`<button type="button" class="back" @click=${() => {
             this.details = this.#trail.pop()!;
@@ -410,7 +416,7 @@ export class CodexAddonRuleDetails extends LitElement {
     // No whitespace between trigger and popover: inline, it would space off following punctuation.
     return html`<button type="button" class="trigger" part="trigger" aria-label=${this.compact ? this.#ui.t("ruleDetails.for", { name: data.label }) : data.label} aria-haspopup="dialog" aria-expanded=${this.opened} aria-controls=${this.#id}
       @pointerenter=${this.#hover} @pointerleave=${this.#leave}
-      @focus=${() => this.#show(false)} @blur=${this.#leave} @click=${() => this.#show(true)}>${this.compact ? "ⓘ" : data.label}</button><div id=${this.#id} popover="auto" role="dialog" aria-labelledby=${`${this.#id}-title`} @pointerenter=${() => clearTimeout(this.#hide)} @pointerleave=${this.#leave}
+      @focus=${() => this.#show(false)} @blur=${this.#leave} @click=${() => this.#show(true)}>${this.compact ? uiIcon("info", { className: "ui-icon-sm" }) : data.label}</button><div id=${this.#id} popover="auto" role="dialog" aria-labelledby=${`${this.#id}-title`} @pointerenter=${() => clearTimeout(this.#hide)} @pointerleave=${this.#leave}
         @toggle=${(event: ToggleEvent) => {
           const wasOpen = this.opened;
           this.opened = event.newState === "open";

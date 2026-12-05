@@ -402,8 +402,8 @@ export class CodexMarkdownEditor extends LitElement {
       ${this.#recovery()}
       <div class="writer-tools-wrap" @focusout=${this.#menuBlur}>
         <div class="writer-toolbar" role="group" aria-label=${uiText("Text formatting")} @pointerdown=${this.#rememberSource}>
-          ${this.#button("↶", "Undo", () => this.#command(undo), "writer-optional", this.mode !== "formatted")}
-          ${this.#button("↷", "Redo", () => this.#command(redo), "writer-optional", this.mode !== "formatted")}
+          ${this.#button(uiIcon("undo"), "Undo", () => this.#command(undo), "writer-optional", this.mode !== "formatted")}
+          ${this.#button(uiIcon("redo"), "Redo", () => this.#command(redo), "writer-optional", this.mode !== "formatted")}
           <select aria-label=${uiText("Text style")} ?disabled=${this.disabled || this.mode === "preview"}
             @change=${this.#blockStyle} .value=${this.#blockValue()}>
             <option value="paragraph">${uiText("Normal text")}</option>
@@ -424,7 +424,7 @@ export class CodexMarkdownEditor extends LitElement {
           ${this.#menuButton(html`<span class="writer-color-icon">A</span>${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Text color", "color", "writer-color-menu")}
           ${this.#menuButton(html`${uiIcon("highlight")}${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Highlight", "highlight", "writer-secondary")}
           ${this.#menuButton(html`${uiIcon("list-menu")}${uiIcon("chevron-down", { className: "ui-icon-sm" })}`, "Lists and insert", "insert", "writer-optional")}
-          ${this.#menuButton("⋯", "More formatting", "more")}
+          ${this.#menuButton(uiIcon("more"), "More formatting", "more")}
           <span class="writer-toolbar-space"></span>
           <select class="writer-mode" aria-label=${uiText("Editor view")} .value=${this.mode} @change=${(e: Event) => this.#setMode((e.target as HTMLSelectElement).value as Mode)}>
             <option value="formatted">${uiText("Formatted")}</option><option value="markdown">Markdown</option><option value="preview">${uiText("Preview")}</option>
@@ -438,7 +438,7 @@ export class CodexMarkdownEditor extends LitElement {
             this.expanded
               ? nothing
               : html`<button type="button" class="writer-expand" aria-label=${uiText("Expand writer")} title=${uiText("Expand writer")}
-            ?disabled=${this.disabled} @click=${this.#expand}>⤢</button>`
+            ?disabled=${this.disabled} @click=${this.#expand}>${uiIcon("expand")}</button>`
           }
         </div>
         ${

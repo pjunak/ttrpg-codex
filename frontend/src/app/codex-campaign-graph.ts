@@ -526,7 +526,7 @@ export class CodexCampaignGraph extends LitElement {
           ? nothing
           : html`<div class="cm-ctx-menu" role="menu" style=${`left:${this.contextMenu.x}px;top:${this.contextMenu.y}px`}
         @keydown=${this.#menuKeyDown}>
-        ${!this.#nodeByKey.get(this.contextMenu.key)?.route ? nothing : html`<a class="cm-ctx-item" role="menuitem" href=${this.#nodeByKey.get(this.contextMenu.key)!.route}>↗ ${this.#ui.t("graph.openDetail")}</a>`}
+        ${!this.#nodeByKey.get(this.contextMenu.key)?.route ? nothing : html`<a class="cm-ctx-item" role="menuitem" href=${this.#nodeByKey.get(this.contextMenu.key)!.route}>${uiIcon("external")} ${this.#ui.t("graph.openDetail")}</a>`}
         <button class="cm-ctx-item" role="menuitem" @click=${() => {
           this.focusId = this.contextMenu?.key;
           this.#setFilters({ ...this.filters, focusMode: true });

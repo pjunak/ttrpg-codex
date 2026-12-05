@@ -40,6 +40,11 @@ const r = (
   ...extra,
 });
 
+const poly = (
+  points: string,
+  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
+): VectorPath => ({ kind: "polygon", points, ...extra });
+
 const icon = (...paths: readonly VectorPath[]): VectorIconDefinition =>
   Object.freeze({ kind: "vector", paths: Object.freeze(paths) });
 
@@ -222,6 +227,15 @@ export const modernIconPack: IconPack = Object.freeze({
       l(8.4, 12, 10.2, 12),
       l(13.8, 12, 15.6, 12),
     ),
+    language: icon(
+      // Art Deco dual speech/translation cards
+      r(3.5, 4.5, 10.5, 9.5, 1.5),
+      p("M6.5 11.5 8.8 6.8l2.3 4.7"),
+      l(7.2, 10.2, 10.4, 10.2),
+      p("M14 10h4.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5H10.5A1.5 1.5 0 0 1 9 18v-4"),
+      l(13.5, 13.5, 17.5, 13.5, "0.7"),
+      l(15.5, 12, 15.5, 17, "0.7"),
+    ),
     menu: icon(l(4, 6.5, 20, 6.5), l(4, 12, 17, 12), l(4, 17.5, 20, 17.5)),
     eye: icon(
       // Surveillance lens eye
@@ -244,6 +258,7 @@ export const modernIconPack: IconPack = Object.freeze({
       l(14, 10, 14, 16.5, "0.65"),
     ),
     add: icon(l(12, 4.5, 12, 19.5), l(4.5, 12, 19.5, 12)),
+    minus: icon(l(5, 12, 19, 12)),
     close: icon(l(6, 6, 18, 18), l(18, 6, 6, 18)),
     check: icon(p("M5 12.5 9.8 17.3 19 6.8")),
     link: icon(
@@ -252,6 +267,7 @@ export const modernIconPack: IconPack = Object.freeze({
       p("M13 16.5 11 18.5a3.5 3.5 0 0 1-5-5l2-2"),
     ),
     download: icon(l(12, 4, 12, 15), p("M7.5 10.8 12 15.3l4.5-4.5"), l(5, 19.5, 19, 19.5)),
+    upload: icon(l(12, 15.5, 12, 4.5), p("M7.5 9 12 4.5 16.5 9"), l(5, 19.5, 19, 19.5)),
     move: icon(
       l(12, 3.5, 12, 20.5),
       l(3.5, 12, 20.5, 12),
@@ -310,6 +326,11 @@ export const modernIconPack: IconPack = Object.freeze({
     ),
     "split-pane": icon(r(3.5, 5, 17, 14, 1.5), l(12, 5, 12, 19)),
     "chevron-down": icon(p("M6.5 9.2 12 14.8l5.5-5.6")),
+    "chevron-right": icon(p("M9.2 6.5 14.8 12l-5.6 5.5")),
+    "arrow-left": icon(l(19.5, 12, 5, 12), p("M10.5 6.5 5 12l5.5 5.5")),
+    "arrow-right": icon(l(4.5, 12, 19, 12), p("M13.5 6.5 19 12l-5.5 5.5")),
+    "arrow-up": icon(l(12, 19.5, 12, 5), p("M6.5 10.5 12 5l5.5 5.5")),
+    "arrow-down": icon(l(12, 4.5, 12, 19), p("M6.5 13.5 12 19l5.5-5.5")),
     highlight: icon(p("M15.2 4.5 19.5 8.8 10.8 17.5H6.5v-4.3l8.7-8.7Z"), l(4.5, 20, 19.5, 20)),
     "list-menu": icon(
       l(5, 7, 6.5, 7),
@@ -319,11 +340,215 @@ export const modernIconPack: IconPack = Object.freeze({
       l(9.5, 12, 19.5, 12),
       l(9.5, 17, 19.5, 17),
     ),
+    more: icon(
+      r(4.8, 10.8, 2.4, 2.4, 0.5, { fill: "currentColor" }),
+      r(10.8, 10.8, 2.4, 2.4, 0.5, { fill: "currentColor" }),
+      r(16.8, 10.8, 2.4, 2.4, 0.5, { fill: "currentColor" }),
+    ),
+    refresh: icon(p("M19 10A7.2 7.2 0 1 0 18 16"), p("M19.5 5.5V10H15")),
+    undo: icon(p("M5 9.5h9a5 5 0 0 1 0 10H9.5"), p("M8.8 5.8 5 9.5l3.8 3.7")),
+    redo: icon(p("M19 9.5h-9a5 5 0 0 0 0 10h4.5"), p("M15.2 5.8 19 9.5l-3.8 3.7")),
+    external: icon(p("M14 4.5h5.5V10"), l(10.5, 13.5, 19.5, 4.5), p("M18.5 13.5V19H5V5.5h5.5")),
+    expand: icon(
+      p("M15 4.5h4.5V9"),
+      p("M9 19.5H4.5V15"),
+      l(19.5, 4.5, 13.5, 10.5),
+      l(4.5, 19.5, 10.5, 13.5),
+    ),
+    info: icon(
+      r(4, 4, 16, 16, 2.5),
+      l(12, 11, 12, 16.5),
+      c(12, 7.8, 0.85, { fill: "currentColor" }),
+    ),
+    copy: icon(r(8.5, 8.5, 11, 11, 1.5), p("M15.5 8.5v-3H5v10.5h3.5")),
+    grip: icon(
+      r(8, 5.5, 2, 2, 0.3, { fill: "currentColor" }),
+      r(14, 5.5, 2, 2, 0.3, { fill: "currentColor" }),
+      r(8, 11, 2, 2, 0.3, { fill: "currentColor" }),
+      r(14, 11, 2, 2, 0.3, { fill: "currentColor" }),
+      r(8, 16.5, 2, 2, 0.3, { fill: "currentColor" }),
+      r(14, 16.5, 2, 2, 0.3, { fill: "currentColor" }),
+    ),
+    swap: icon(
+      l(5, 8.5, 19, 8.5),
+      p("M15.5 5 19 8.5 15.5 12"),
+      l(19, 15.5, 5, 15.5),
+      p("M8.5 12 5 15.5 8.5 19"),
+    ),
+    filter: icon(l(4, 6.5, 20, 6.5), l(7, 12, 17, 12), l(10, 17.5, 14, 17.5)),
+    send: icon(p("M4 5.5 20 12 4 18.5 7.2 12 4 5.5Z"), l(7.2, 12, 14.5, 12)),
+    backspace: icon(
+      p("M8.8 6H19.5v12H8.8L4 12l4.8-6Z"),
+      l(12, 9.8, 16.2, 14.2),
+      l(16.2, 9.8, 12, 14.2),
+    ),
+    route: icon(r(4.5, 4.5, 4, 4, 0.8), r(15.5, 15.5, 4, 4, 0.8), p("M8.5 6.5H15v11h.5")),
+    "cloud-done": icon(
+      p("M6.5 18.5h11a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7.3 9.2 4.6 4.6 0 0 0 6.5 18.5Z"),
+      p("M9.5 14 11.4 15.9 15 12.2"),
+    ),
+    "cloud-sync": icon(
+      p("M6.5 18.5h11a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7.3 9.2 4.6 4.6 0 0 0 6.5 18.5Z"),
+      p("M10 13.8a2.4 2.4 0 0 1 4.2-.8M14 14.2a2.4 2.4 0 0 1-4.2.8"),
+    ),
+    "cloud-off": icon(
+      p("M8.2 7.5a5.5 5.5 0 0 1 9.9 3.1 4 4 0 0 1 1.4 6.8M5 10.4A4.5 4.5 0 0 0 6.5 18.5h9.5"),
+      l(4, 4, 20, 20),
+    ),
+
+    // TTRPG rules, compendium & character sheet (Modern / Noir)
+    class: icon(
+      // Agency credential badge
+      r(5, 4, 14, 16, 1.8),
+      c(12, 10, 2.3),
+      p("M8.5 16.8c.9-1.8 2.1-2.6 3.5-2.6s2.6.8 3.5 2.6"),
+      l(9.5, 4, 14.5, 4),
+    ),
+    subclass: icon(
+      // Art Deco specialization chevron diamond
+      poly("12 3 19.5 12 12 21 4.5 12"),
+      p("M8.8 11 12 8.5 15.2 11"),
+      p("M8.8 14.5 12 12 15.2 14.5"),
+    ),
+    feature: icon(
+      // Stepped architectural facet
+      r(5, 5, 14, 14, 1.5),
+      poly("12 7.5 16.5 12 12 16.5 7.5 12", { fill: "currentColor", opacity: "0.24" }),
+    ),
+    species: icon(
+      // Lineage double-helix strand
+      p("M7.5 4c0 4 9 4 9 8s-9 4-9 8"),
+      p("M16.5 4c0 4-9 4-9 8s9 4 9 8"),
+      l(8.8, 7, 15.2, 7, "0.55"),
+      l(8.8, 17, 15.2, 17, "0.55"),
+    ),
+    background: icon(
+      // Personnel dossier folder
+      p(
+        "M4 6.5A1.5 1.5 0 0 1 5.5 5h4l1.8 2H18.5A1.5 1.5 0 0 1 20 8.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6.5Z",
+      ),
+      l(8, 11.5, 16, 11.5),
+      l(8, 15, 13.5, 15, "0.65"),
+    ),
+    feat: icon(
+      // Service commendation ribbon & star
+      r(6.5, 4, 11, 7.5, 1),
+      l(10, 4, 10, 11.5, "0.55"),
+      l(14, 4, 14, 11.5, "0.55"),
+      poly(
+        "12 13 13.3 15.8 16.4 16.2 14.1 18.3 14.7 21.2 12 19.7 9.3 21.2 9.9 18.3 7.6 16.2 10.7 15.8",
+      ),
+    ),
+    spell: icon(
+      // Occult noir ritual octagram
+      c(12, 12, 7.5),
+      poly("12 4.5 14.2 9.8 19.5 12 14.2 14.2 12 19.5 9.8 14.2 4.5 12 9.8 9.8"),
+    ),
+    armor: icon(
+      // Tactical ballistic vest
+      p("M7.5 4.5h3l1.5 2.5 1.5-2.5h3l2 4.5-1.5 2V19.5h-10V11L5.5 9l2-4.5Z"),
+      l(7, 13.5, 17, 13.5, "0.6"),
+      l(9.5, 16.5, 14.5, 16.5, "0.6"),
+    ),
+    weapon: icon(
+      // Crossed tactical batons / combat knives
+      l(5, 5, 18.5, 18.5),
+      l(19, 5, 5.5, 18.5),
+      r(10.2, 10.2, 3.6, 3.6, 0.5, { fill: "currentColor", opacity: "0.28" }),
+    ),
+    gear: icon(
+      // Field investigator rucksack
+      r(6, 7.5, 12, 12.5, 2),
+      p("M9.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2"),
+      l(6, 12, 18, 12),
+      l(9.5, 10.5, 9.5, 13.5),
+      l(14.5, 10.5, 14.5, 13.5),
+    ),
+    tool: icon(
+      // Crossed wrench & precision driver
+      p(
+        "M14.8 5.2a3.8 3.8 0 0 0-3.4 5.4l-5.8 5.8a1.4 1.4 0 0 0 2 2l5.8-5.8a3.8 3.8 0 0 0 5.2-5.2l-2 2-2-2 2-2a3.8 3.8 0 0 0-1.8-.2Z",
+      ),
+      l(5.5, 5.5, 9.5, 9.5, "0.65"),
+    ),
+    pack: icon(
+      // Strapped field equipment case
+      r(3.5, 7, 17, 12.5, 1.5),
+      p("M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"),
+      l(8, 7, 8, 19.5, "0.6"),
+      l(16, 7, 16, 19.5, "0.6"),
+    ),
+    mount: icon(
+      // Sleek vintage coupe / field car profile
+      p("M3.5 14.5 6 10h8.5l3.5 4.5h2.5v3h-17v-3Z"),
+      c(7.5, 17.5, 2),
+      c(16.5, 17.5, 2),
+    ),
+    poison: icon(
+      // Sealed lab specimen vial
+      r(8.5, 3.5, 7, 2.5, 0.5),
+      p("M9.5 6v11a2.5 2.5 0 0 0 5 0V6"),
+      l(9.5, 12, 14.5, 12),
+      c(12, 15.2, 0.8, { fill: "currentColor" }),
+    ),
+    "magic-item": icon(
+      // Art Deco talisman / anomalous locket
+      poly("12 4.5 18.5 12 12 19.5 5.5 12"),
+      c(12, 12, 2.5),
+      l(12, 2.5, 12, 4.5),
+    ),
+    monster: icon(
+      // Cryptid shadow silhouette with glowing eyes
+      p("M5 19.5c.8-4.5 2.8-7 4-8.5L7.5 6l4.5 2.5L16.5 6 15 11c1.2 1.5 3.2 4 4 8.5H5Z"),
+      c(10, 12, 0.85, { fill: "currentColor" }),
+      c(14, 12, 0.85, { fill: "currentColor" }),
+    ),
+    rule: icon(
+      // Hardbound agency code manual
+      r(5, 4, 14, 16, 1.5),
+      l(8.5, 4, 8.5, 20),
+      l(11.5, 8.5, 16, 8.5),
+      l(11.5, 12, 16, 12, "0.65"),
+    ),
+    library: icon(
+      // Archival reference shelf binders
+      r(4, 4.5, 4.5, 15, 0.8),
+      r(9.8, 4.5, 4.5, 15, 0.8),
+      r(15.5, 4.5, 4.5, 15, 0.8),
+      l(6.2, 8, 6.2, 11, "0.6"),
+      l(12, 8, 12, 11, "0.6"),
+      l(17.8, 8, 17.8, 11, "0.6"),
+    ),
+    bolt: icon(poly("13.5 3 6 13 11.8 13 10.5 21 18 11 12.2 11")),
+    speed: icon(p("M5 7 10.5 12 5 17"), p("M12 7 17.5 12 12 17")),
+    abilities: icon(
+      r(4.5, 12, 3.5, 7.5, 0.5),
+      r(10.2, 5, 3.5, 14.5, 0.5),
+      r(16, 8.5, 3.5, 11, 0.5),
+    ),
+    concentration: icon(
+      c(12, 12, 8),
+      c(12, 12, 4.2, { opacity: "0.65" }),
+      c(12, 12, 1.4, { fill: "currentColor" }),
+    ),
+    senses: icon(
+      p("M3 12C5.8 7.8 8.8 6 12 6s6.2 1.8 9 6c-2.8 4.2-5.8 6-9 6s-6.2-1.8-9-6Z"),
+      c(12, 12, 3.2),
+      l(12, 4, 12, 6, "0.6"),
+      l(12, 18, 12, 20, "0.6"),
+    ),
 
     // Modern / Art Deco faction & status emblems
     shield: icon(
       p("M12 3.2 5.2 6v5.4c0 4.3 2.8 7.5 6.8 9.4 4-1.9 6.8-5.1 6.8-9.4V6L12 3.2Z"),
       p("M8.5 11.2 12 8.2l3.5 3-3.5 3-3.5-3Z", { fill: "currentColor", opacity: "0.28" }),
+    ),
+    "shield-filled": icon(
+      p("M12 3.2 5.2 6v5.4c0 4.3 2.8 7.5 6.8 9.4 4-1.9 6.8-5.1 6.8-9.4V6L12 3.2Z", {
+        fill: "currentColor",
+        opacity: "0.32",
+      }),
+      p("M12 3.2 5.2 6v5.4c0 4.3 2.8 7.5 6.8 9.4 4-1.9 6.8-5.1 6.8-9.4V6L12 3.2Z"),
     ),
     blades: icon(
       // Crossed tactical batons / blades
@@ -376,6 +601,11 @@ export const modernIconPack: IconPack = Object.freeze({
     ),
     star: icon(
       p("M12 3.2 14.5 9l6.2.5-4.7 4 1.4 6.1L12 16.4l-5.4 3.2 1.4-6.1-4.7-4L9.5 9 12 3.2Z"),
+    ),
+    "star-filled": icon(
+      p("M12 3.2 14.5 9l6.2.5-4.7 4 1.4 6.1L12 16.4l-5.4 3.2 1.4-6.1-4.7-4L9.5 9 12 3.2Z", {
+        fill: "currentColor",
+      }),
     ),
     dragon: icon(
       // Stylized noir serpent crest
@@ -440,5 +670,64 @@ export const modernIconPack: IconPack = Object.freeze({
     "fallback-character": fallbackCharacterUrl,
     "fallback-party": fallbackPartyUrl,
     "fallback-companion": fallbackCompanionUrl,
+  }),
+  markers: Object.freeze({
+    major_city: icon(p("M4 20h16M6 20V8h4v12M10 20V4h4v16M14 20v-9h4v9"), l(12, 2, 12, 4)),
+    city: icon(p("M4 20h16M6 20V7h5v13M13 20v-9h5v9"), l(8.5, 10, 8.5, 16, "0.6")),
+    town: icon(r(5, 9, 6, 11), r(13, 12, 6, 8), p("M4.5 9 8 5.5 11.5 9")),
+    village: icon(p("M4 13 9 8l5 5v7H4v-7Z"), p("M14 14.5 17.5 11l3.5 3.5V20h-7")),
+    fortress: icon(p("M5 20V10h3.5V6h7v4H19v10H5Z"), l(12, 3, 12, 6)),
+    castle: icon(r(5, 7, 14, 13, 1), p("M8 7V4.5h8V7"), l(9.5, 12, 14.5, 12)),
+    tower: icon(r(8.5, 6, 7, 14), l(12, 2.5, 12, 6), l(10.5, 10, 13.5, 10)),
+    temple: icon(
+      p("M4 9.5 12 4l8 5.5H4Z"),
+      l(6.5, 9.5, 6.5, 18.5),
+      l(12, 9.5, 12, 18.5),
+      l(17.5, 9.5, 17.5, 18.5),
+      l(4, 19, 20, 19),
+    ),
+    shrine: icon(poly("12 4 18 12 12 20 6 12"), c(12, 12, 2, { fill: "currentColor" })),
+    tavern: icon(p("M6 6h12l-5 6.5V19M9 19h6"), l(8.5, 9, 15.5, 9, "0.6")),
+    market: icon(p("M4 9.5 6 5h12l2 4.5H4Z"), p("M5.5 9.5V19.5h13V9.5"), r(10, 13.5, 4, 6)),
+    academy: icon(poly("12 4.5 21 9 12 13.5 3 9"), p("M6.5 11.2v5.3c2 1.5 9 1.5 11 0v-5.3")),
+    port: icon(c(12, 6, 2), l(12, 8, 12, 20), l(8, 11, 16, 11), p("M5.5 15a6.5 6.5 0 0 0 13 0")),
+    bridge: icon(
+      l(3, 15, 21, 15),
+      p("M4 15c2.5-5 5.5-5 8 0 2.5-5 5.5-5 8 0"),
+      l(4, 18.5, 20, 18.5, "0.6"),
+    ),
+    camp: icon(poly("12 5 20 19 4 19"), l(12, 12, 12, 19)),
+    dungeon: icon(r(5, 5, 14, 15, 1.5), l(9.5, 5, 9.5, 20), l(14.5, 5, 14.5, 20), l(5, 12, 19, 12)),
+    cave: icon(p("M3.5 19.5 7 7.5 12 5l5 2.5 3.5 12H16v-5a4 4 0 0 0-8 0v5H3.5Z")),
+    ruin: icon(p("M5 19.5V8l3.5 2V6.5l4 3.5V19.5M15.5 19.5v-7l3.5-2v9"), l(3.5, 19.5, 20.5, 19.5)),
+    landmark: icon(poly("12 3.5 15 19.5 9 19.5"), l(6.5, 19.5, 17.5, 19.5)),
+    graveyard: icon(
+      p("M7.5 19.5v-8a4.5 4.5 0 0 1 9 0v8"),
+      l(5, 19.5, 19, 19.5),
+      l(12, 9.5, 12, 14.5),
+      l(10, 11.5, 14, 11.5),
+    ),
+    battlefield: icon(c(12, 12, 7), l(12, 3, 12, 21), l(3, 12, 21, 12)),
+    forest: icon(
+      c(9.5, 10.5, 4.2),
+      c(15, 11.5, 3.6),
+      l(9.5, 14.7, 9.5, 19.5),
+      l(15, 15.1, 15, 19.5),
+      l(5.5, 19.5, 19, 19.5),
+    ),
+    mountain: icon(poly("3.5 19 10.5 6 15.5 14.5 18 10.5 21 19")),
+    lake: icon(p("M4 10c2.5-2 5 2 8 0s5.5-2 8 0"), p("M4 15c2.5-2 5 2 8 0s5.5-2 8 0")),
+    curiosity: icon(
+      r(4.5, 4.5, 15, 15, 2),
+      p("M9.8 9.5a2.2 2.2 0 0 1 4.4.8c0 1.6-2.2 2-2.2 3.4"),
+      c(12, 16.5, 0.8, { fill: "currentColor" }),
+    ),
+    region: icon(r(4, 5, 16, 14, 1.5), l(10, 5, 10, 19, "0.6"), l(4, 12, 20, 12, "0.6")),
+    enemy: icon(
+      poly("12 3.8 20.5 19 3.5 19"),
+      l(12, 9.5, 12, 13.8),
+      c(12, 16.5, 0.8, { fill: "currentColor" }),
+    ),
+    custom: icon(p("M12 21s-6-5.2-6-10.5a6 6 0 1 1 12 0C18 15.8 12 21 12 21Z"), c(12, 10.5, 2.2)),
   }),
 });

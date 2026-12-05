@@ -71,7 +71,7 @@ export class CodexRecoverySettings extends LitElement {
         <div class="settings-recovery-actions">
           <a class="ui-action" href="/api/backup" download>${uiIcon("download")} ${this.#ui.t("recovery.download")}</a>
           <button type="button" ?disabled=${this.busy || !!this.review} @click=${() => void this.#request({ kind: "create" })}>${uiIcon("add")} ${this.#ui.t("recovery.create")}</button>
-          <button type="button" ?disabled=${this.busy} @click=${() => void this.#request()}>↻ ${this.#ui.t("recovery.refresh")}</button>
+          <button type="button" ?disabled=${this.busy} @click=${() => void this.#request()}>${uiIcon("refresh")} ${this.#ui.t("recovery.refresh")}</button>
         </div>
       </header>
       <p class="settings-hint">${this.#ui.t("recovery.offline")}</p>
@@ -92,7 +92,7 @@ export class CodexRecoverySettings extends LitElement {
           : html`
         <form class="settings-revert-row" @submit=${(event: SubmitEvent) => this.#revert(event, automatic)}>
           <label>${this.#ui.t("recovery.revertCount")} <input name="count" type="number" min="1" max=${Math.max(1, automatic.length)} value="1" required ?disabled=${this.busy || !automatic.length} /></label>
-          <button type="submit" ?disabled=${this.busy || this.#reloadRequired || !automatic.length}>↶ ${this.#ui.t("recovery.revert")}</button>
+          <button type="submit" ?disabled=${this.busy || this.#reloadRequired || !automatic.length}>${uiIcon("undo")} ${this.#ui.t("recovery.revert")}</button>
         </form>
         ${
           this.listing
@@ -112,7 +112,7 @@ export class CodexRecoverySettings extends LitElement {
       <h3 id="backup-import-title">${this.#ui.t("recovery.importTitle")}</h3>
       <p class="settings-hint">${this.#ui.t("recovery.importIntro")} <a href="https://github.com/pjunak/ttrpg-codex/blob/main/docs/SELF_HOSTING.md#verify-and-restore-a-full-backup" target="_blank" rel="noreferrer">${this.#ui.t("recovery.guide")}</a></p>
       <label data-ui-field><span>${this.#ui.t("recovery.importFile")}</span><input type="file" name="archive" accept=".zip,application/zip" required ?disabled=${locked} /></label>
-      <div class="settings-recovery-actions"><button type="submit" ?disabled=${locked}>⇪ ${this.#ui.t("recovery.import")}</button></div>
+      <div class="settings-recovery-actions"><button type="submit" ?disabled=${locked}>${uiIcon("upload")} ${this.#ui.t("recovery.import")}</button></div>
       ${this.importMessage ? html`<p role=${this.importMessage.alert ? "alert" : "status"}>${this.#importText(this.importMessage)}</p>` : nothing}
     </form>`;
   }
@@ -195,7 +195,7 @@ export class CodexRecoverySettings extends LitElement {
       <span aria-hidden="true">${uiIcon("clock")}</span><time datetime=${point.createdAt}>${this.#date(point.createdAt)}</time><span class="settings-snapshot-reason">${reason.icon ? uiIcon(reason.icon, { className: "ui-icon-sm" }) : nothing} ${this.#ui.t(reason.key)}</span>
       <span class="settings-row-usage">${Math.max(1, Math.round(point.bytes / 1024))} kB</span>
       <div class="settings-recovery-actions">
-        <button type="button" class="settings-btn-edit" aria-label=${`${this.#ui.t("recovery.restore")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "restore")}>↶</button>
+        <button type="button" class="settings-btn-edit" aria-label=${`${this.#ui.t("recovery.restore")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "restore")}>${uiIcon("undo")}</button>
         <button type="button" class="settings-btn-del" aria-label=${`${this.#ui.t("recovery.delete")} ${this.#date(point.createdAt)}`} ?disabled=${this.busy || this.#reloadRequired} @click=${() => this.#review(point, "delete")}>${uiIcon("delete")}</button>
       </div></div>`;
   }

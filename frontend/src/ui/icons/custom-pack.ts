@@ -7,6 +7,7 @@ import {
   type BuiltInIconStyleID,
   type CustomIconPack,
   type IconDefinition,
+  type MarkerDefinition,
   type SpriteIconDefinition,
   type SpriteSheetDefinition,
   type UiArtSlot,
@@ -513,9 +514,11 @@ function parseArt(
       result[key as UiArtSlot] = value;
     } else if (isRecord(value) && value["kind"] === "sprite") {
       result[key as UiArtSlot] = parseSpriteRef(value, key, sheets);
+    } else if (isRecord(value) && Array.isArray(value["paths"])) {
+      result[key as UiArtSlot] = parseVectorDefinition(value, key);
     } else {
       throw new CustomIconPackError(
-        `Artwork "${key}" must be an image data URL or sprite reference.`,
+        `Artwork "${key}" must be an image data URL, vector definition, or sprite reference.`,
       );
     }
   }
@@ -525,9 +528,9 @@ function parseArt(
 function parseMarkers(
   raw: unknown,
   sheets: Readonly<Record<string, SpriteSheetDefinition>>,
-): Readonly<Partial<Record<string, ArtDefinition>>> {
+): Readonly<Partial<Record<string, MarkerDefinition>>> {
   if (!isRecord(raw)) throw new CustomIconPackError("Pack markers must be an object.");
-  const result: Partial<Record<string, ArtDefinition>> = {};
+  const result: Partial<Record<string, MarkerDefinition>> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (!MAP_MARKER_ID_SET.has(key)) {
       throw new CustomIconPackError(`Unknown map marker "${key}".`);
@@ -541,9 +544,11 @@ function parseMarkers(
       result[key] = value;
     } else if (isRecord(value) && value["kind"] === "sprite") {
       result[key] = parseSpriteRef(value, key, sheets);
+    } else if (isRecord(value) && Array.isArray(value["paths"])) {
+      result[key] = parseVectorDefinition(value, key);
     } else {
       throw new CustomIconPackError(
-        `Map marker "${key}" must be an image data URL or sprite reference.`,
+        `Map marker "${key}" must be an image data URL, vector definition, or sprite reference.`,
       );
     }
   }

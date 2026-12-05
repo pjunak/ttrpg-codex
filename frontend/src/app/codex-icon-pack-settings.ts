@@ -493,6 +493,7 @@ export class CodexIconPackSettings extends LitElement {
       if (
         v &&
         typeof v !== "string" &&
+        v.kind === "sprite" &&
         v.sheet === sheetId &&
         (v.col >= columns || v.row >= rows)
       ) {
@@ -505,6 +506,7 @@ export class CodexIconPackSettings extends LitElement {
       if (
         v &&
         typeof v !== "string" &&
+        v.kind === "sprite" &&
         v.sheet === sheetId &&
         (v.col >= columns || v.row >= rows)
       ) {
@@ -583,9 +585,9 @@ export class CodexIconPackSettings extends LitElement {
         if (match.kind === "icon") {
           nextIcons[match.name] = await this.#readIconFile(file);
         } else if (match.kind === "art") {
-          nextArt[match.slot] = await encodeRasterFile(file, 256, 256 * 1024);
+          nextArt[match.slot] = await this.#readArtOrMarkerFile(file, 256, 256 * 1024);
         } else {
-          nextMarkers[match.id] = await encodeRasterFile(file, 128, 128 * 1024);
+          nextMarkers[match.id] = await this.#readArtOrMarkerFile(file, 128, 128 * 1024);
         }
         mapped++;
       }
@@ -616,19 +618,30 @@ export class CodexIconPackSettings extends LitElement {
         this.notice = this.#ui.t("iconPacks.assigned", { slot: name });
       } else if (this.targetSlot.startsWith("art:")) {
         const slot = this.targetSlot.slice(4) as UiArtSlot;
-        const artUrl = await encodeRasterFile(file, 256, 256 * 1024);
-        this.#updateDraft({ art: { ...this.draft.art, [slot]: artUrl } });
+        const artDef = await this.#readArtOrMarkerFile(file, 256, 256 * 1024);
+        this.#updateDraft({ art: { ...this.draft.art, [slot]: artDef } });
         this.notice = this.#ui.t("iconPacks.assigned", { slot });
       } else if (this.targetSlot.startsWith("marker:")) {
         const id = this.targetSlot.slice(7);
-        const markerUrl = await encodeRasterFile(file, 128, 128 * 1024);
-        this.#updateDraft({ markers: { ...this.draft.markers, [id]: markerUrl } });
+        const markerDef = await this.#readArtOrMarkerFile(file, 128, 128 * 1024);
+        this.#updateDraft({ markers: { ...this.draft.markers, [id]: markerDef } });
         this.notice = this.#ui.t("iconPacks.assigned", { slot: id });
       }
     } catch (cause: unknown) {
       this.error = cause instanceof Error ? cause.message : this.#ui.t("iconPacks.invalidFile");
     }
   };
+
+  async #readArtOrMarkerFile(
+    file: File,
+    maxDimension: number,
+    maxChars: number,
+  ): Promise<ArtDefinition> {
+    if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+      return parseSvgToVectorIcon(await file.text());
+    }
+    return encodeRasterFile(file, maxDimension, maxChars);
+  }
 
   async #readIconFile(file: File): Promise<IconDefinition> {
     if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {

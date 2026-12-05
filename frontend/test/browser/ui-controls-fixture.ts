@@ -2,6 +2,7 @@ import "../../src/styles.css";
 import type { UIControlsFixture } from "./ui-controls-fixture-api.js";
 import { enhanceControls } from "../../src/ui/controls.js";
 import { openContextMenu } from "../../src/ui/context-menu.js";
+import { setActiveIconStyle, type IconStyleID } from "../../src/ui/icons/index.js";
 import { BrowserContributionRegistry } from "../../src/addons/browser-sdk.js";
 import { GenerationScope } from "../../src/addons/generation-scope.js";
 const root = document.querySelector<HTMLElement>("#fixture")!;
@@ -21,6 +22,7 @@ root.innerHTML = `<h1>Shared UI</h1><form id="controls-form">
 <button type="reset">Reset companions</button></form>
 <fieldset data-ui="choices" id="pace"><legend>Pace</legend><label><input type="radio" name="pace" value="slow" checked>Slow</label><label><input type="radio" name="pace" value="fast">Fast</label></fieldset>
 <button type="button" id="menu-target">Menu target</button>
+<span id="icon-slot" data-ui-icon="spell">*</span>
 <dialog data-ui-dialog aria-label="Review choices"><h2>Review choices</h2><div data-ui-field><label for="nested-choice">Nested choice</label><select id="nested-choice" data-ui="combobox"><option>First</option><option>Second</option></select></div><button type="button" id="close-dialog">Close</button></dialog>
 <div role="tablist" data-ui-tabs aria-label="Views"><button type="button" role="tab" id="view-one" aria-controls="panel-one" aria-selected="true">First view</button><button type="button" role="tab" id="view-two" aria-controls="panel-two" aria-selected="false" tabindex="-1">Second view</button></div>
 <section id="panel-one" role="tabpanel" aria-labelledby="view-one">First content</section><section id="panel-two" role="tabpanel" aria-labelledby="view-two" hidden>Second content</section>`;
@@ -101,6 +103,9 @@ const fixture: UIControlsFixture = {
   },
   theme: (value: string) => {
     document.documentElement.dataset["theme"] = value;
+  },
+  iconStyle: (value: string) => {
+    setActiveIconStyle(value as IconStyleID);
   },
   locale: (value: string) => {
     root.lang = value;

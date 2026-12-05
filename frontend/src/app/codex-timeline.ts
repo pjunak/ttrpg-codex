@@ -278,8 +278,8 @@ export class CodexTimeline extends LitElement {
                     ${
                       this.editing
                         ? html`<div class="tl-card-actions">
-                      <button aria-label=${this.#ui.t("timeline.up", { name })} ?disabled=${this.#locked || index === 0} @click=${() => this.#move(key, sitting, index - 1)}>↑</button>
-                      <button aria-label=${this.#ui.t("timeline.down", { name })} ?disabled=${this.#locked || index === ids.length - 1} @click=${() => this.#move(key, sitting, index + 1)}>↓</button>
+                      <button aria-label=${this.#ui.t("timeline.up", { name })} ?disabled=${this.#locked || index === 0} @click=${() => this.#move(key, sitting, index - 1)}>${uiIcon("arrow-up", { className: "ui-icon-sm" })}</button>
+                      <button aria-label=${this.#ui.t("timeline.down", { name })} ?disabled=${this.#locked || index === ids.length - 1} @click=${() => this.#move(key, sitting, index + 1)}>${uiIcon("arrow-down", { className: "ui-icon-sm" })}</button>
                       <select aria-label=${this.#ui.t("timeline.move", { name })} ?disabled=${this.#locked} .value=${String(sitting)}
                         @change=${(event: Event) => {
                           const select = event.target as HTMLSelectElement;
@@ -302,7 +302,7 @@ export class CodexTimeline extends LitElement {
               sitting,
               ids.flatMap((key) => records.get(key) ?? []),
             )}
-            ${this.editing ? html`<a class="tl-col-add" href=${`/timeline/new/${sitting}`}>＋ ${this.#ui.t("timeline.newEvent")}</a>` : nothing}
+            ${this.editing ? html`<a class="tl-col-add" href=${`/timeline/new/${sitting}`}>${uiIcon("add", { className: "ui-icon-sm" })} ${this.#ui.t("timeline.newEvent")}</a>` : nothing}
           </section>`;
           },
         )}</div>
@@ -396,7 +396,7 @@ export class CodexTimeline extends LitElement {
       );
     const newEvent = {
       label: uiText("menu.newEventHere"),
-      icon: "＋",
+      icon: "add" as const,
       run: () => requestNavigation(`/timeline/new/${sitting}`),
     };
     const key = target.closest<HTMLElement>(".tl-card[data-key]")?.dataset["key"];
@@ -406,7 +406,7 @@ export class CodexTimeline extends LitElement {
       if (ids.length > 4 && !this.editing)
         detail.items.push({
           label: uiText(this.expanded.includes(sitting) ? "menu.collapse" : "menu.expand"),
-          icon: "↕",
+          icon: "expand",
           run: () => {
             this.expanded = this.expanded.includes(sitting)
               ? this.expanded.filter((value) => value !== sitting)
@@ -423,7 +423,7 @@ export class CodexTimeline extends LitElement {
     detail.items.push(
       {
         label: uiText("menu.moveToSession"),
-        icon: "⇆",
+        icon: "swap",
         detail: sessionLabel(sitting),
         disabled: blocked,
         searchable: sessions.length > 8,
@@ -436,13 +436,13 @@ export class CodexTimeline extends LitElement {
       },
       {
         label: uiText("menu.moveEarlier"),
-        icon: "↑",
+        icon: "arrow-up",
         disabled: blocked || index <= 0,
         run: () => void this.#menuMove(key, sitting, index - 1),
       },
       {
         label: uiText("menu.moveLater"),
-        icon: "↓",
+        icon: "arrow-down",
         disabled: blocked || index < 0 || index >= ids.length - 1,
         run: () => void this.#menuMove(key, sitting, index + 1),
       },

@@ -51,6 +51,27 @@
   vertical-align: -0.22em;
 }
 
+[data-codex-ui] [data-ui-icon]:not(.ui-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+  line-height: 1;
+}
+
+[data-codex-ui] [data-ui-icon]:not(.ui-icon) > .ui-icon {
+  vertical-align: 0;
+}
+
+.ui-art-vector {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .ui-art {
   display: block;
   width: 100%;

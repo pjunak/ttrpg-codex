@@ -27,16 +27,19 @@ export type UiIconName =
   | "sidebar"
   | "sessions"
   | "recovery"
+  | "language"
   | "menu"
   | "eye"
-  // Actions, metadata & status
+  // Actions, controls, metadata & status
   | "edit"
   | "delete"
   | "add"
+  | "minus"
   | "close"
   | "check"
   | "link"
   | "download"
+  | "upload"
   | "move"
   | "target"
   | "globe"
@@ -50,10 +53,57 @@ export type UiIconName =
   | "warning"
   | "split-pane"
   | "chevron-down"
+  | "chevron-right"
+  | "arrow-left"
+  | "arrow-right"
+  | "arrow-up"
+  | "arrow-down"
   | "highlight"
   | "list-menu"
+  | "more"
+  | "refresh"
+  | "undo"
+  | "redo"
+  | "external"
+  | "expand"
+  | "info"
+  | "copy"
+  | "grip"
+  | "swap"
+  | "filter"
+  | "send"
+  | "backspace"
+  | "route"
+  | "cloud-done"
+  | "cloud-sync"
+  | "cloud-off"
+  // TTRPG rules, compendium & character sheet
+  | "class"
+  | "subclass"
+  | "feature"
+  | "species"
+  | "background"
+  | "feat"
+  | "spell"
+  | "armor"
+  | "weapon"
+  | "gear"
+  | "tool"
+  | "pack"
+  | "mount"
+  | "poison"
+  | "magic-item"
+  | "monster"
+  | "rule"
+  | "library"
+  | "bolt"
+  | "speed"
+  | "abilities"
+  | "concentration"
+  | "senses"
   // Heraldic / faction / status emblems
   | "shield"
+  | "shield-filled"
   | "blades"
   | "dagger"
   | "bow"
@@ -63,6 +113,7 @@ export type UiIconName =
   | "moon"
   | "sun"
   | "star"
+  | "star-filled"
   | "dragon"
   | "wolf"
   | "bird"
@@ -101,15 +152,18 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "sidebar",
   "sessions",
   "recovery",
+  "language",
   "menu",
   "eye",
   "edit",
   "delete",
   "add",
+  "minus",
   "close",
   "check",
   "link",
   "download",
+  "upload",
   "move",
   "target",
   "globe",
@@ -123,9 +177,55 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "warning",
   "split-pane",
   "chevron-down",
+  "chevron-right",
+  "arrow-left",
+  "arrow-right",
+  "arrow-up",
+  "arrow-down",
   "highlight",
   "list-menu",
+  "more",
+  "refresh",
+  "undo",
+  "redo",
+  "external",
+  "expand",
+  "info",
+  "copy",
+  "grip",
+  "swap",
+  "filter",
+  "send",
+  "backspace",
+  "route",
+  "cloud-done",
+  "cloud-sync",
+  "cloud-off",
+  "class",
+  "subclass",
+  "feature",
+  "species",
+  "background",
+  "feat",
+  "spell",
+  "armor",
+  "weapon",
+  "gear",
+  "tool",
+  "pack",
+  "mount",
+  "poison",
+  "magic-item",
+  "monster",
+  "rule",
+  "library",
+  "bolt",
+  "speed",
+  "abilities",
+  "concentration",
+  "senses",
   "shield",
+  "shield-filled",
   "blades",
   "dagger",
   "bow",
@@ -135,6 +235,7 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "moon",
   "sun",
   "star",
+  "star-filled",
   "dragon",
   "wolf",
   "bird",
@@ -222,7 +323,9 @@ export interface SpriteIconDefinition {
 
 export type IconDefinition = VectorIconDefinition | ImageIconDefinition | SpriteIconDefinition;
 
-export type ArtDefinition = string | SpriteIconDefinition;
+export type ArtDefinition = string | SpriteIconDefinition | VectorIconDefinition;
+
+export type MarkerDefinition = string | SpriteIconDefinition | VectorIconDefinition;
 
 export interface SpriteSheetDefinition {
   readonly id: string;
@@ -277,7 +380,7 @@ export interface IconPack {
   readonly sheets?: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Record<UiIconName, IconDefinition>>;
   readonly art: Readonly<Record<UiArtSlot, ArtDefinition>>;
-  readonly markers?: Readonly<Partial<Record<string, ArtDefinition>>>;
+  readonly markers?: Readonly<Partial<Record<string, MarkerDefinition>>>;
 }
 
 export interface CustomIconPack {
@@ -289,5 +392,5 @@ export interface CustomIconPack {
   readonly sheets: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Partial<Record<UiIconName, IconDefinition>>>;
   readonly art: Readonly<Partial<Record<UiArtSlot, ArtDefinition>>>;
-  readonly markers?: Readonly<Partial<Record<string, ArtDefinition>>>;
+  readonly markers?: Readonly<Partial<Record<string, MarkerDefinition>>>;
 }

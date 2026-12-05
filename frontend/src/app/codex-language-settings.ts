@@ -7,6 +7,7 @@ import {
   campaignSiteLanguages,
   type CampaignLanguageSaveDetail,
 } from "./campaign-language.js";
+import { uiIcon } from "../ui/icons/index.js";
 import { saveCampaign } from "./campaign-writes.js";
 import "./codex-language-coverage.js";
 import { saveFailure } from "./save-failure.js";
@@ -94,7 +95,7 @@ export class CodexLanguageSettings extends LitElement {
       <section class="settings-ledger settings-personal-panel" aria-labelledby="settings-language-title">
         <header class="settings-ledger-heading">
           <div>
-            <span class="settings-category-mark" aria-hidden="true">文</span>
+            <span class="settings-category-mark" aria-hidden="true">${uiIcon("language")}</span>
             <div>
               <h2 id="settings-language-title">${this.#ui.t("settings.language")}</h2>
               <p>${this.#ui.t("settings.languageIntro")}</p>

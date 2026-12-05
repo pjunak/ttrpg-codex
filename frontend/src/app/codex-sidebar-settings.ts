@@ -73,7 +73,7 @@ export class CodexSidebarSettings extends LitElement {
           ? nothing
           : html`<fieldset class="settings-sidebar-controls" ?disabled=${this.#locked}>
         <div class="settings-edit-actions"><button type="button" @click=${this.#add}>${uiIcon("add")} ${this.#ui.t("sidebar.addSection")}</button>
-          <button type="button" @click=${this.#defaults}>↺ ${this.#ui.t("sidebar.defaults")}</button></div>
+          <button type="button" @click=${this.#defaults}>${uiIcon("refresh")} ${this.#ui.t("sidebar.defaults")}</button></div>
         <div class="sb-editor">${repeat(
           this.layout.sections,
           (section) => section.id,
@@ -123,11 +123,11 @@ export class CodexSidebarSettings extends LitElement {
       <div class="sb-sec-head">
         <span class="sb-grip" draggable="true" aria-hidden="true" @dragstart=${(event: DragEvent) => this.#startDrag(event, "section", section.id)} @dragend=${() => {
           this.#drag = undefined;
-        }}>⠿</span>
+        }}>${uiIcon("grip")}</span>
         <label><span class="visually-hidden">${this.#ui.t("sidebar.sectionName")}</span><input class="sb-sec-label" maxlength="200" placeholder=${fallback ?? nothing} .value=${typed} @input=${(event: Event) => this.#field(section.id, { label: (event.target as HTMLInputElement).value })} /></label>
         <label><span class="visually-hidden">${this.#ui.t("sidebar.icon")}</span><input class="sb-sec-icon" maxlength="100" placeholder=${this.#ui.t("sidebar.iconPlaceholder")} title=${this.#ui.t("sidebar.icon")} .value=${section.icon} @input=${(event: Event) => this.#field(section.id, { icon: (event.target as HTMLInputElement).value })} /></label>
-        <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.sectionUp", { name })} ?disabled=${index === 0} @click=${() => this.#moveSection(section.id, index - 1)}>↑</button>
-          <button type="button" aria-label=${this.#ui.t("sidebar.sectionDown", { name })} ?disabled=${index === this.layout!.sections.length - 1} @click=${() => this.#moveSection(section.id, index + 1)}>↓</button></span>
+        <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.sectionUp", { name })} ?disabled=${index === 0} @click=${() => this.#moveSection(section.id, index - 1)}>${uiIcon("arrow-up", { className: "ui-icon-sm" })}</button>
+          <button type="button" aria-label=${this.#ui.t("sidebar.sectionDown", { name })} ?disabled=${index === this.layout!.sections.length - 1} @click=${() => this.#moveSection(section.id, index + 1)}>${uiIcon("arrow-down", { className: "ui-icon-sm" })}</button></span>
         <button type="button" aria-label=${this.#ui.t("sidebar.deleteSection", { name })} @click=${() => this.#delete(section.id)}>${uiIcon("delete")}</button>
       </div>
       <div class="sb-sec-flags">
@@ -148,10 +148,10 @@ export class CodexSidebarSettings extends LitElement {
         return html`<li class="sb-page" data-page=${route} @dragover=${(event: DragEvent) => this.#allowDrop(event, "page")} @drop=${(event: DragEvent) => this.#dropPage(event, section, index)}>
         <span class="sb-grip" draggable="true" aria-hidden="true" @dragstart=${(event: DragEvent) => this.#startDrag(event, "page", route)} @dragend=${() => {
           this.#drag = undefined;
-        }}>⠿</span>
-        <span class="sb-page-label">${page ? uiIcon(page.icon) : "·"} ${name}</span>
-        <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.pageUp", { name })} ?disabled=${index === 0} @click=${() => this.#movePage(route, section, index - 1)}>↑</button>
-          <button type="button" aria-label=${this.#ui.t("sidebar.pageDown", { name })} ?disabled=${index === pages.length - 1} @click=${() => this.#movePage(route, section, index + 1)}>↓</button></span>
+        }}>${uiIcon("grip")}</span>
+        <span class="sb-page-label">${page ? uiIcon(page.icon) : uiIcon("overview")} ${name}</span>
+        <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.pageUp", { name })} ?disabled=${index === 0} @click=${() => this.#movePage(route, section, index - 1)}>${uiIcon("arrow-up", { className: "ui-icon-sm" })}</button>
+          <button type="button" aria-label=${this.#ui.t("sidebar.pageDown", { name })} ?disabled=${index === pages.length - 1} @click=${() => this.#movePage(route, section, index + 1)}>${uiIcon("arrow-down", { className: "ui-icon-sm" })}</button></span>
         <select class="sb-move" aria-label=${this.#ui.t("sidebar.movePage", { name })} @change=${(
           event: Event,
         ) => {

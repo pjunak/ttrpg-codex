@@ -310,16 +310,12 @@ codex-inline-field:has(.inline-field-editor) {
     background var(--duration-base),
     border-color var(--duration-base);
 }
-.inline-field-value::after {
-  content: "";
-  display: inline-block;
+.inline-field-value .inline-field-edit-icon {
   width: 0.75em;
   height: 0.75em;
-  margin-inline-start: 0.4em;
+  margin-inline-start: var(--space-1);
   vertical-align: -0.04em;
-  background-color: var(--accent-gold);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5 4 4M4 20l1-5L16 4a2.83 2.83 0 0 1 4 4L9 19l-5 1Z'/%3E%3C/svg%3E")
-    center / contain no-repeat;
+  color: var(--accent-gold);
   opacity: 0;
   transition: opacity var(--duration-base);
 }
@@ -327,7 +323,7 @@ codex-inline-field:has(.inline-field-editor) {
   background: rgba(var(--accent-gold-rgb), 0.08);
   border-color: rgba(var(--accent-gold-rgb), 0.25);
 }
-.inline-field-value:is(:hover, :focus-visible)::after {
+.inline-field-value:is(:hover, :focus-visible) .inline-field-edit-icon {
   opacity: 0.85;
 }
 .inline-field-value:focus-visible {

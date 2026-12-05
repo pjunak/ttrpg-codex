@@ -294,7 +294,12 @@ export class CodexSettings extends LitElement {
       readonly icon: UiIconName | (string & {});
       readonly group: Group;
     }[] = [
-      { id: "language", label: this.#ui.t("settings.language"), icon: "文", group: "personal" },
+      {
+        id: "language",
+        label: this.#ui.t("settings.language"),
+        icon: "language",
+        group: "personal",
+      },
       {
         id: "appearance",
         label: this.#ui.t("settings.appearance"),
@@ -378,7 +383,7 @@ export class CodexSettings extends LitElement {
           <h1>${this.#ui.t("settings.title")}</h1>
           <p>${this.#ui.t(this.canManageCampaign ? "settings.intro" : "settings.introPlayer")}</p>
         </header>
-        <a class="settings-back" href="/settings">← ${this.#ui.t("settings.allSettings")}</a>
+        <a class="settings-back" href="/settings">${uiIcon("arrow-left", { className: "ui-icon-sm" })} ${this.#ui.t("settings.allSettings")}</a>
         <div class="settings-workspace">
           <nav class="settings-index" aria-label=${this.#ui.t("settings.categories")}>
             ${groups.map(

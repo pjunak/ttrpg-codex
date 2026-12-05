@@ -2,7 +2,7 @@ import { uiText } from "./ui-localization.js";
 import { requestNavigation } from "./address.js";
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
-import { onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
+import { createUiIcon, onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import { markerGlowLayers } from "./campaign-attitude-glow.js";
 import * as L from "leaflet";
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
@@ -278,7 +278,7 @@ export class CodexMap extends LitElement {
     return html`<section class="sc-shell" aria-label=${this.#ui.t("map.world")}>
       <header class="sc-toolbar">
         <h1 class="sc-title">${uiIcon("world-map")} ${parent === undefined ? this.#ui.t("map.world") : text(recordValue(parent)["name"])}</h1>
-        ${parent === undefined ? nothing : html`<a class="ui-action" href=${mapHref(null)}>↩ ${this.#ui.t("map.world")}</a>`}
+        ${parent === undefined ? nothing : html`<a class="ui-action" href=${mapHref(null)}>${uiIcon("arrow-left", { className: "ui-icon-sm" })} ${this.#ui.t("map.world")}</a>`}
         ${imageless ? nothing : this.#navigationTools(results, mapViews(this.campaign, this.route.parentId))}
         ${
           this.editing
@@ -736,7 +736,11 @@ export class CodexMap extends LitElement {
       node.className = point.sitting ? "sc-event-marker is-sitting" : "sc-event-marker is-past";
       const label = document.createElement("span");
       label.className = "sc-event-marker-label";
-      label.textContent = point.sitting ? `S${point.sitting}` : "✦";
+      if (point.sitting) {
+        label.textContent = `S${point.sitting}`;
+      } else {
+        label.append(createUiIcon(document, "sparkle", { className: "ui-icon-sm" }));
+      }
       node.append(label);
       const value = recordValue(mapEventRecord(this.campaign!, point.key));
       const ownPin = hasEventPin(value) && eventMapParent(value) === this.route!.parentId;

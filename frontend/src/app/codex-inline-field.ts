@@ -162,7 +162,7 @@ export class CodexInlineField extends LitElement {
         empty
           ? (this.placeholder ?? uiText("Add {0}", { "0": this.label.toLocaleLowerCase() }))
           : (this.display ?? text)
-      }</button>`;
+      }${uiIcon("edit", { className: "inline-field-edit-icon" })}</button>`;
   }
 
   #editing(draft: InlineDraft) {

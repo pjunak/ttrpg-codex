@@ -719,7 +719,7 @@ export class CodexAddonManager extends LitElement {
               const button = event.currentTarget as HTMLButtonElement,
                 box = button.getBoundingClientRect();
               this.#moreActions(snapshot, button, { x: box.left, y: box.bottom });
-            }}>⋯</button>
+            }}>${uiIcon("more")}</button>
         </div>
       </header>
       ${this.#checkResult(state.addonId)}
@@ -750,7 +750,13 @@ export class CodexAddonManager extends LitElement {
       point,
       [
         ...(snapshot.state.activeGenerationId
-          ? [{ label: t("addons.reload"), icon: "↻", run: () => this.#action(snapshot, "reload") }]
+          ? [
+              {
+                label: t("addons.reload"),
+                icon: "refresh" as const,
+                run: () => this.#action(snapshot, "reload"),
+              },
+            ]
           : []),
         {
           label: t("addons.uninstall"),

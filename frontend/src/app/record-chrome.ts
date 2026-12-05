@@ -66,7 +66,7 @@ export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
             openContextMenu(button.ownerDocument, { x: box.left, y: box.bottom + 4 }, menu(), {
               returnFocus: button,
             });
-          }}><span aria-hidden="true">⋯</span></button>`
+          }}>${uiIcon("more")}</button>`
           : nothing
       }
     </div></div>`;

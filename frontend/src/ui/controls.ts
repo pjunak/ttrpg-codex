@@ -2,6 +2,12 @@ import { enhanceChips } from "./chips.js";
 import { enhanceCombobox } from "./combobox.js";
 import { enhanceField } from "./fields.js";
 import { containDialogTab, navigateTabs } from "./focus.js";
+import {
+  createUiIcon,
+  getIconRegistryRevision,
+  isUiIconName,
+  onIconStyleChange,
+} from "./icons/index.js";
 import { setAttribute, type ControlHandle } from "./messages.js";
 import { enhanceSearch } from "./search.js";
 
@@ -23,7 +29,27 @@ export function enhanceControls(
     signal = scope.signal,
     controls = new Map<HTMLElement, ControlHandle>();
   const nativeClasses = new Set<HTMLElement>(),
-    fieldControls = new Map<HTMLElement, Element>();
+    fieldControls = new Map<HTMLElement, Element>(),
+    iconSlots = new Map<
+      HTMLElement,
+      {
+        readonly originalText: string;
+        readonly hadAriaHidden: boolean;
+        readonly prevAriaHidden: string | null;
+        renderedKey: string;
+      }
+    >();
+  const restoreIconSlot = (slot: HTMLElement): void => {
+    const saved = iconSlots.get(slot);
+    if (!saved) return;
+    slot.textContent = saved.originalText;
+    if (saved.hadAriaHidden && saved.prevAriaHidden !== null) {
+      slot.setAttribute("aria-hidden", saved.prevAriaHidden);
+    } else if (!saved.hadAriaHidden) {
+      slot.removeAttribute("aria-hidden");
+    }
+    iconSlots.delete(slot);
+  };
   const fieldControl = (field: HTMLElement): Element | null =>
     field.querySelector("input:not([data-ui-generated]), select, textarea");
   let disposed = false;
@@ -80,6 +106,8 @@ export function enhanceControls(
         "data-ui-options-state",
         "data-ui-options-message",
         "data-ui-state",
+        "data-ui-icon",
+        "data-ui-icon-size",
         "hidden",
       ],
     });
@@ -114,6 +142,47 @@ export function enhanceControls(
           node.classList.remove("ui-button", "ui-control");
           nativeClasses.delete(node);
         }
+      for (const slot of iconSlots.keys()) {
+        const iconName = slot.dataset["uiIcon"] ?? "";
+        if (!root.contains(slot) || !owned(slot) || !isUiIconName(iconName)) {
+          restoreIconSlot(slot);
+        }
+      }
+      const iconRev = getIconRegistryRevision();
+      for (const slot of root.querySelectorAll<HTMLElement>(
+        "[data-ui-icon]:not(.ui-icon):not([data-ui-generated])",
+      )) {
+        if (!owned(slot)) continue;
+        const iconName = slot.dataset["uiIcon"] ?? "";
+        if (!isUiIconName(iconName)) continue;
+        const size = slot.dataset["uiIconSize"];
+        const className = size === "sm" ? "ui-icon-sm" : size === "lg" ? "ui-icon-lg" : undefined;
+        const key = `${iconRev}:${iconName}:${className ?? ""}`;
+        let entry = iconSlots.get(slot);
+        if (!entry) {
+          entry = {
+            originalText: slot.textContent ?? "",
+            hadAriaHidden: slot.hasAttribute("aria-hidden"),
+            prevAriaHidden: slot.getAttribute("aria-hidden"),
+            renderedKey: "",
+          };
+          iconSlots.set(slot, entry);
+        }
+        if (entry.renderedKey !== key || !slot.querySelector("[data-ui-generated]")) {
+          const rendered = createUiIcon(
+            root.ownerDocument,
+            iconName,
+            className ? { className } : {},
+          );
+          rendered.removeAttribute("data-ui-icon");
+          rendered.setAttribute("data-ui-generated", "");
+          slot.replaceChildren(rendered);
+          if (!slot.hasAttribute("aria-label") && !slot.hasAttribute("role")) {
+            slot.setAttribute("aria-hidden", "true");
+          }
+          entry.renderedKey = key;
+        }
+      }
       for (const field of root.querySelectorAll<HTMLElement>("[data-ui-field]")) {
         const control = fieldControl(field);
         if (owned(field) && !controls.has(field) && control) {
@@ -246,8 +315,10 @@ export function enhanceControls(
     fieldControls.clear();
     for (const node of nativeClasses) node.classList.remove("ui-button", "ui-control");
     nativeClasses.clear();
+    for (const slot of iconSlots.keys()) restoreIconSlot(slot);
     root.removeAttribute("data-codex-ui");
   };
+  onIconStyleChange(() => refresh(), signal);
   options.signal?.addEventListener("abort", dispose, { once: true });
   refresh();
   return Object.freeze({ refresh, dispose });

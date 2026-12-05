@@ -596,3 +596,26 @@ void test("search respects inherited disabled state and explicit programmatic re
     true,
   );
 });
+
+void test("enhanced [data-ui-icon] slots follow active icon styles and restore fallback text on disposal", async (t) => {
+  const page = await fixture(t);
+  const slot = page.locator("#icon-slot");
+  await slot.locator("svg.ui-icon[data-ui-generated]").waitFor();
+  assert.equal(await slot.isVisible(), true);
+  const medievalMarkup = await slot.innerHTML();
+  await page.evaluate(() => window.uiControlsFixture.iconStyle("scifi"));
+  const scifiMarkup = await slot.innerHTML();
+  assert.notEqual(scifiMarkup, medievalMarkup);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#icon-slot")!.dataset["uiIcon"] = "monster";
+  });
+  await page.waitForFunction(
+    (previous) => document.querySelector("#icon-slot")!.innerHTML !== previous,
+    scifiMarkup,
+  );
+  await page.evaluate(() => {
+    window.uiControlsFixture.iconStyle("medieval");
+    window.uiControlsFixture.dispose();
+  });
+  assert.equal(await slot.textContent(), "*");
+});

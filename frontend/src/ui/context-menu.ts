@@ -179,7 +179,7 @@ export function openContextMenu(
         const arrow = document.createElement("span");
         arrow.className = "ui-menu-arrow";
         arrow.setAttribute("aria-hidden", "true");
-        arrow.textContent = "›";
+        arrow.append(createUiIcon(document, "chevron-right", { className: "ui-icon-sm" }));
         row.append(arrow);
       }
       const activate = (focusFirst: boolean): void => {

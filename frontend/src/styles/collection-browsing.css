@@ -73,13 +73,21 @@ codex-collection-browser {
   border-color: rgba(var(--gold-muted), 0.6);
   box-shadow: 0 0 0 2px rgba(var(--accent-gold-rgb), 0.25);
 }
+.collection-query-icon {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  inset-block: 0;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
 .collection-query input {
   flex: 1;
   width: 100%;
   padding-inline: 2.1rem 2.2rem;
-  background: var(--bg-raised)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a8660' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E")
-    no-repeat 0.7rem center / 0.9rem;
+  background: var(--bg-raised);
 }
 .collection-query input::placeholder {
   color: var(--text-muted);

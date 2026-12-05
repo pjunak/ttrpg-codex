@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { UIControlsController } from "../ui/controller.js";
+import { uiIcon } from "../ui/icons/index.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { EntitySummary } from "./campaign-projection.js";
 import {
@@ -77,6 +78,7 @@ export class CodexCollectionBrowser extends LitElement {
       ${this.#quickChips()}
       <div class="collection-toolbar">
         <div class="collection-query">
+          <span class="collection-query-icon" aria-hidden="true">${uiIcon("search")}</span>
           <label class="visually-hidden" for=${`${this.#id}-query`}>${uiText("browse.search")}</label>
           <input id=${`${this.#id}-query`} type="search" data-ui="search" maxlength="512"
             placeholder=${uiText("browse.placeholder")} title=${uiText("browse.searchHint")}

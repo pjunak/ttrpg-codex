@@ -6,6 +6,7 @@ import {
   placePopup,
   trackPopup,
 } from "./popup.js";
+import { createUiIcon } from "./icons/index.js";
 import { folded, messages, onFormReset, setAttribute, type ControlHandle } from "./messages.js";
 
 let sequence = 0;
@@ -47,7 +48,10 @@ export function enhanceCombobox(select: HTMLSelectElement): ControlHandle {
   toggle.className = "ui-button ui-combo-toggle";
   toggle.type = "button";
   toggle.tabIndex = -1;
-  toggle.textContent = "▾";
+  const syncToggleIcon = (): void => {
+    toggle.replaceChildren(createUiIcon(document, "chevron-down", { className: "ui-icon-sm" }));
+  };
+  syncToggleIcon();
   popup.className = "ui-popup";
   popup.popover = "manual";
   popup.hidden = true;
@@ -192,6 +196,7 @@ export function enhanceCombobox(select: HTMLSelectElement): ControlHandle {
   };
   const refresh = (): void => {
     if (disposed) return;
+    syncToggleIcon();
     input.disabled = toggle.disabled = select.matches(":disabled");
     toggle.setAttribute("aria-label", messages(select).show);
     setAttribute(input, "placeholder", placeholder()?.label ?? null);

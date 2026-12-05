@@ -681,7 +681,7 @@ void test("section drag, addition and reset keep layout extensions", async (t) =
   await panel.getByRole("button", { name: "Add section", exact: true }).click();
   assert.equal(await panel.locator("[data-section]").count(), 4);
   page.once("dialog", (dialog) => dialog.accept());
-  await panel.getByRole("button", { name: "↺ Reset layout", exact: true }).click();
+  await panel.getByRole("button", { name: "Reset layout", exact: true }).click();
   assert.equal(await panel.locator('.sb-hidden [data-page="/events"]').count(), 1);
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await saved(page, "sidebarLayout", 5);

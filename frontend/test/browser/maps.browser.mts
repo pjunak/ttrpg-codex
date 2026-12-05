@@ -781,7 +781,8 @@ for (const mobile of [false, true]) {
       await page.getByRole("slider", { name: "Marker scaling with zoom" }).inputValue(),
       "0.5",
     );
-    await page.getByText("📍 Gate interior", { exact: true }).waitFor();
+    await page.locator('.settings-map-views li [data-ui-icon="locations"]').waitFor();
+    await page.locator(".settings-map-views li").filter({ hasText: "Gate interior" }).waitFor();
   });
   void test(`event articles place, edit and remove pins without losing event data (${mobile ? "phone" : "desktop"})`, async (t) => {
     const { page, writes } = await fixture(t, { role: "player", mobile });

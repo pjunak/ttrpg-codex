@@ -165,7 +165,7 @@ async function mutation(page: Page, action: () => Promise<unknown>, path: string
 const panel = (page: Page) => page.locator("codex-recovery-settings");
 async function refresh(page: Page, mobile = false) {
   await panel(page)
-    .getByRole("button", { name: mobile ? "↻ Obnovit seznam" : "↻ Refresh", exact: true })
+    .getByRole("button", { name: mobile ? "Obnovit seznam" : "Refresh", exact: true })
     .click();
   await page.waitForFunction(() => !document.querySelector("codex-recovery-settings")!.busy);
 }
@@ -282,7 +282,7 @@ for (const mobile of [false, true])
     const { page } = await open(t, mobile);
     const form = page.locator(".settings-backup-import");
     const submit = form.getByRole("button", {
-      name: mobile ? "⇪ Importovat" : "⇪ Import",
+      name: mobile ? "Importovat" : "Import",
       exact: true,
     });
     await form
@@ -396,7 +396,7 @@ void test("revert selects a reviewed automatic edit group", async (t) => {
   );
   assert.ok(target);
   await panel(page).locator("input[name=count]").fill("1");
-  await panel(page).getByRole("button", { name: "↶ Undo", exact: true }).click();
+  await panel(page).getByRole("button", { name: "Undo", exact: true }).click();
   await page.locator("#recovery-review-title").waitFor();
   await jsonResponse(
     await mutation(
