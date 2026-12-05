@@ -94,11 +94,17 @@ What is true today:
   major version. The app reads the answers by hand and checks its requests and
   readers against pinned copies of the contract's schemas and recorded
   answers; it hides the sheet when a site offers no provider within its range.
-- **Distribution through GitHub releases.** CI builds and signs the APK on
-  `main` and publishes it as a release. Players sideload it once; the app
-  checks the repository's releases for updates. The signing key lives in CI
-  secrets, never in the repository. The repository is public so players can
-  download releases without a GitHub account.
+- **Distribution through GitHub releases and Google Play.** CI builds and
+  signs both on `main`. The GitHub build is an APK published as a release:
+  players sideload it once and the app checks the repository's releases for
+  updates. The Play build is an app bundle without that updater (Play forbids
+  self-updates and the install permission it needs) and goes to Play's
+  internal testing track, where the players on its tester list install and
+  update it from the Play Store. Both are signed with the same key, which Play
+  also holds through Play App Signing, so a phone can move between them
+  without reinstalling. The key lives in CI secrets, never in the repository.
+  The repository is public so players can download releases without a GitHub
+  account.
 
 ## Consequences
 
@@ -128,5 +134,7 @@ What is true today:
   provider by add-on ID and breaks with every new add-on generation.
 - **Offline sheet edits:** need device drafts and conflict merging that the
   sheet deliberately does not have.
-- **Google Play:** a developer account, store listing and review of every
-  release, for a handful of players.
+- **Google Play only:** players without a Google account or the Play Store
+  would lose the app, and a public listing from a new personal account first
+  needs a closed test with at least 12 testers for 14 days; the internal track
+  serves the players without one.
