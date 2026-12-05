@@ -126,6 +126,14 @@ describe("icon style packs", () => {
         icons: { overview: { kind: "sprite", sheet: "main", col: 5, row: 0 } },
       }),
     ).toThrow();
+    const withPath = (d: string): unknown =>
+      parseCustomIconPack({
+        ...starterIconPackTemplate(),
+        icons: { overview: { paths: [{ kind: "path", d }] } },
+      });
+    expect(withPath("M4 11-2.5 4e-1L20 7Z")).toBeTruthy();
+    expect(() => withPath("M4 11 L20 7 <")).toThrow();
+    expect(() => withPath("M4 11 L20 7 @")).toThrow();
   });
 
   it("matches upload filenames and slugifies pack IDs", () => {

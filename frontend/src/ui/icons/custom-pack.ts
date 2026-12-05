@@ -32,7 +32,7 @@ const BUILT_IN_IDS = new Set<string>(["medieval", "modern", "scifi"]);
 const PACK_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/u;
 const SHEET_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/u;
 const RASTER_DATA_URL_RE = /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/u;
-const SAFE_PATH_RE = /^[0-9eE.,\s+-MmLlHhVvCcSsQqTtAaZz]+$/u;
+const SAFE_PATH_RE = /^[0-9eE.,\s+\-MmLlHhVvCcSsQqTtAaZz]+$/u;
 const SAFE_POINTS_RE = /^[0-9eE.,\s+-]+$/u;
 const SAFE_VIEWBOX_RE = /^-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?$/u;
 const ICON_NAME_SET = new Set<string>(allUiIconNames);

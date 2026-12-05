@@ -3,7 +3,7 @@ import type { VectorIconDefinition, VectorPath } from "./types.js";
 const MAX_SVG_BYTES = 64 * 1024;
 const MAX_PRIMITIVES = 48;
 const MAX_PATH_LENGTH = 4096;
-const SAFE_PATH_RE = /^[0-9eE.,\s+-MmLlHhVvCcSsQqTtAaZz]+$/u;
+const SAFE_PATH_RE = /^[0-9eE.,\s+\-MmLlHhVvCcSsQqTtAaZz]+$/u;
 const SAFE_POINTS_RE = /^[0-9eE.,\s+-]+$/u;
 const SAFE_VIEWBOX_RE = /^-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?$/u;
 
