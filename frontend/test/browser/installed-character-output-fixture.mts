@@ -201,11 +201,17 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
           next.state.projection.sheet.derived.maxHp > stored.state.projection.sheet.derived.maxHp,
         );
         await equipmentView(sheet);
-        await sheet.getByRole("button", { name: "+ " + text.shield, exact: true }).click();
-        await sheet
-          .getByRole("dialog")
-          .getByRole("button", { name: "Travel Shield", exact: true })
-          .click();
+        if ((await sheet.getAttribute("data-layout")) === "compact") {
+          // Compact lists worn and held items in one list; a hand line picks what it holds.
+          await sheet.locator('[data-focus-key="worn/pick/off"]').click();
+          await sheet.locator('[data-focus-key="worn/pick/off/travel-shield"]').click();
+        } else {
+          await sheet.getByRole("button", { name: "+ " + text.shield, exact: true }).click();
+          await sheet
+            .getByRole("dialog")
+            .getByRole("button", { name: "Travel Shield", exact: true })
+            .click();
+        }
         await settled();
         for (const [coin, value] of [
           ["GP", "37"],

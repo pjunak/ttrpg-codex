@@ -85,7 +85,7 @@ export function registerCompactTests(enabled: boolean, fixture: () => Fixture): 
         assert.equal(await sheet.locator("#dnd-builder-tab-levels").count(), 0);
         await sheet.locator("#dnd-tab-sheet").click();
         assert.equal(
-          await sheet.locator('.dnd-sheet-tabs [role="tab"] > svg[aria-hidden="true"]').count(),
+          await sheet.locator('.dnd-sheet-tabs [role="tab"] > [data-ui-icon] > .ui-icon').count(),
           6,
         );
         assert.equal(
@@ -206,9 +206,10 @@ export function registerCompactTests(enabled: boolean, fixture: () => Fixture): 
         await sheet.getByLabel("EP", { exact: true }).fill("17");
         await status.filter({ hasText: text.saved }).waitFor();
         await worth.filter({ hasText: locale === "cs" ? "62,71 gp" : "62.71 gp" }).waitFor();
-        // The body figure opens in a window at the chosen place.
-        await sheet.locator(control("placement/body")).click();
+        // The body figure opens in a window from the Worn and held list; a place lists its items.
+        await sheet.locator(control("placement/open")).click();
         assert.equal(await sheet.getByRole("dialog").locator(".dsc-body-slot").count(), 11);
+        await sheet.locator(control("figure/body")).click();
         await page.screenshot({ path: resolve(f.output, "compact-figure-" + locale + ".png") });
         await sheet.locator(control("placement/stow/armor")).click();
         await status.filter({ hasText: text.saved }).waitFor();
@@ -221,7 +222,7 @@ export function registerCompactTests(enabled: boolean, fixture: () => Fixture): 
           .getByRole("button", { name: text.close, exact: true })
           .click();
         await page.waitForFunction(
-          () => document.activeElement?.getAttribute("data-focus-key") === "placement/body",
+          () => document.activeElement?.getAttribute("data-focus-key") === "placement/open",
         );
         await sheet.locator(control("storage/open/pouch")).click();
         let dialog = sheet.getByRole("dialog");
