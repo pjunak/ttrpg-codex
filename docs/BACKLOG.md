@@ -51,11 +51,12 @@ not obvious. Move an entry between sections instead of duplicating it.
   document the grant in `data/SCHEMA.md`, and optionally declare
   `constants.carrying.sizeMultipliers` in the 2024 ruleset (the Engine
   defaults to ×½/×1/×1/×2/×4/×8).
-- **Companion map on a device** `ttrpg-companion` — The native map viewer
-  (host tiles, location pins, event paths, offline tiles) builds and passes
-  its unit tests but has not run on a phone. Check gestures, tile loading,
-  pins and labels, offline viewing and TalkBack against a real site, then
-  delete this entry.
+- **Companion map on a device** `ttrpg-companion` — On an emulator against
+  Tiamat's public view, tiles, pins and labels, dragging, the zoom buttons,
+  event paths, opening a pin, "Show on map", a location's own map and offline
+  viewing all work. Left: at the whole-map zoom, pins closer than their 48 dp
+  touch targets overlap, so a tap on one pin can open its neighbour (the
+  nearest pin should win); pinch zoom and TalkBack still need a real phone.
 - **Companion character sheet on a phone** `ttrpg-companion`,
   `addon-dnd-character-sheets` — The native sheet draws the play view of
   `dnd5e.character` ([ADR-0009](decisions/0009-sheet-commands-and-views.md)),
