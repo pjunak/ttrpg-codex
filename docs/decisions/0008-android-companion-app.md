@@ -100,9 +100,13 @@ What is true today:
   updates. The Play build is an app bundle without that updater (Play forbids
   self-updates and the install permission it needs) and goes to Play's
   internal testing track, where the players on its tester list install and
-  update it from the Play Store. Both are signed with the same key, which Play
-  also holds through Play App Signing, so a phone can move between them
-  without reinstalling. The key lives in CI secrets, never in the repository.
+  update it from the Play Store. The Play build is a separate app
+  (`eu.junak.ttrpg.companion.play`), because the original package name is
+  registered for Android developer verification in a Developer Console
+  account, which Play cannot use; a player who moves to Play adds their sites
+  again. CI signs both with one key, Play's upload key; Play signs its
+  installs with its own key. The key lives in CI secrets, never in the
+  repository.
   The repository is public so players can download releases without a GitHub
   account.
 
