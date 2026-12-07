@@ -1,7 +1,7 @@
 # Client API
 
 The routes that clients other than this repository's web app rely on. Today
-that is the Android [TTRPG Companion](https://github.com/pjunak/ttrpg-companion)
+that is the Android app [Living Scroll](https://github.com/pjunak/ttrpg-companion)
 ([ADR-0008](../decisions/0008-android-companion-app.md)). The web app uses the
 same routes; this page lists the ones an outside client may depend on.
 

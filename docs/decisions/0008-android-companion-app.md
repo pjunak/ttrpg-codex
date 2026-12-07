@@ -40,7 +40,7 @@ What is true today:
 
 ## Decision
 
-- **A new repository, `ttrpg-companion`** (app name **TTRPG Companion**),
+- **A new repository, `ttrpg-companion`** (app name **Living Scroll**),
   beside the other TTRPG repositories: Android only, with its own `AGENTS.md`,
   CI and releases. It follows the stack and module layout of the workspace's
   other Android app, Baton (Kotlin, Compose Material 3, Hilt, coroutines and
