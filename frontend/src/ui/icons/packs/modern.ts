@@ -138,19 +138,23 @@ export const modernIconPack: IconPack = Object.freeze({
       l(7.5, 15.2, 13.5, 15.2, "0.6"),
     ),
     companions: icon(
-      // Service dog collar tag & paw
-      c(12, 13.5, 6.2),
-      p("M9.8 7.6V5.5a2.2 2.2 0 0 1 4.4 0v2.1"),
-      c(12, 13.5, 2.1, { fill: "currentColor", opacity: "0.25" }),
+      // Paw print with solid toe pads
+      p(
+        "M12 12.6c-2.5 0-4.6 2.4-4.6 4.6 0 1.4 1 2.3 2.3 2.3.9 0 1.5-.5 2.3-.5s1.4.5 2.3.5c1.3 0 2.3-.9 2.3-2.3 0-2.2-2.1-4.6-4.6-4.6Z",
+      ),
+      c(6.4, 10.4, 1.5, { fill: "currentColor" }),
+      c(9.7, 6.9, 1.5, { fill: "currentColor" }),
+      c(14.3, 6.9, 1.5, { fill: "currentColor" }),
+      c(17.6, 10.4, 1.5, { fill: "currentColor" }),
     ),
     "world-map": icon(
-      // Street-grid atlas with route pin
-      r(3.5, 4.5, 17, 15, 1.5),
-      l(9.2, 4.5, 9.2, 19.5, "0.5"),
-      l(14.8, 4.5, 14.8, 19.5, "0.5"),
-      l(3.5, 10, 20.5, 10, "0.5"),
-      l(3.5, 14.8, 20.5, 14.8, "0.5"),
-      p("M6.4 16.8 11.8 12.2l5.8-4.8"),
+      // Folded street map with a location pin
+      p("M3.5 6.2 9 4l6 2.2 5.5-2.2v13.8L15 20l-6-2.2-5.5 2.2V6.2Z"),
+      l(9, 4, 9, 7.5, "0.5"),
+      l(9, 15.5, 9, 17.8, "0.5"),
+      l(15, 6.2, 15, 8, "0.5"),
+      l(15, 16, 15, 20, "0.5"),
+      p("M12 16s-2.6-2.4-2.6-4.6a2.6 2.6 0 0 1 5.2 0C14.6 13.6 12 16 12 16Z"),
     ),
     graph: icon(
       // Detective evidence pinboard web
@@ -389,7 +393,8 @@ export const modernIconPack: IconPack = Object.freeze({
     ),
     "cloud-sync": icon(
       p("M6.5 18.5h11a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7.3 9.2 4.6 4.6 0 0 0 6.5 18.5Z"),
-      p("M10 13.8a2.4 2.4 0 0 1 4.2-.8M14 14.2a2.4 2.4 0 0 1-4.2.8"),
+      p("M10 16.6v-4.4M8.3 13.8 10 12.1l1.7 1.7"),
+      p("M14 12.2v4.4M12.3 15 14 16.7l1.7-1.7"),
     ),
     "cloud-off": icon(
       p("M8.2 7.5a5.5 5.5 0 0 1 9.9 3.1 4 4 0 0 1 1.4 6.8M5 10.4A4.5 4.5 0 0 0 6.5 18.5h9.5"),
@@ -445,16 +450,17 @@ export const modernIconPack: IconPack = Object.freeze({
       poly("12 4.5 14.2 9.8 19.5 12 14.2 14.2 12 19.5 9.8 14.2 4.5 12 9.8 9.8"),
     ),
     armor: icon(
-      // Tactical ballistic vest
-      p("M7.5 4.5h3l1.5 2.5 1.5-2.5h3l2 4.5-1.5 2V19.5h-10V11L5.5 9l2-4.5Z"),
-      l(7, 13.5, 17, 13.5, "0.6"),
-      l(9.5, 16.5, 14.5, 16.5, "0.6"),
+      // Tactical plate carrier with pouches
+      p("M7.5 4H10l2 3 2-3h2.5v4c0 1.5 1 2.5 2 2.5v9h-13v-9c1 0 2-1 2-2.5V4Z"),
+      l(5.5, 13, 18.5, 13, "0.6"),
+      r(8, 15, 3, 2.5, 0.5, { opacity: "0.6" }),
+      r(13, 15, 3, 2.5, 0.5, { opacity: "0.6" }),
     ),
     weapon: icon(
-      // Crossed tactical batons / combat knives
-      l(5, 5, 18.5, 18.5),
-      l(19, 5, 5.5, 18.5),
-      r(10.2, 10.2, 3.6, 3.6, 0.5, { fill: "currentColor", opacity: "0.28" }),
+      // Service pistol
+      p("M3.5 7h17v3.8H11l-1.4 7.7H5.4l1.4-7.7H3.5V7Z"),
+      p("M11 10.8v1.6c0 1.1.8 1.9 1.9 1.9h1.6v-3.5"),
+      l(13, 8.9, 18.5, 8.9, "0.5"),
     ),
     gear: icon(
       // Field investigator rucksack

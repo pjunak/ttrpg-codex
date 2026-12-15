@@ -76,11 +76,9 @@ export const scifiIconPack: IconPack = Object.freeze({
       p("M4.8 19.8 7 16h10l2.2 3.8"),
     ),
     locations: icon(
-      // Planetary orbital beacon
-      c(12, 11, 4.5),
-      p("M4.2 13.2c-1-1.7 1.8-4.5 6.4-5.7 4.6-1.2 8.7-.6 9.5 1.1.8 1.7-1.9 4.2-6.5 5.4"),
-      l(12, 15.5, 12, 20.5),
-      l(9, 20.5, 15, 20.5),
+      // Faceted beacon pin
+      p("M12 21 6.5 13.5V8L9.5 4h5l3 4v5.5L12 21Z"),
+      poly("12 7 14 9.5 12 12 10 9.5", { fill: "currentColor", opacity: "0.4" }),
     ),
     events: icon(
       // Quantum chronometer / cycle ring
@@ -128,13 +126,13 @@ export const scifiIconPack: IconPack = Object.freeze({
       p("M4 8.5 8 10.5M20 8.5 16 10.5M4 15.5 8 13.5M20 15.5 16 13.5"),
     ),
     "world-map": icon(
-      // Star-sector telemetry grid
-      p("M3.5 6 7 3.5h10L20.5 6v12L17 20.5H7L3.5 18V6Z"),
-      c(9.2, 9.5, 1.3, { fill: "currentColor" }),
-      c(15.5, 14.5, 1.3, { fill: "currentColor" }),
-      c(15.2, 8.8, 0.9, { fill: "currentColor", opacity: "0.65" }),
-      l(9.2, 9.5, 15.5, 14.5, "0.6"),
-      l(9.2, 9.5, 15.2, 8.8, "0.5"),
+      // Folded sector chart with a waypoint
+      p("M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20V6.5Z"),
+      l(9, 4, 9, 8, "0.5"),
+      l(9, 15, 9, 17.5, "0.5"),
+      l(15, 6.5, 15, 8.5, "0.5"),
+      l(15, 15.5, 15, 20, "0.5"),
+      poly("12 8.5 14.5 11.8 12 15 9.5 11.8"),
     ),
     graph: icon(
       // Neural circuit constellation mesh
@@ -390,7 +388,8 @@ export const scifiIconPack: IconPack = Object.freeze({
     ),
     "cloud-sync": icon(
       p("M5 17.5 3.5 15v-4L6 8.5h2.5L10.5 6h4.5l2.5 2.5H19l1.5 2.5v4L19 17.5H5Z"),
-      p("M10 12.8 12 11l2 1.8M14 13.8 12 15.6l-2-1.8"),
+      p("M10 15.6v-4.4M8.3 12.8 10 11.1l1.7 1.7"),
+      p("M14 11.2v4.4M12.3 14 14 15.7l1.7-1.7"),
     ),
     "cloud-off": icon(
       p("M8.5 8.5 10.5 6h4.5l2.5 2.5H19l1.5 2.5v4L19 17.5M5 10 3.5 11.5v4L5 17.5h9.5"),
@@ -445,16 +444,15 @@ export const scifiIconPack: IconPack = Object.freeze({
       c(12, 12, 4.5, { opacity: "0.5" }),
     ),
     armor: icon(
-      // Exo-suit chest plating
-      p("M7 4.5h10l3 3.5-2 4-1.5-.5V19.5h-9V11.5L6 12 4 8l3-3.5Z"),
-      poly("12 8.5 14.5 11 12 13.5 9.5 11", { fill: "currentColor", opacity: "0.28" }),
+      // Angular exo-suit breastplate with a reactor core
+      p("M8.5 4.5 12 6l3.5-1.5 4 2-1.5 4.5.5 4.5-1.5 4.5h-10L5.5 15.5 6 11 4.5 6.5l4-2Z"),
+      poly("12 9 14 11 12 13 10 11", { fill: "currentColor", opacity: "0.35" }),
+      l(7.5, 16, 16.5, 16, "0.55"),
     ),
     weapon: icon(
-      // Crossed plasma blades
-      l(5, 5, 16, 16),
-      l(19, 5, 8, 16),
-      l(15.5, 15.5, 19.5, 19.5),
-      l(8.5, 15.5, 4.5, 19.5),
+      // Plasma blaster
+      p("M4 8.5 6 6.5h10l1.5 1.5h3v3h-3L16 12.5h-4.5l-1.5 6.5H6l1.5-6.5H6l-2-2v-2Z"),
+      r(8, 8.5, 5, 1.8, undefined, { fill: "currentColor", opacity: "0.28" }),
     ),
     gear: icon(
       // Chamfered field hardcase pack
