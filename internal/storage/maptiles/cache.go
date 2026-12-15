@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -156,7 +157,15 @@ func (cache *Cache) Ensure(ctx context.Context, digest string, source io.ReadSee
 	if err := root.RemoveAll(digest); err != nil {
 		return Manifest{}, err
 	}
-	if err := root.Rename(stage, digest); err != nil {
+	// On Windows, handle-relative directory renames can fail with
+	// ERROR_INVALID_HANDLE. Both names are single components under the
+	// cache directory: a generated stage name and a validated hex digest.
+	if runtime.GOOS == "windows" {
+		err = os.Rename(filepath.Join(cache.directory, stage), filepath.Join(cache.directory, digest))
+	} else {
+		err = root.Rename(stage, digest)
+	}
+	if err != nil {
 		return Manifest{}, err
 	}
 	return manifest, nil
