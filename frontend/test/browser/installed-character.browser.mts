@@ -508,10 +508,18 @@ void test(
     assert.equal(current.state.inputs.grants.length, 0);
     current = await call("save", {
       operation: "play",
+      operationId: "autosave-exhaustion",
+      expectedRevision: current.revision,
+      change: { operation: "set-condition", key: "exhaustion", level: 2 },
+    });
+    assert.deepEqual(current.state.inputs.play.conditions, [{ id: "exhaustion", level: 2 }]);
+    current = await call("save", {
+      operation: "play",
       operationId: "autosave-rest",
       expectedRevision: current.revision,
       change: { operation: "rest", rest: "long" },
     });
+    assert.deepEqual(current.state.inputs.play.conditions, [{ id: "exhaustion", level: 1 }]);
     const max = current.state.inputs.play.hp;
     assert.ok(max > 0);
     current = await call("save", {

@@ -1,8 +1,9 @@
 # Backlog
 
-The only task list for the host and the five first-party add-ons. Reference
-docs describe what exists; this file says what to do next. Delete an entry when
-it is done (Git keeps the history) and update the reference it changes.
+The only task list for the host, the five first-party add-ons and the Android
+companion. Reference docs describe what exists. This file says what to do
+next. Delete an entry when it is done (Git keeps the history) and update the
+reference it changes.
 
 Development work only. Campaign content (characters, homebrew imports, session
 prep) and installing or updating add-ons on the sites are the owner's and are
@@ -79,9 +80,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   one source of rows and commands. Classic implements them separately today
   (Compact parses free-text hit point changes, Classic sends play commands);
   the owner decides whether Classic follows or is retired once Compact is done.
-- **Long rest and Exhaustion** `addon-dnd-engine` — A long rest restores hit
-  points, temporary hit points and active features but leaves conditions as
-  they are, so Exhaustion keeps its level; the 2024 rules lower it by one.
 - **Sacred Weapon target** `addon-dnd-2024-compendium`, `addon-dnd-engine` -
   The bonus excludes unarmed strikes but still applies to every melee weapon.
   Let the player choose one eligible held weapon when activating it.
