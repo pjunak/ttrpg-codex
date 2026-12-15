@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pjunak/ttrpg-codex/internal/addons/contentcontract"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packageinspect"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
 	"github.com/pjunak/ttrpg-codex/internal/addons/workerbroker"
@@ -121,6 +122,7 @@ func TestWorkerServiceCallMapsBrokerFailures(t *testing.T) {
 		{"stale", servicebroker.ErrStaleBinding, workerrpc.KindStaleBinding},
 		{"unavailable", servicebroker.ErrRuntimeUnavailable, workerrpc.KindUnavailable},
 		{"missing method", servicebroker.ErrMethodNotFound, workerrpc.KindNotFound},
+		{"missing record", contentcontract.ErrRecordNotFound, workerrpc.KindNotFound},
 		{"invalid request", servicebroker.ErrInvalidCall, workerrpc.KindValidationFailed},
 		{"deadline", servicebroker.ErrCallDeadline, workerrpc.KindDeadlineExceeded},
 	} {

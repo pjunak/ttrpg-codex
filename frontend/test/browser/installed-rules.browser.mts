@@ -275,6 +275,37 @@ void test(
 );
 
 void test(
+  "a missing rules record reaches the companion as a missing resource",
+  { skip: !enabled },
+  async () => {
+    const headers = { "X-Codex-CSRF": csrf };
+    const contract = "dnd5e.rules-engine";
+    const connection = await jsonResponse(
+      await admin.post("/api/services/connect", {
+        headers,
+        data: { contractVersion: "client-service-connect.v1", contract, range: "^6.1.0" },
+      }),
+    );
+    const provider = required(connection.providers[0]);
+    const response = await admin.post("/api/services/call", {
+      headers,
+      data: {
+        contractVersion: "client-service-call.v1",
+        contract,
+        providerAddonId: provider.addonId,
+        providerVersion: provider.contractVersion,
+        providerGeneration: provider.generation,
+        method: "get-record",
+        params: { contractVersion: "rules-engine-get.v1", kind: "spell", id: "no-such-spell" },
+        deadlineMs: 3000,
+      },
+    });
+    assert.equal(response.status(), 404, await response.text());
+    assert.equal((await response.json()).error.kind, "NOT_FOUND");
+  },
+);
+
+void test(
   "installed engine refreshes changed content and recovers after provider loss",
   { skip: !enabled },
   async () => {

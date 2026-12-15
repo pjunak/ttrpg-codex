@@ -43,14 +43,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   Compendium can ship translations as packs.
 - **Character sheet refinement** `addon-dnd-character-sheets` — Compact has
   per-tab context bars, pips and floating windows; the owner keeps refining it.
-- **Powerful Build carrying grant** `addon-dnd-2024-compendium` — Engine 6.5.0
-  scales carrying capacity by size and reads `grants.carryingSizeSteps`. After
-  the Engine is pushed and released: bump the Engine pin in
-  `tools/engine-grants.mts`, run `npm run sync:engine-grants`, add
-  `"grants": {"carryingSizeSteps": 1}` to `data/phb/species/goliath.json`,
-  document the grant in `data/SCHEMA.md`, and optionally declare
-  `constants.carrying.sizeMultipliers` in the 2024 ruleset (the Engine
-  defaults to ×½/×1/×1/×2/×4/×8).
 - **Companion map on a device** `ttrpg-companion` — On an emulator against
   Tiamat's public view, tiles, pins and labels, dragging, the zoom buttons,
   event paths, opening a pin, "Show on map", a location's own map and offline
@@ -63,15 +55,13 @@ not obvious. Move an entry between sections instead of duplicating it.
   command; it passed an emulator check against a throwaway host. It is offered
   only on a site with host 2.2.0 and Character Sheets 6.7.0 or newer; coins
   and item counts need 6.8.0. Install that on the site, check the sheet on a
-  phone, then delete this entry. Known rough edge: a rules policy change
-  reaches an open sheet only when its screen returns.
+  phone, then delete this entry. Verify both Back actions with a pending save,
+  a rules policy change while the sheet stays open, revoked access, and the
+  link to the web Builder for an unfinished character.
 - **Names for what a character is trained with** `addon-dnd-character-sheets`,
   `ttrpg-companion` — The play view lists armor, weapon and tool training as
   IDs, so the companion reads names from them ("Calligraphers supplies"). Send
   the rules data's names in the view.
-- **A missing rules record answers 500** `addon-dnd-engine` — `get-record`
-  for a record that does not exist fails with `500 INTERNAL`; answer it as not
-  found.
 - **Builder saves only the build part** `addon-dnd-character-sheets` — Every
   play edit has a command now (Character Sheets 6.8.0, `dnd5e.character`
   4.3.0), and the website's save session sends commands whenever they make the
@@ -92,27 +82,14 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Long rest and Exhaustion** `addon-dnd-engine` — A long rest restores hit
   points, temporary hit points and active features but leaves conditions as
   they are, so Exhaustion keeps its level; the 2024 rules lower it by one.
-- **Passive Perception and Advantage** `addon-dnd-engine` — Passive Perception
-  ignores Advantage and Disadvantage on Perception checks; the 2024 rules add
-  or subtract 5, so Poisoned leaves it unchanged on the sheet today.
-- **Poisoned and Initiative** `addon-dnd-engine`, `addon-dnd-2024-compendium` —
-  Initiative is its own roll kind in the Engine, so Poisoned (its data declares
-  `check` and `attack` Disadvantage, no `initiative` entry) leaves Initiative
-  unmarked, although a 2024 Initiative roll is a Dexterity check. Either let
-  the Engine apply Dexterity and unscoped check entries to Initiative, or
-  declare `initiative` on such conditions in the data.
-- **Sacred Weapon on unarmed strikes** `addon-dnd-2024-compendium` — The
-  activation matches `{"range": "melee"}`, so its Charisma bonus also lands on
-  the unarmed strike; add `"unarmed": false` as Pact of the Blade and
-  Bladesinger do. It still covers every melee weapon, not only the one held.
+- **Sacred Weapon target** `addon-dnd-2024-compendium`, `addon-dnd-engine` -
+  The bonus excludes unarmed strikes but still applies to every melee weapon.
+  Let the player choose one eligible held weapon when activating it.
 - **Origin languages** `addon-dnd-2024-compendium`, `addon-dnd-engine` — The
   languages chosen at character creation (Common plus two standard ones) are
   in no record and the Builder offers no choice for them, so a sheet lists only
   languages a feature grants (Thieves' Cant, Druidic) and every test character's
   list is empty. Needs a source field the Engine reads and a Builder choice.
-- **Czech "History"** `addon-dnd-character-sheets` — `locales/cs.json` has
-  every skill name but History, so the Czech sheet shows it in English (the
-  companion says "Historie").
 
 ## Quality pass
 

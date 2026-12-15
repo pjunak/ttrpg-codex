@@ -38,8 +38,8 @@ and survive host restarts ([authentication](AUTHENTICATION.md)). Errors are
 | `GET /api/media/{blobID}/tiles/v1/manifest` | The image's tile pyramid as `map-tiles.v1` (size, tile size, depth). An error answer means the image is not tiled (an SVG, for example); show the original image instead ([maps](MAPS.md)). |
 | `GET /api/media/{blobID}/tiles/v1/{level}/{x}/{y}` | One tile of that pyramid. |
 
-Pages without a native screen can open in a web view: the app's own pages
-(`/characters/<key>` and so on) accept the same session cookie.
+The companion opens web pages such as `/characters/<key>` in the device's
+browser. The browser has its own cookies and may require a separate sign-in.
 
 ## Writing session notes
 
@@ -70,15 +70,15 @@ the way they authorize the web app.
 `POST /api/services/connect`
 
 ```json
-{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.1.0"}
+{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.2.0"}
 ```
 
 returns every live worker provider of the contract within the range, sorted by
 add-on ID:
 
 ```json
-{"contractVersion":"client-service-connection.v1","contract":"dnd5e.character","range":"^4.1.0",
- "providers":[{"addonId":"dnd-sheets","contractVersion":"4.1.0","generation":"<64 hex>"}]}
+{"contractVersion":"client-service-connection.v1","contract":"dnd5e.character","range":"^4.2.0",
+ "providers":[{"addonId":"dnd-sheets","contractVersion":"4.2.0","generation":"<64 hex>"}]}
 ```
 
 An empty list means the site does not offer the feature. The client chooses a
@@ -89,7 +89,7 @@ do not apply.
 
 ```json
 {"contractVersion":"client-service-call.v1","contract":"dnd5e.character",
- "providerAddonId":"dnd-sheets","providerVersion":"4.1.0","providerGeneration":"<64 hex>",
+ "providerAddonId":"dnd-sheets","providerVersion":"4.2.0","providerGeneration":"<64 hex>",
  "method":"load","params":{},"deadlineMs":10000}
 ```
 
@@ -118,7 +118,7 @@ or that the provider refused the call; `GET /api/auth` tells them apart.
 Content-transport services (rules data from the Compendium) are not reachable
 this way.
 
-The companion uses two contracts. `dnd5e.character` `^4.1.0` (`load` and
+The companion uses two contracts. `dnd5e.character` `^4.2.0` (`load` and
 `save`, always with `view: true`) answers the play view the app draws
 ([ADR-0009](../decisions/0009-sheet-commands-and-views.md)). A row of that
 view names its rules record by kind, ID and content hash, and the app fetches
@@ -133,3 +133,7 @@ the record nor who saved, so a client's own saves bring it too. A client
 showing a service answer loads it again when the resource ID starts with the
 add-on ID of the provider it connected to; it takes that ID from the
 connection, never from its own code.
+
+The companion also refreshes an open sheet on `browser-addons-changed`.
+A rules policy change can affect the play view without changing the saved
+character's revision.

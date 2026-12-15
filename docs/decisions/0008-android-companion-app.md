@@ -74,6 +74,8 @@ What is true today:
 - **Web fallback for the rest.** The Builder, DM administration and add-on
   pages without a native screen open the site's own page in an in-app web view
   that shares the app's session cookie, so it is already signed in.
+  **Implementation note.** The shipped app opens the device's browser instead.
+  It keeps the app session private and may require a separate sign-in.
 - **Sheet changes save online only.** Like the web sheet, every change goes
   through `dnd5e.character` at once, with optimistic revisions and no device
   draft. Without a connection the app shows that the change is not saved and

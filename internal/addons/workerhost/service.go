@@ -10,6 +10,7 @@ import (
 
 	semver "github.com/Masterminds/semver/v3"
 	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	"github.com/pjunak/ttrpg-codex/internal/addons/contentcontract"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
 	"github.com/pjunak/ttrpg-codex/internal/addons/workerbroker"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
@@ -203,6 +204,9 @@ func serviceCallError(err error) error {
 	case errors.Is(err, servicebroker.ErrMethodNotFound):
 		return workerrpc.NewRPCError(workerrpc.JSONRPCApplication, workerrpc.KindNotFound,
 			"The bound service method was not found.", false, nil)
+	case errors.Is(err, contentcontract.ErrRecordNotFound):
+		return workerrpc.NewRPCError(workerrpc.JSONRPCApplication, workerrpc.KindNotFound,
+			"The requested content record was not found.", false, nil)
 	case errors.Is(err, servicebroker.ErrInvalidCall), errors.Is(err, servicebroker.ErrInvalidDeclaration):
 		return workerrpc.NewRPCError(workerrpc.JSONRPCInvalidParams, workerrpc.KindValidationFailed,
 			"The bound service request did not match its contract.", false, nil)
