@@ -21,6 +21,8 @@ import { recordPageBar, type Crumb } from "./record-chrome.js";
 import "./codex-record-form.js";
 import "./codex-record-panel.js";
 import { pencilIcon } from "./edit-icon.js";
+import { characterMarks } from "./character-marks.js";
+import { recordName } from "./record-name.js";
 import { recordPictureKinds } from "./record-picture.js";
 import { CodexCharacterProfile } from "./codex-character-profile.js";
 import { previewResourceURL } from "../core/player-preview.js";
@@ -33,7 +35,7 @@ import {
   type CampaignRecord,
 } from "../core/campaign-data.js";
 import { editorFieldsFor, type CampaignEditorField } from "./campaign-record-editor.js";
-import { campaignEnumColor, campaignEnumDisplayLabel } from "./campaign-settings.js";
+import { campaignEnumDisplayLabel } from "./campaign-settings.js";
 import { factionRankChains } from "./campaign-structured-editors.js";
 import {
   campaignMarkdownOutline,
@@ -229,8 +231,8 @@ export class CodexRecordPage extends LitElement {
     if (this.route.kind === "create") {
       const source = creationSource(this.route, this.campaign);
       return html`<article class="record-article editor-article" aria-labelledby="record-editor-title">
-        <a href=${creationBackHref(this.route, this.campaign)} class="breadcrumb-link">${source ? uiText("creation.back", { "0": source.record ? text(recordValue(source.record)["name"]) || source.page.plural : source.page.plural }) : this.route.preset === "party" ? uiText("Back to party") : this.route.preset === "event" ? this.#ui.t("timeline.back") : this.route.page.plural}</a>
-        ${source?.record ? html`<p class="creation-context">${uiText("creation.from")} <a class="article-reference" href=${creationBackHref(this.route, this.campaign)}>${text(recordValue(source.record)["name"]) || source.page.singular}</a></p>` : nothing}
+        <a href=${creationBackHref(this.route, this.campaign)} class="breadcrumb-link">${source ? uiText("creation.back", { "0": source.record ? recordName(source.record) : source.page.plural }) : this.route.preset === "party" ? uiText("Back to party") : this.route.preset === "event" ? this.#ui.t("timeline.back") : this.route.page.plural}</a>
+        ${source?.record ? html`<p class="creation-context">${uiText("creation.from")} <a class="article-reference" href=${creationBackHref(this.route, this.campaign)}>${recordName(source.record)}</a></p>` : nothing}
         ${source && !source.record ? html`<p role="alert">${uiText("creation.unavailable")}</p>` : nothing}
         ${
           this.#sourceMissing
@@ -748,25 +750,22 @@ function recordRow(
 ) {
   const character = page.collection === "characters";
   const compact = !character && entity.portrait === undefined;
-  const statusColor = character
-    ? campaignEnumColor(campaign, "characterStatuses", entity.status)
-    : undefined;
   const factionColor =
     page.collection === "factions" ? cssHexColor(entity.raw["color"]) : undefined;
   return html`<div class="record-row-shell ui-card">
-    <a class=${`record-row${entity.portrait ? "" : " no-artwork"}${compact ? " is-compact" : ""}`} href=${entity.route}
+    <a class=${`record-row${entity.portrait ? "" : " no-artwork"}${compact ? " is-compact" : ""}${character && entity.status === "dead" ? " is-dead" : ""}`} href=${entity.route}
       style=${factionColor ? `--entity-color: ${factionColor}` : nothing}>
       ${recordArtwork(entity, page.icon, "record-row-mark", "lazy", page.collection === "locations" ? campaign : undefined)}
       <span class="record-row-copy">
+        ${entity.titleFirst ? html`<span class="record-kicker">${entity.title}</span>` : nothing}
         <strong>${entity.name}</strong>
-        ${entity.title === "" ? nothing : html`<span>${entity.title}</span>`}
+        ${entity.title === "" || entity.titleFirst ? nothing : html`<span>${entity.title}</span>`}
         ${page.collection === "mysteries" ? html`<span class="record-row-meta">${investigationBadge(entity.raw)}</span>` : nothing}
-        ${character && entity.statusLabel ? html`<span class="record-status" style=${statusColor ? `--status-color: ${statusColor}` : nothing}>${entity.statusLabel}</span>` : nothing}
-        ${entity.faction ? renderFactionChip(entity.faction, false) : nothing}
+        ${entity.faction && !entity.partyIdentity ? renderFactionChip(entity.faction, false) : nothing}
         ${memberCount === undefined ? nothing : html`<span class="record-row-meta">${uiPlural("browse.memberCount", memberCount)}</span>`}
         ${entity.excerpt === "" || character ? nothing : html`<small>${entity.excerpt}</small>`}
       </span>
-      ${entity.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}
+      ${character ? characterMarks(campaign, entity) : entity.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}
     </a>${editHref ? cardEditLink(editHref, uiText("Edit {0}", { "0": entity.name })) : nothing}
   </div>`;
 }

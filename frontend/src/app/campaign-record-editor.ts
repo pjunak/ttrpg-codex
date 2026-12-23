@@ -10,6 +10,7 @@ import {
 import type { CampaignEnumCategory, CampaignMutation } from "../core/campaign-mutations.js";
 import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
+import { recordChoiceLabel } from "./record-name.js";
 import { placeTimelineEvent } from "./campaign-timeline.js";
 import { storedIconPlainText } from "../ui/icons/index.js";
 
@@ -281,7 +282,27 @@ export function applyRecordFieldPatch(
   const value = { ...current };
   for (const field of fields)
     applyEditorField(campaign, value, current, field, patch[field.key], currentKey);
+  checkCalled(collection, value, patch);
   return value;
+}
+
+/** A character needs a name or a title; either may be missing on its own. */
+function checkCalled(
+  collection: CampaignCollectionName,
+  value: Readonly<Record<string, unknown>>,
+  changed: Readonly<Record<string, unknown>>,
+): void {
+  if (
+    collection === "characters" &&
+    (Object.hasOwn(changed, "name") || Object.hasOwn(changed, "title")) &&
+    line(value["name"]) === "" &&
+    line(value["title"]) === ""
+  )
+    throw new CampaignRecordEditError(
+      "invalid",
+      "a character needs a name or a title",
+      editorFieldsFor(collection).find(({ key }) => key === "name"),
+    );
 }
 
 export function collectionManagesVisibility(collection: CampaignCollectionName): boolean {
@@ -340,6 +361,7 @@ export function prepareCampaignRecordSave(
       throw cause;
     }
   }
+  checkCalled(page.collection, value, detail.fields);
   if (page.collection === "characters") {
     if (detail.creating && value["faction"] === "") value["faction"] = "neutral";
     if (value["faction"] === "party") value["attitudes"] = [];
@@ -457,8 +479,7 @@ export function editorOptionsFor(
   for (const record of campaignCollection(campaign, field.referenceCollection).records) {
     if ((field.excludeCurrent === true && record.key === currentKey) || seen.has(record.key))
       continue;
-    const value = isRecord(record.value) ? record.value : {};
-    const label = line(value["name"]) || record.key;
+    const label = recordChoiceLabel(field.referenceCollection, record);
     seen.add(record.key);
     records.push(Object.freeze({ value: record.key, label }));
   }
@@ -524,8 +545,13 @@ const editorFields: Readonly<
   Partial<Record<CampaignCollectionName, readonly CampaignEditorField[]>>
 > = {
   characters: Object.freeze([
-    name,
-    field("title", "Title"),
+    field("name", "Name", {
+      maximumLength: 200,
+      get help() {
+        return uiText("character.nameHelp");
+      },
+    }),
+    field("title", "Title or role"),
     field("species", "Species", { browse: true }),
     field("gender", "Gender", { kind: "enum", enumCategory: "genders" }),
     field("age", "Age"),
@@ -1366,8 +1392,7 @@ function ownerOptions(campaign: CampaignDataset): readonly CampaignEditorOption[
   ] as const) {
     const records: CampaignEditorOption[] = [];
     for (const record of campaignCollection(campaign, collection).records) {
-      const value = isRecord(record.value) ? record.value : {};
-      const label = line(value["name"]) || record.key;
+      const label = recordChoiceLabel(collection, record);
       records.push(
         Object.freeze({
           value: `${prefix}:${record.key}`,

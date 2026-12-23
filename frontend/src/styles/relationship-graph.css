@@ -260,6 +260,15 @@
   margin-bottom: calc(4px * var(--cm-z, 1));
   text-shadow: 0 calc(1px * var(--cm-z, 1)) calc(4px * var(--cm-z, 1)) rgba(0, 0, 0, 0.7);
 }
+.cm-shell .cm-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-bottom: calc(2px * var(--cm-z, 1));
+  color: var(--accent-gold);
+  font: 500 calc(10.5px * var(--cm-type-z, 1)) / 1.25 var(--font-ui);
+}
 .cm-shell .cm-divider {
   height: max(1px, calc(1px * var(--cm-z, 1)));
   background: linear-gradient(90deg, var(--cc), transparent);
@@ -296,11 +305,11 @@
 }
 .cm-shell
   .cm-viewport[data-cm-detail="compact"]
-  :is(.cm-strip, .cm-divider, .cm-fact, .cm-status-row),
+  :is(.cm-strip, .cm-title, .cm-divider, .cm-fact, .cm-status-row),
 .cm-shell .cm-viewport[data-cm-detail="condensed"] :is(.cm-fact, .cm-status-row),
 .cm-shell
   .cm-viewport[data-cm-detail="overview"]
-  :is(.cm-strip, .cm-divider, .cm-fact, .cm-status-row) {
+  :is(.cm-strip, .cm-title, .cm-divider, .cm-fact, .cm-status-row) {
   visibility: hidden;
 }
 .cm-shell .cm-cloud.cm-dead {

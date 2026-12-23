@@ -15,7 +15,8 @@ import {
   type CampaignRelationshipEditDetail,
   type CampaignRelationshipTypeOption,
 } from "./campaign-record-editor.js";
-import { recordValue, text } from "./campaign-projection.js";
+import { recordValue } from "./campaign-projection.js";
+import { recordChoiceLabel, recordName } from "./record-name.js";
 
 export interface CampaignStructuredFieldElement extends HTMLElement {
   readonly fieldKey: string;
@@ -689,7 +690,7 @@ function campaignOptions(campaign: CampaignDataset, collection: "characters" | "
     campaignCollection(campaign, collection).records.map((record) =>
       Object.freeze({
         value: record.key,
-        label: text(recordValue(record)["name"]) || record.key,
+        label: recordChoiceLabel(collection, record),
       }),
     ),
   );
@@ -760,9 +761,6 @@ function setSelectValue(root: ParentNode, part: string, value: string, row?: num
   if (select !== null) select.value = value;
 }
 
-function recordName(record: CampaignRecord): string {
-  return text(recordValue(record)["name"]) || record.key;
-}
 function stringValue(value: unknown): string {
   return typeof value === "string" ? value : "";
 }

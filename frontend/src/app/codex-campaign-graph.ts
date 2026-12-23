@@ -495,7 +495,8 @@ export class CodexCampaignGraph extends LitElement {
                         ? html`${uiIcon("locations")} ${this.#ui.t("graph.placeStrip")}`
                         : html`${uiIcon("mysteries")} ${this.#ui.t("graph.mysteryStrip")}`
               }</div>
-              <div class="cm-name">${node.status === "dead" ? html`${uiIcon("skull")} ` : nothing}${node.name}</div>
+              ${node.titleFirst ? html`<div class="cm-title">${node.title}</div>` : nothing}
+              <div class="cm-name">${node.status === "dead" ? html`<span title=${node.statusLabel}>${uiIcon("skull", { label: node.statusLabel })}</span> ` : nothing}${node.name}</div>
               <div class="cm-divider"></div>${this.#renderFacts(node)}
             </div>
           </a>`;
@@ -545,14 +546,15 @@ export class CodexCampaignGraph extends LitElement {
       return html`<div class="cm-fact cm-fact-priority" style=${`color:${node.priorityColor}`}>${uiIcon("flag")} ${node.priority || this.#ui.t("graph.priorityMedium")}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
     if (this.mode === "factions")
-      return html`${node.title ? html`<div class="cm-fact">${node.title}</div>` : nothing}
+      return html`${node.title && !node.titleFirst ? html`<div class="cm-fact">${node.title}</div>` : nothing}
       ${node.commandCount ? html`<div class="cm-fact cm-dim">${this.#ui.plural("graph.commandCount", node.commandCount)}</div>` : nothing}
       ${node.commander ? html`<div class="cm-fact cm-dim">${this.#ui.t("graph.underCommand", { name: node.commander })}</div>` : nothing}
       ${!node.title && !node.commandCount && !node.commander ? html`<div class="cm-fact cm-dim">${this.#ui.t("graph.noCommands")}</div>` : nothing}`;
     if (this.mode === "mysteries")
       return html`<div class="cm-fact cm-dim">${this.#ui.plural("graph.mysteryCount", node.count)}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
-    return html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${renderStoredIcon(node.statusIcon)}</span> ${node.statusLabel}</div>
+    // Alive is the ordinary state, and the dead carry a skull beside the name.
+    return html`${node.statusLabel === "" || node.status === "alive" || node.status === "dead" ? nothing : html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${renderStoredIcon(node.statusIcon)}</span> ${node.statusLabel}</div>`}
       <div class="cm-fact cm-dim">${this.#ui.plural("graph.connectionCount", node.count)}</div>
       ${node.commonTypes ? html`<div class="cm-fact cm-dim">${node.commonTypes}</div>` : nothing}`;
   }

@@ -16,6 +16,7 @@ import {
 } from "./campaign-party.js";
 import { campaignMarkdownText } from "./campaign-markdown.js";
 import { storedIconName } from "../ui/icons/index.js";
+import { recordNaming } from "./record-name.js";
 
 export interface CampaignIdentity {
   readonly name: string;
@@ -29,6 +30,8 @@ export interface EntitySummary {
   readonly key: string;
   readonly name: string;
   readonly title: string;
+  /** The title goes above the name instead of below it. */
+  readonly titleFirst: boolean;
   readonly excerpt: string;
   readonly portrait: string | undefined;
   readonly icon: string | undefined;
@@ -135,6 +138,7 @@ function projectEntityWithContext(
 ): EntitySummary {
   const value = recordValue(record);
   const attitudes = effectiveAttitudes(context, page.collection, value);
+  const naming = recordNaming(page.collection, record);
   const partyIdentity =
     page.collection === "characters" && value["faction"] === "party"
       ? campaignPartyIdentity(dataset)
@@ -146,8 +150,12 @@ function projectEntityWithContext(
         ? campaignFactionIdentity(dataset, value["faction"])
         : undefined,
     key: record.key,
-    name: nonEmptyText(value["name"]) ?? record.key,
-    title: firstText(value, secondaryFields[page.collection] ?? []),
+    name: naming.name,
+    title:
+      page.collection === "characters"
+        ? naming.title || text(value["species"])
+        : firstText(value, secondaryFields[page.collection] ?? []),
+    titleFirst: naming.titleFirst,
     excerpt: campaignMarkdownText(
       firstExcerpt(value, excerptFields[page.collection] ?? ["description", "summary", "body"]),
     ),
@@ -417,7 +425,6 @@ export function cssHexColor(value: unknown): string | undefined {
 const secondaryFields: Readonly<
   Partial<Record<CampaignPageDefinition["collection"], readonly string[]>>
 > = {
-  characters: ["title", "species"],
   locations: ["region", "type"],
   events: ["date", "short"],
   mysteries: ["priority"],

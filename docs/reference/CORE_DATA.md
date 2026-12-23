@@ -199,14 +199,29 @@ text recovery to these host editors and descriptor-driven list controls. Local
 copies never bypass record revisions or automatically write to campaign data;
 the reference documents recovery limits, role scoping and browser preferences.
 
+A character may have one title or role in `title` and needs a name or a title.
+`frontend/src/app/record-name.ts` owns how both are shown: the title goes above
+the name in cards, articles, search results and the graph, pickers read
+"Name · Title", and lines with room for one show the name. Without a name the
+title takes its place everywhere, sorting included. Party members' titles hold
+their class and stay below the name. An article link may use a title like a
+name when no visible record has that name; the server's `hidden.go` follows the
+same rule, so a hidden character's title never becomes a link for players.
+Leave a name the players do not know empty: every field of a visible character
+is visible to them.
+
+Cards show the party's emblem and any status except `alive` as small marks on
+the portrait (`character-marks.ts`); the character's page writes them out.
+
 Attitude presentation reads only the role-projected dataset. Explicit entries
 retain their order and take precedence over faction inheritance; a character
 without entries inherits its visible faction's attitudes or the configured
 party color. Unknown IDs do not render, duplicate IDs are collapsed, and
 strength comes from the shared definition rather than an entity entry.
-Portraits (including placeholders) use the preserved outer border rings;
-location/faction glyphs use silhouette filters on the glyph alone. Both use
-the original 10px outer and 4px inner glow. The shared glow helper also provides
+Portraits (including placeholders) carry a solid 2px border per attitude inside
+a soft glow; group membership is never shown by the border. Location/faction
+glyphs use silhouette filters on the glyph alone, with a 10px outer and 4px
+inner glow. The shared glow helper also provides
 the size-dependent segmented map rendering described in [MAPS.md](MAPS.md).
 
 An open record or enum form retains the campaign snapshot and

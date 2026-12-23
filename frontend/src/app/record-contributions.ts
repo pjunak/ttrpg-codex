@@ -1,7 +1,7 @@
 import type { ActiveBrowserContribution } from "../addons/browser-sdk.js";
 import type { CampaignCollectionName, CampaignRecord } from "../core/campaign-data.js";
-import { isRecord } from "../core/boundary.js";
 import { campaignPages, recordHref } from "./routes.js";
+import { recordName } from "./record-name.js";
 
 export type RecordContributionMode = "map" | "editor";
 
@@ -42,7 +42,6 @@ export function recordContributionContext(
 ) {
   const page = campaignPages.find((page) => page.collection === collection);
   if (!page) throw new Error("Record contributions require a record page.");
-  const value = isRecord(record.value) ? record.value : {};
   return {
     contractVersion: "record-context.v1",
     locale,
@@ -51,7 +50,7 @@ export function recordContributionContext(
       collection,
       id: record.key,
       revision: record.revision,
-      label: (typeof value["name"] === "string" ? value["name"] : record.key).slice(0, 200),
+      label: recordName(record).slice(0, 200),
       href: recordHref(page, record.key),
     },
   };

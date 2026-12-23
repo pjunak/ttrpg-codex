@@ -5,6 +5,8 @@ export interface WriterLinkChoice {
   readonly label: string;
   /** `kind:id` (or a campaign `collection:key`); empty links by label alone. */
   readonly hint: string;
+  /** More about the target, shown beside the label. */
+  readonly detail?: string;
   readonly description?: string;
 }
 export interface WriterLinkGroup {
@@ -190,7 +192,10 @@ export function openLinkSearch(
       heading.className = "writer-link-group";
       heading.setAttribute("aria-hidden", "true");
       heading.textContent = group.label;
-      section.append(heading, ...group.choices.map((choice) => option(choice, group.label)));
+      section.append(
+        heading,
+        ...group.choices.map((choice) => option(choice, choice.detail ?? group.label)),
+      );
       list.append(section);
     }
     if (validLinkLabel(query)) {

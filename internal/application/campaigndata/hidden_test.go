@@ -14,11 +14,11 @@ func hiddenLinkRecords(description string) []campaign.Record {
 	return []campaign.Record{
 		{Collection: campaign.Locations, Key: "town", Revision: 1, Visibility: campaign.VisibilityPublic, Value: body},
 		{Collection: campaign.Characters, Key: "baron-1", Revision: 1, Visibility: campaign.VisibilityDM,
-			Value: raw(`{"id":"baron-1","name":"Čerň Baron","visibility":"dm"}`)},
+			Value: raw(`{"id":"baron-1","name":"Čerň Baron","title":"Pán hor","visibility":"dm"}`)},
 		{Collection: campaign.Characters, Key: "vera-dm", Revision: 1, Visibility: campaign.VisibilityDM,
-			Value: raw(`{"id":"vera-dm","name":"Vera","visibility":"dm"}`)},
+			Value: raw(`{"id":"vera-dm","name":"Vera","title":"Kapitán","visibility":"dm"}`)},
 		{Collection: campaign.Characters, Key: "vera", Revision: 1, Visibility: campaign.VisibilityPublic,
-			Value: raw(`{"id":"vera","name":"Vera"}`)},
+			Value: raw(`{"id":"vera","name":"Vera","title":"Kapitán"}`)},
 		{Collection: campaign.HistoricalEvents, Key: "old war", Revision: 1, Visibility: campaign.VisibilityDM,
 			Value: raw(`{"id":"old war","name":"The War","visibility":"dm"}`)},
 		{Collection: campaign.Companions, Key: "wolf", Revision: 1, Visibility: campaign.VisibilityPublic,
@@ -40,6 +40,8 @@ func TestPublicTextShowsLinksToHiddenRecordsAsPlainWords(t *testing.T) {
 		"[war](/history/old%20war#start \"note\")":      "war",
 		"[[Vera]] and [[Vera|characters:vera]]":         "[[Vera]] and [[Vera|characters:vera]]",
 		"[[Nobody]] [[Shield|spell:shield]]":            "[[Nobody]] [[Shield|spell:shield]]",
+		"[[pan HOR]] [[Pán hor|character]]":             "pan HOR Pán hor",
+		"[[Kapitán]] [[Pán hor|locations]]":             "[[Kapitán]] [[Pán hor|locations]]",
 		"[[Čerň Baron|locations]]":                      "[[Čerň Baron|locations]]",
 		"[site](https://example.com) [map](/map/world)": "[site](https://example.com) [map](/map/world)",
 	} {

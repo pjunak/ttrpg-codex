@@ -41,13 +41,17 @@ type hiddenRecords struct {
 	keys         map[campaign.Collection]map[string]struct{}
 	names        map[campaign.Collection]map[string]struct{}
 	visibleNames map[campaign.Collection]map[string]struct{}
+	// Character titles, which a link may use when no record has that name.
+	titles, visibleTitles map[string]struct{}
 }
 
 func findHiddenRecords(records []campaign.Record) hiddenRecords {
 	hidden := hiddenRecords{
-		keys:         make(map[campaign.Collection]map[string]struct{}),
-		names:        make(map[campaign.Collection]map[string]struct{}),
-		visibleNames: make(map[campaign.Collection]map[string]struct{}),
+		keys:          make(map[campaign.Collection]map[string]struct{}),
+		names:         make(map[campaign.Collection]map[string]struct{}),
+		visibleNames:  make(map[campaign.Collection]map[string]struct{}),
+		titles:        make(map[string]struct{}),
+		visibleTitles: make(map[string]struct{}),
 	}
 	for _, page := range linkPages {
 		hidden.keys[page.collection] = make(map[string]struct{})
@@ -68,6 +72,13 @@ func findHiddenRecords(records []campaign.Record) hiddenRecords {
 		if record.Collection == campaign.Companions && hidden.ownerHidden(value) {
 			hidden.keys[campaign.Companions][record.Key] = struct{}{}
 		}
+		if title := linkTitle(record.Collection, value); title != "" {
+			if hidden.has(record.Collection, record.Key) {
+				hidden.titles[title] = struct{}{}
+			} else {
+				hidden.visibleTitles[title] = struct{}{}
+			}
+		}
 		name := linkName(rawString(value["name"]))
 		if name == "" {
 			continue
@@ -79,6 +90,16 @@ func findHiddenRecords(records []campaign.Record) hiddenRecords {
 		}
 	}
 	return hidden
+}
+
+// linkTitle is a title that may name a character in a link. A party member's
+// holds the class. Keep it in step with linkableTitle in
+// frontend/src/app/record-name.ts.
+func linkTitle(collection campaign.Collection, value map[string]json.RawMessage) string {
+	if collection != campaign.Characters || rawString(value["faction"]) == "party" {
+		return ""
+	}
+	return linkName(rawString(value["title"]))
 }
 
 // Companions have no visibility of their own: one owned by a hidden character
@@ -142,6 +163,13 @@ func (hidden hiddenRecords) wikiTarget(label, hint string) bool {
 			found = true
 		}
 	}
+	if found || (scope != "" && !contains(linkPages[0].names, scope)) {
+		return found
+	}
+	if _, visible := hidden.visibleTitles[name]; visible {
+		return false
+	}
+	_, found = hidden.titles[name]
 	return found
 }
 

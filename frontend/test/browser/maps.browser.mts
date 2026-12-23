@@ -965,8 +965,8 @@ void test("card and article glows surround portraits and follow icon silhouettes
   const card = page.locator('.record-row[href="/characters/ryn"] .record-row-mark');
   await card.waitFor();
   const ring = await card.evaluate((node) => getComputedStyle(node).boxShadow);
-  assert.match(ring, /rgba\(64, 208, 128, 0.7\) 0px 0px 10px 1px/);
-  assert.match(ring, /rgb\(237, 66, 100\) 0px 0px 4px 1px/);
+  assert.match(ring, /^rgb\(64, 208, 128\) 0px 0px 0px 2px/);
+  assert.match(ring, /rgb\(237, 66, 100\) 0px 0px 0px 4px/);
   assert.equal(
     await card
       .locator(".ui-artwork-fallback > *")

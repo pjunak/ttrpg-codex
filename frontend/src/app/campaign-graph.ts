@@ -2,6 +2,7 @@ import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
 import { recordValue, stringList, text } from "./campaign-projection.js";
+import { recordNaming } from "./record-name.js";
 
 export interface GraphPoint {
   readonly x: number;
@@ -25,6 +26,8 @@ export interface GraphNode {
   readonly commonTypes: string;
   readonly search: string;
   readonly title?: string;
+  /** The title goes above the name instead of among the facts. */
+  readonly titleFirst?: boolean;
   readonly commandCount?: number;
   readonly commander?: string;
   readonly hint?: string;
@@ -143,7 +146,7 @@ export function projectRelationshipGraph(campaign: CampaignDataset): CampaignGra
       kind: "character",
       recordKey: record.key,
       key: record.key,
-      name: text(value["name"]) || record.key,
+      ...recordNaming("characters", record),
       route: `/characters/${encodeURIComponent(record.key)}`,
       faction,
       factionName,

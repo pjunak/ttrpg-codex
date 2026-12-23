@@ -159,6 +159,12 @@
   font-size: var(--text-base);
 }
 
+.search-result .record-kicker {
+  display: block;
+  color: var(--accent-gold);
+  font: 500 var(--text-xs)/1.35 var(--font-ui);
+}
+
 .search-result small {
   margin-inline-start: var(--space-2);
   color: var(--text-muted);

@@ -359,7 +359,8 @@ export class CodexApp extends LitElement {
     const context = this.#addons.recordContext;
     return isRecord(context) &&
       isRecord(context["value"]) &&
-      typeof context["value"]["name"] === "string"
+      typeof context["value"]["name"] === "string" &&
+      context["value"]["name"].trim() !== ""
       ? context["value"]["name"]
       : uiText("Character");
   }

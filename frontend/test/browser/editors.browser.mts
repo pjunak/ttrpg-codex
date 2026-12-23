@@ -653,11 +653,11 @@ void test("direct character edits confirm with Enter, cancel with Escape and pre
     .waitFor();
   assert.equal(await page.getByRole("button", { name: "Save entry", exact: true }).count(), 0);
   assert.equal((await saved(host, "characters", "ryn")).description, "Old notes");
-  await page.getByRole("button", { name: /^Edit Title, / }).click();
-  await page.getByRole("textbox", { name: "Title", exact: true }).fill("Unconfirmed");
-  await page.getByRole("textbox", { name: "Title", exact: true }).press("Escape");
+  await page.getByRole("button", { name: /^Edit Title or role, / }).click();
+  await page.getByRole("textbox", { name: "Title or role", exact: true }).fill("Unconfirmed");
+  await page.getByRole("textbox", { name: "Title or role", exact: true }).press("Escape");
   // The value button's name keeps the visible value (WCAG 2.5.3).
-  await page.getByRole("button", { name: "Edit Title, Scout", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Edit Title or role, Scout", exact: true }).waitFor();
   await page.locator(".character-empty-details > summary").click();
   await page.getByRole("button", { name: /^Edit Gender, / }).click();
   await page.getByRole("combobox", { name: "Gender", exact: true }).selectOption("unspecified");
@@ -1055,6 +1055,42 @@ void test("Czech campaign settings translate closed choices and retain authored 
   ]);
 });
 
+void test("a title leads the name, stands in for a missing one and marks replace common tags", async (t) => {
+  const host = await campaign(t, {
+    characters: [
+      { ...character(), value: { ...character().value, status: "alive" } },
+      { key: "bailiff", value: { id: "bailiff", title: "Bailiff of Radov", status: "dead" } },
+      { key: "hero", value: { id: "hero", name: "Hero", title: "Ranger", faction: "party" } },
+    ],
+    settings: [
+      {
+        key: "characterStatuses",
+        value: [
+          { id: "alive", label: "Alive", icon: "●", color: "#4caf50" },
+          { id: "dead", label: "Dead", icon: "✝", color: "#b04040" },
+        ],
+      },
+    ],
+  });
+  const { page } = await open(t, host, "/characters");
+  const card = (key: string) => page.locator(`.record-row[href="/characters/${key}"]`);
+  assert.match(await card("ryn").innerText(), /^Scout\s+Ryn$/u);
+  assert.match(await card("bailiff").innerText(), /^Bailiff of Radov$/u);
+  assert.match(await card("hero").innerText(), /^Hero\s+Ranger$/u);
+  assert.equal(await card("ryn").getByRole("img").count(), 0, "alive is not marked");
+  await card("bailiff").getByRole("img", { name: "Dead", exact: true }).waitFor();
+  assert.equal(await card("hero").locator(".character-mark").count(), 1);
+
+  await card("ryn").click();
+  await page.locator(".record-kicker").getByText("Scout").waitFor();
+  await page.getByRole("button", { name: /^Edit Name, / }).click();
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("");
+  await page.getByRole("textbox", { name: "Name", exact: true }).press("Enter");
+  await page.getByRole("heading", { level: 1, name: "Scout" }).waitFor();
+  assert.equal(await page.locator(".record-kicker").count(), 0);
+  assert.equal((await saved(host, "characters", "ryn")).name, "");
+});
+
 void test("the character form shows every section, follows the faction and saves with Ctrl+S", async (t) => {
   const host = await campaign(t, { characters: [character()] });
   const { page, writes } = await open(t, host, "/characters/ryn");
@@ -1066,6 +1102,7 @@ void test("the character form shows every section, follows the faction and saves
     "Story",
     "Facts and questions",
   ]);
+  await page.locator('[name="title"]').fill("");
   await page.getByLabel("Name", { exact: true }).fill("");
   await page.getByRole("button", { name: "Save entry", exact: true }).click();
   await page.waitForFunction(() => document.activeElement?.getAttribute("name") === "name");
@@ -1478,12 +1515,12 @@ void test("a confirmed field save leaves another field's open draft unsaved", as
   await sourceView(page);
   const source = page.getByRole("textbox", { name: "Overview Markdown", exact: true });
   await source.fill("A wiki draft kept open");
-  await page.getByRole("button", { name: /^Edit Title, / }).click();
-  const title = page.getByRole("textbox", { name: "Title", exact: true });
+  await page.getByRole("button", { name: /^Edit Title or role, / }).click();
+  const title = page.getByRole("textbox", { name: "Title or role", exact: true });
   await title.fill("Captain");
   await title.press("Enter");
   await page
-    .getByRole("button", { name: /^Edit Title, / })
+    .getByRole("button", { name: /^Edit Title or role, / })
     .filter({ hasText: "Captain" })
     .waitFor();
   assert.equal(await source.inputValue(), "A wiki draft kept open");

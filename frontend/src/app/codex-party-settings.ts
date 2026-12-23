@@ -8,8 +8,9 @@ import {
   campaignPartyRecord,
   type CampaignPartySaveDetail,
 } from "./campaign-party.js";
-import { recordValue, text } from "./campaign-projection.js";
+import { recordValue } from "./campaign-projection.js";
 import { campaignPages, recordHref } from "./routes.js";
+import { recordName } from "./record-name.js";
 import { UiLocalizationController } from "./ui-localization.js";
 import { confirmDiscardUnsavedEdit, reportEditState } from "./unsaved-edit.js";
 import { saveCampaign } from "./campaign-writes.js";
@@ -98,7 +99,7 @@ export class CodexPartySettings extends LitElement {
             : html`
           <ul>${members.map(
             (member) => html`<li><a href=${recordHref(characters, member.key)}>
-            <span aria-hidden="true">${renderStoredIcon(party.badge)}</span><span>${text(recordValue(member)["name"]) || member.key}</span>
+            <span aria-hidden="true">${renderStoredIcon(party.badge)}</span><span>${recordName(member)}</span>
             <span class="settings-party-open">${this.#ui.t("settings.partyOpen")}</span>
           </a></li>`,
           )}</ul>`

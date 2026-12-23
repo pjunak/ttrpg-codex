@@ -179,7 +179,7 @@ export class CodexRecordForm extends LitElement {
         @input=${this.#edited} @change=${this.#edited} @keydown=${this.#shortcut}>
         <header class="record-form-head">
           <div class="record-form-title">
-            <h2 id="record-editor-title">${creating ? uiText("Add {0}", { "0": this.page.singular.toLocaleLowerCase() }) : uiText("Edit {0}", { "0": text(value["name"]) || this.page.singular.toLocaleLowerCase() })}</h2>
+            <h2 id="record-editor-title">${creating ? uiText("Add {0}", { "0": this.page.singular.toLocaleLowerCase() }) : uiText("Edit {0}", { "0": text(value["name"]) || text(value["title"]) || this.page.singular.toLocaleLowerCase() })}</h2>
             <span class="record-form-chips">${this.#chips(value)}</span>
           </div>
           ${
@@ -501,7 +501,12 @@ export class CodexRecordForm extends LitElement {
         }}
       ></codex-markdown-editor>${help}</section>`;
     }
-    return recordFieldControl(this.#snapshot, field, value, currentKey, {
+    // A character may go without a name while it has a title.
+    const called =
+      this.page.collection === "characters" && field.key === "name"
+        ? { ...field, required: (this.#watched.get("title") ?? text(value["title"])).trim() === "" }
+        : field;
+    return recordFieldControl(this.#snapshot, called, value, currentKey, {
       collection: this.page.collection,
       onFactionChange: this.#updateFaction,
     });
@@ -528,7 +533,7 @@ export class CodexRecordForm extends LitElement {
     const target = event.target;
     if (
       (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) &&
-      ["name", "badge", "color", "parentId", "visibility"].includes(target.name) &&
+      ["name", "title", "badge", "color", "parentId", "visibility"].includes(target.name) &&
       this.#watched.get(target.name) !== target.value
     ) {
       this.#watched.set(target.name, target.value);
@@ -622,9 +627,7 @@ export class CodexRecordForm extends LitElement {
       fields[field.key] = formFieldValue(field, submitted ?? "");
     }
     const key = creating
-      ? createCampaignRecordKey(
-          typeof fields["name"] === "string" ? fields["name"] : this.page.singular,
-        )
+      ? createCampaignRecordKey(text(fields["name"]) || text(fields["title"]) || this.page.singular)
       : (this.recordKey ?? "");
     if (key === "") return;
     const portrait = form

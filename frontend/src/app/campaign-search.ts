@@ -62,7 +62,11 @@ function searchScore(entity: EntitySummary, tokens: readonly string[]): number {
     if (name === token) score += 120;
     else if (name.startsWith(token)) score += 70;
     else if (name.includes(token)) score += 45;
-    if (title.includes(token)) score += 24;
+    // A character may be known only by title, so it counts nearly as much as a name.
+    if (!entity.titleFirst) score += title.includes(token) ? 24 : 0;
+    else if (title === token) score += 110;
+    else if (title.startsWith(token)) score += 60;
+    else if (title.includes(token)) score += 40;
     if (tags.includes(token)) score += 16;
     if (excerpt.includes(token)) score += 6;
   }

@@ -10,6 +10,7 @@ import { isRecord } from "../core/boundary.js";
 import { campaignPages, recordHref, type CampaignPageDefinition } from "./routes.js";
 import type { AddonLinkState } from "./addon-links-controller.js";
 import { uiText } from "./ui-localization.js";
+import { linkableTitle, recordNaming } from "./record-name.js";
 import { parseMarkdownFormat, markdownFormatClose } from "./markdown-formats.js";
 
 const wikiTokenType = "campaign-wiki-link";
@@ -156,30 +157,42 @@ export function resolveCampaignWikiLink(
   const scopedPage = hint === "" ? undefined : pageForScope(hint);
   if (hint !== "" && scopedPage === undefined) return undefined;
   const pages = scopedPage === undefined ? campaignPages : [scopedPage];
-  for (const page of pages) {
+  const match = (
+    page: CampaignPageDefinition,
+    called: (value: Readonly<Record<string, unknown>>) => unknown,
+  ): CampaignWikiLink | undefined => {
     const matches = campaignCollection(context.dataset, page.collection).records.filter(
-      (record) => {
-        if (!isRecord(record.value)) return false;
-        return normalizeIdentity(record.value["name"]) === normalizedLabel;
-      },
+      ({ value }) => isRecord(value) && normalizeIdentity(called(value)) === normalizedLabel,
     );
-    if (matches.length === 0) continue;
     const record = preferredWikiMatch(context, matches) ?? matches[0];
-    if (record !== undefined) {
-      return Object.freeze({ href: recordHref(page, record.key), page, key: record.key });
-    }
+    return record === undefined
+      ? undefined
+      : Object.freeze({ href: recordHref(page, record.key), page, key: record.key });
+  };
+  for (const page of pages) {
+    const link = match(page, (value) => value["name"]);
+    if (link !== undefined) return link;
+  }
+  // Names win over titles in every collection.
+  for (const page of pages) {
+    const link = match(page, (value) => linkableTitle(page.collection, value));
+    if (link !== undefined) return link;
   }
   return undefined;
 }
 
-/** Visible records whose name contains the query, grouped by collection, as exact `page:key` links. */
+/** Visible records whose name or character title contains the query, grouped by collection, as exact `page:key` links. */
 export function searchCampaignWikiRecords(
   context: CampaignMarkdownContext,
   query: string,
   limit = 20,
 ): readonly {
   readonly label: string;
-  readonly choices: readonly { readonly label: string; readonly hint: string }[];
+  readonly choices: readonly {
+    readonly label: string;
+    readonly hint: string;
+    readonly detail?: string;
+  }[];
 }[] {
   const wanted = normalizeIdentity(query);
   if (wanted === "") return [];
@@ -187,11 +200,18 @@ export function searchCampaignWikiRecords(
   return campaignPages.flatMap((page) => {
     const choices = campaignCollection(context.dataset, page.collection)
       .records.flatMap((record) => {
-        const name = isRecord(record.value) ? record.value["name"] : undefined;
-        return typeof name === "string" &&
+        const { name, title, titleFirst } = recordNaming(page.collection, record);
+        const found = titleFirst ? `${name} ${title}` : name;
+        return name !== record.key &&
           /^[^[\]|\n]{1,200}$/u.test(name) &&
-          normalizeIdentity(name).includes(wanted)
-          ? [{ label: name, hint: `${page.id}:${record.key}` }]
+          normalizeIdentity(found).includes(wanted)
+          ? [
+              {
+                label: name,
+                hint: `${page.id}:${record.key}`,
+                ...(titleFirst ? { detail: title } : {}),
+              },
+            ]
           : [];
       })
       .slice(0, left);
@@ -385,7 +405,7 @@ function renderInlineToken(token: Token, context: CampaignMarkdownContext): Mark
       return html`<codex-addon-rule-details .details=${{ label: token.label, wiki: { label: token.label, hint: token.hint ?? "" } }}></codex-addon-rule-details>`;
     return href === undefined
       ? html`<span class="wiki-link-missing" title=${uiText(addon?.status === "loading" ? "wiki.loading" : addon?.status === "failed" ? "wiki.failed" : "wiki.missing")}>[[${token.label}]]</span>`
-      : html`<a class="wiki-link" href=${href}>${token.label}</a>`;
+      : html`<a class="wiki-link" href=${href} title=${target ? wikiLinkTitle(context, target) : nothing}>${token.label}</a>`;
   }
   switch (token.type) {
     case "text": {
@@ -525,6 +545,16 @@ function pageForScope(scope: string): CampaignPageDefinition | undefined {
       (candidate) => normalizeIdentity(candidate) === normalized,
     ),
   );
+}
+
+/** Who a linked character is, title and name, for readers who forgot one of them. */
+function wikiLinkTitle(context: CampaignMarkdownContext, link: CampaignWikiLink) {
+  const record = campaignCollection(context.dataset, link.page.collection).records.find(
+    ({ key }) => key === link.key,
+  );
+  if (record === undefined) return nothing;
+  const { name, title, titleFirst } = recordNaming(link.page.collection, record);
+  return titleFirst ? `${title} · ${name}` : nothing;
 }
 
 function preferredWikiMatch(

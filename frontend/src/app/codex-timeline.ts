@@ -266,7 +266,12 @@ export class CodexTimeline extends LitElement {
                             ? nothing
                             : html`<div class="tl-card-chars">${uiIcon("characters")} ${charIDs
                                 .slice(0, 4)
-                                .map((id) => text(characters.get(id)?.["name"]) || id)
+                                .map(
+                                  (id) =>
+                                    text(characters.get(id)?.["name"]) ||
+                                    text(characters.get(id)?.["title"]) ||
+                                    id,
+                                )
                                 .join(
                                   ", ",
                                 )}${charIDs.length > 4 ? html` <span class="tl-more">+${charIDs.length - 4}</span>` : nothing}</div>`

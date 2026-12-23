@@ -212,6 +212,20 @@ export function campaignEnumColor(
   return cssHexColor(color);
 }
 
+/** The symbol configured for one enum value, or an empty string. */
+export function campaignEnumIcon(
+  campaign: CampaignDataset,
+  category: CampaignEnumCategory,
+  value: string,
+): string {
+  const stored = campaignEnumRecord(campaign, category)?.value;
+  const definition = Array.isArray(stored)
+    ? stored.find((candidate) => isRecord(candidate) && candidate["id"] === value)
+    : undefined;
+  const icon = isRecord(definition) ? definition["icon"] : undefined;
+  return typeof icon === "string" ? icon.trim() : "";
+}
+
 export function prepareCampaignEnumSave(
   campaign: CampaignDataset,
   detail: CampaignEnumSaveDetail,

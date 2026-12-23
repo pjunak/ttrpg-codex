@@ -6,7 +6,7 @@ import {
 } from "../core/markdown-drafts.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import { editorFieldsFor } from "./campaign-record-editor.js";
-import { recordValue, text } from "./campaign-projection.js";
+import { recordName } from "./record-name.js";
 import { recordHref, type CampaignPageDefinition } from "./routes.js";
 import { UiLocalizationController, uiText } from "./ui-localization.js";
 
@@ -126,7 +126,7 @@ export class CodexLocalDrafts extends LitElement {
       identity[2] === null
         ? uiText("New entry")
         : record
-          ? text(recordValue(record)["name"]) || record.key
+          ? recordName(record)
           : `${identity[2]} — ${uiText("draft.missingEntry")}`;
     const field =
       editorFieldsFor(this.page.collection).find((field) => field.key === identity[3])?.label ??

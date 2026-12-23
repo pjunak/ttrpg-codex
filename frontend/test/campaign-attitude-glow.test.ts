@@ -9,9 +9,9 @@ const ally = { color: "#4caf50", strength: 0.6 };
 const danger = { color: "#f00", strength: 1 };
 
 describe("preserved attitude glow visuals", () => {
-  it("uses the original portrait border rings and icon silhouettes without changing strength", () => {
+  it("draws a solid portrait border per attitude and keeps the icon silhouettes", () => {
     expect(attitudeRing([ally, danger])).toBe(
-      "0 0 10px 1px rgba(76, 175, 80, 0.6), 0 0 4px 1px rgba(76, 175, 80, 0.6), 0 0 10px 1px rgba(255, 0, 0, 1), 0 0 4px 1px rgba(255, 0, 0, 1)",
+      "0 0 0 2px #4caf50, 0 0 0 4px #f00, 0 0 10px 4px rgba(76, 175, 80, 0.6), 0 0 10px 4px rgba(255, 0, 0, 1)",
     );
     expect(attitudeFilter([ally])).toBe(
       "drop-shadow(0 0 10px rgba(76, 175, 80, 0.6)) drop-shadow(0 0 4px rgba(76, 175, 80, 0.6))",

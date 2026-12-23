@@ -144,6 +144,13 @@ export class CodexCharacterProfile extends LitElement {
       relationshipEditorRowsFor(this.campaign, this.record.key, this.canManageVisibility).length >
       0;
     const hasLocationRoles = locationRoleDrafts(value["locationRoles"]).length > 0;
+    // Without a name, the title is the heading. A party member's title holds the
+    // class and stays below the name.
+    const named = this.#hasValue("name") || !this.#hasValue("title"),
+      titled = named && this.#hasValue("title"),
+      party = entity.partyIdentity !== undefined;
+    const title = (className: string) =>
+      html`<div class=${className}>${this.#inline("title")}</div>`;
     const connected =
       ["faction", "location", "rank"].some((key) => this.#hasValue(key)) ||
       entity.attitudes.length > 0;
@@ -157,8 +164,8 @@ export class CodexCharacterProfile extends LitElement {
       })}
       <div class="record-reading-layout">
         <aside class="record-side"><header class="record-masthead">
-          <div class="record-masthead-copy"><span class="record-kind">${uiText("Character")}</span><h1 id="record-title" aria-label=${text(value["name"])}>${this.#inline("name")}</h1>
-            ${this.#hasValue("title") ? html`<div class="character-subtitle">${this.#inline("title")}</div>` : nothing}
+          <div class="record-masthead-copy"><span class="record-kind">${uiText("Character")}</span>${titled && !party ? title("record-kicker") : nothing}<h1 id="record-title" aria-label=${entity.name}>${this.#inline(named ? "name" : "title")}</h1>
+            ${titled && party ? title("character-subtitle") : nothing}
           </div>
           <div class="record-masthead-art">${artwork({
             source: previewResourceURL(entity.portrait),
@@ -280,6 +287,8 @@ export class CodexCharacterProfile extends LitElement {
   }
   #emptyDetails() {
     const keys = [
+      // An empty name with no title is already open for editing as the heading.
+      ...(this.#hasValue("title") ? ["name"] : []),
       "title",
       "species",
       "gender",
@@ -298,7 +307,12 @@ export class CodexCharacterProfile extends LitElement {
     </details>`;
   }
   #field(key: string): CampaignEditorField {
-    return editorFieldsFor("characters").find((field) => field.key === key)!;
+    const field = editorFieldsFor("characters").find((field) => field.key === key)!;
+    // Either one may be cleared while the other says who this is.
+    const other = key === "name" ? "title" : key === "title" ? "name" : undefined;
+    return other !== undefined && text(recordValue(this.record)[other]) === ""
+      ? { ...field, required: true }
+      : field;
   }
   #initial(key: string, record = this.record): unknown {
     const value = recordValue(record);

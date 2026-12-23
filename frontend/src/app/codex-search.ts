@@ -169,8 +169,9 @@ function searchResult(result: EntitySummary) {
   return html`
     <a class="search-result" href=${result.route}>
       <span>
+        ${result.titleFirst ? html`<span class="record-kicker">${result.title}</span>` : nothing}
         <strong>${result.name}</strong>
-        ${result.title === "" ? nothing : html`<small>${result.title}</small>`}
+        ${result.title === "" || result.titleFirst ? nothing : html`<small>${result.title}</small>`}
       </span>
       ${result.excerpt === "" ? nothing : html`<p>${result.excerpt}</p>`}
       ${result.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}

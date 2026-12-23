@@ -1,6 +1,6 @@
 import type { ActiveBrowserContribution } from "../addons/browser-sdk.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
-import { isRecord } from "../core/boundary.js";
+import { recordName } from "./record-name.js";
 import { campaignPages, recordHref } from "./routes.js";
 
 /** Labels and routes from the role-projected dataset, limited to approved grants. */
@@ -23,12 +23,10 @@ export function routeRecordReferences(
     for (const record of campaign?.collections.find(
       (collection) => collection.name === page.collection,
     )?.records ?? []) {
-      const value = record.value;
-      const name = isRecord(value) ? value["name"] : undefined;
       const reference = {
         collection: page.collection,
         id: record.key,
-        label: (typeof name === "string" && name.trim() ? name : record.key).slice(0, 200),
+        label: recordName(record).slice(0, 200),
         href: recordHref(page, record.key),
       };
       const size = encoder.encode(JSON.stringify(reference)).length;

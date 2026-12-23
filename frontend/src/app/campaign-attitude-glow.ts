@@ -7,11 +7,17 @@ export interface MarkerGlowLayer {
   readonly clipPath: string;
 }
 
+/** The portrait border that says how a character or place stands towards the party. */
 export function attitudeRing(attitudes: readonly GlowAttitude[]): string | undefined {
-  const layers = attitudes.flatMap((attitude) =>
-    glowLayers(attitude, 10).map(({ blur, color }) => `0 0 ${blur}px 1px ${color}`),
-  );
-  return layers.length ? layers.join(", ") : undefined;
+  const active = attitudes.filter((attitude) => attitude.strength > 0);
+  if (active.length === 0) return undefined;
+  // One solid line per attitude, from the portrait outwards, inside a soft glow.
+  const lines = active.map(({ color }, index) => `0 0 0 ${(index + 1) * 2}px ${color}`);
+  const glow = active.map((attitude) => {
+    const { blur, color } = glowLayers(attitude, 10)[0]!;
+    return `0 0 ${blur}px ${active.length * 2}px ${color}`;
+  });
+  return [...lines, ...glow].join(", ");
 }
 
 export function attitudeFilter(attitudes: readonly GlowAttitude[], blur = 10): string | undefined {

@@ -174,7 +174,6 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
       }
     return {
       ...character,
-      title: text(value["title"]),
       commandCount: commands.filter((edge) => edge.source === character.recordKey).length,
       commander: characterById.get(incoming[0]?.source ?? "")?.name ?? "",
       glow: factionColors.get(character.faction) ?? "",
