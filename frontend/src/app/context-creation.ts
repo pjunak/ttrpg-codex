@@ -33,7 +33,8 @@ export function contextualCreationFields(
     key = route.context.key;
   return {
     [action.field]: action.field === "locations" ? [key] : key,
-    visibility: recordValue(source)["visibility"] === "dm" ? "dm" : "public",
+    // What is added to a hidden entry starts hidden whatever new entries usually do.
+    ...(recordValue(source)["visibility"] === "dm" ? { visibility: "dm" } : {}),
     ...(action.target === "events"
       ? { sitting: latestTimelineSitting(timelineColumns(campaign)) }
       : {}),

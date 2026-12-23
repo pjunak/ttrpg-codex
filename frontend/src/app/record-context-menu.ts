@@ -14,6 +14,7 @@ import {
   type CampaignCharacterPatch,
 } from "./campaign-record-editor.js";
 import { audienceMenuItem } from "./codex-record-audience.js";
+import { vaultHref } from "./campaign-preparation.js";
 import { factionRankChains } from "./campaign-structured-editors.js";
 import { eventMapParent, hasEventPin, mapCoordinate, mapParent } from "./campaign-map.js";
 import { projectEntity, recordValue, stringList, text } from "./campaign-projection.js";
@@ -89,6 +90,13 @@ export function recordContextMenu(
     },
   ];
   if (!actions.canEdit) return { title: entity.name, items };
+  const vault = actions.canManageVisibility ? vaultHref(campaign, page.collection, key) : undefined;
+  if (vault !== undefined)
+    items.push({
+      label: uiText("preparation.openVault"),
+      icon: "external",
+      run: () => window.location.assign(vault),
+    });
   items.push({
     label: uiText("Edit"),
     icon: "edit",

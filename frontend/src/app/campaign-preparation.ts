@@ -1,0 +1,84 @@
+import {
+  campaignCollection,
+  type CampaignCollectionName,
+  type CampaignDataset,
+  type CampaignRecord,
+} from "../core/campaign-data.js";
+import type { CampaignMutation } from "../core/campaign-mutations.js";
+import { recordValue, text } from "./campaign-projection.js";
+
+/** The settings record holding how the DM prepares; players never receive it. */
+const key = "preparation";
+export const vaultNameLimit = 200;
+
+export interface CampaignPreparation {
+  /** The Obsidian vault's name, or empty when the campaign has none. */
+  readonly vault: string;
+  /** What the DM's new entries start as. */
+  readonly newEntries: "public" | "dm";
+}
+
+export interface CampaignPreparationSaveDetail extends CampaignPreparation {
+  readonly expectedRevision: number;
+}
+
+export class CampaignPreparationEditError extends Error {
+  override readonly name = "CampaignPreparationEditError";
+  constructor(readonly kind: "invalid" | "stale") {
+    super(`preparation settings are ${kind}`);
+  }
+}
+
+export function campaignPreparationRecord(campaign: CampaignDataset): CampaignRecord | undefined {
+  return campaignCollection(campaign, "settings").records.find((record) => record.key === key);
+}
+
+export function campaignPreparation(campaign: CampaignDataset): CampaignPreparation {
+  const value = recordValue(campaignPreparationRecord(campaign));
+  return Object.freeze({
+    vault: text(value["vault"]),
+    newEntries: value["newEntries"] === "public" ? "public" : "dm",
+  });
+}
+
+/** What a new entry starts as. Players' entries are always public. */
+export function newEntryVisibility(
+  campaign: CampaignDataset,
+  canManageVisibility: boolean,
+): "public" | "dm" {
+  return canManageVisibility ? campaignPreparation(campaign).newEntries : "public";
+}
+
+/**
+ * Opens the vault's search for the note whose `site` property names the
+ * record, so moving or renaming the note keeps the link working.
+ */
+export function vaultHref(
+  campaign: CampaignDataset,
+  collection: CampaignCollectionName,
+  recordKey: string,
+): string | undefined {
+  const { vault } = campaignPreparation(campaign);
+  if (vault === "") return undefined;
+  const site = `${collection}/${recordKey}`.replace(/[\\"]/gu, "\\$&");
+  return `obsidian://search?vault=${encodeURIComponent(vault)}&query=${encodeURIComponent(`["site":"${site}"]`)}`;
+}
+
+export function prepareCampaignPreparationSave(
+  campaign: CampaignDataset,
+  detail: CampaignPreparationSaveDetail,
+): CampaignMutation {
+  const vault = detail.vault.trim();
+  if (vault.length > vaultNameLimit || /[\r\n]/u.test(vault))
+    throw new CampaignPreparationEditError("invalid");
+  const record = campaignPreparationRecord(campaign);
+  if (detail.expectedRevision !== (record?.revision ?? 0))
+    throw new CampaignPreparationEditError("stale");
+  return Object.freeze({
+    operation: "put",
+    collection: "settings",
+    key,
+    expectedRevision: detail.expectedRevision,
+    value: Object.freeze({ ...recordValue(record), vault, newEntries: detail.newEntries }),
+  });
+}

@@ -16,6 +16,7 @@ import { uiPlural, uiText, uiSourceLabel } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
 import { renderStoredIcon, uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import "./codex-record-audience.js";
+import { vaultLink } from "./record-vault-link.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import "./codex-record-form.js";
 import "./codex-record-panel.js";
@@ -419,7 +420,7 @@ export class CodexRecordPage extends LitElement {
     </article>`;
     const audience =
       this.canManageVisibility && this.actorRole === "dm"
-        ? html`<codex-record-audience
+        ? html`${vaultLink(dataset, route.page.collection, record.key)}<codex-record-audience
       .record=${record} .collection=${route.page.collection} .disabled=${this.busy}></codex-record-audience>`
         : nothing;
     const facts = articleFacts(dataset, route.page.collection, value);

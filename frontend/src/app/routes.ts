@@ -255,6 +255,7 @@ export const settingsSlugs = [
   "language",
   "appearance",
   "party",
+  "preparation",
   "sidebar",
   "relationships",
   "genders",

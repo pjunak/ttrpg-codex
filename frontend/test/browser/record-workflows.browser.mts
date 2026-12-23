@@ -527,6 +527,73 @@ void test("revealing a record shows it, its links and its companion to players a
   assert.doesNotMatch(await playerData(), /reveal-baron|reveal-wolf|Hidden Baron/u);
 });
 
+void test("the DM's new entries start hidden and open their Obsidian note", async (t) => {
+  const dm = await open(t, "dm");
+  await dm.page.goto("/settings/preparation");
+  const panel = dm.page.locator("codex-preparation-settings");
+  assert.equal(await panel.getByRole("radio", { name: "Hidden", exact: true }).isChecked(), true);
+  await panel.getByLabel("Obsidian vault name", { exact: true }).fill("My notes");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await panel.getByRole("button", { name: "Save", exact: true }).waitFor();
+  await dm.page.waitForFunction(() => !document.querySelector<any>("codex-app")?.busy);
+
+  await dm.page.goto("/create/locations");
+  await dm.page.getByRole("textbox", { name: "Name", exact: true }).fill("Prepared keep");
+  assert.equal(
+    await dm.page.getByRole("radio", { name: "DM only", exact: true }).isChecked(),
+    true,
+  );
+  await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
+  const key = new URL(dm.page.url()).pathname.split("/").at(-1)!;
+  const note = new URL(
+    (await dm.page.getByRole("link", { name: "Obsidian", exact: true }).getAttribute("href"))!,
+  );
+  assert.equal(note.searchParams.get("vault"), "My notes");
+  assert.equal(note.searchParams.get("query"), `["site":"locations/${key}"]`);
+
+  // Joining the party settles visibility, so the form stops offering it.
+  await dm.page.goto("/create/characters");
+  await dm.page.locator('select[name="faction"]').selectOption("party");
+  await dm.page.getByText("Party characters are always visible", { exact: true }).waitFor();
+  assert.equal(await dm.page.locator('input[name="visibility"]').count(), 0);
+  await dm.page.locator('select[name="faction"]').selectOption("neutral");
+  assert.equal(
+    await dm.page.getByRole("radio", { name: "DM only", exact: true }).isChecked(),
+    true,
+  );
+
+  // A player creates for everyone and never learns about the vault.
+  const player = await open(t, "player", true);
+  assert.doesNotMatch(
+    JSON.stringify(await jsonResponse(await player.client.get("/api/campaign"))),
+    /My notes/u,
+  );
+  await player.page.goto("/create/locations");
+  await player.page.getByRole("textbox", { name: "Name", exact: true }).fill("Open camp");
+  await player.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await player.page.getByRole("heading", { name: "Open camp", exact: true }).waitFor();
+  assert.equal(await player.page.getByRole("link", { name: "Obsidian", exact: true }).count(), 0);
+
+  for (const width of [390, 1440]) {
+    await dm.page.setViewportSize({ width, height: 844 });
+    for (const [name, href] of [
+      ["preparation", "/settings/preparation"],
+      ["prepared", `/locations/${key}`],
+    ] as const) {
+      dm.page.once("dialog", (dialog) => void dialog.accept());
+      await dm.page.goto(href);
+      await dm.page.locator("codex-preparation-settings, .record-toolbar").first().waitFor();
+      assert.equal(
+        await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+        false,
+      );
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await dm.page.screenshot({ path: resolve(output, `${name}-${width}.png`) });
+    }
+  }
+});
+
 void test("a stale reveal is refused and leaves the record hidden", async (t) => {
   await put(admin, csrf, "stale-reveal", { name: "Stale reveal", visibility: "dm" });
   const dm = await open(t, "dm");

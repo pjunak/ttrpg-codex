@@ -418,11 +418,13 @@ codex-sidebar-settings {
   }
 }
 
-codex-party-settings {
+codex-party-settings,
+codex-preparation-settings {
   display: block;
   min-width: 0;
 }
-.settings-party-panel .settings-hint {
+.settings-party-panel .settings-hint,
+.settings-preparation-panel .settings-hint {
   font: var(--text-xs)/1.5 var(--font-ui);
   color: var(--text-muted);
 }

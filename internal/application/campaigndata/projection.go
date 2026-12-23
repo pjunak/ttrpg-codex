@@ -142,6 +142,9 @@ func closeRecord(
 	}
 
 	if record.Collection == campaign.Settings {
+		if record.Key == dmPreparation {
+			return nil, false, nil
+		}
 		value, err := closeSetting(record, ids[campaign.Locations])
 		return value, true, err
 	}
@@ -183,6 +186,10 @@ func removeUnavailableScalar(value map[string]any, reference campaign.ReferenceF
 		delete(value, field)
 	}
 }
+
+// dmPreparation holds how the DM prepares (what new entries start as and the
+// notes vault), which players have no use for.
+const dmPreparation = "preparation"
 
 func closeSetting(record campaign.Record, locationIDs map[string]struct{}) (json.RawMessage, error) {
 	switch record.Key {

@@ -26,6 +26,11 @@ import {
 } from "./campaign-map.js";
 import { CampaignPartyEditError, prepareCampaignPartySave } from "./campaign-party.js";
 import {
+  CampaignPreparationEditError,
+  newEntryVisibility,
+  prepareCampaignPreparationSave,
+} from "./campaign-preparation.js";
+import {
   CampaignRecordEditError,
   patchOverwritten,
   prepareCampaignRecordDelete,
@@ -346,6 +351,24 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
         failed: "settings.partyFailed",
       }),
   },
+  preparation: {
+    manage: () => true,
+    async write(context, detail) {
+      return {
+        results: await context.commit([prepareCampaignPreparationSave(context.campaign, detail)]),
+      };
+    },
+    failure: (cause) =>
+      settingFailure(
+        cause,
+        cause instanceof CampaignPreparationEditError ? cause.kind : undefined,
+        {
+          stale: "preparation.stale",
+          invalid: "preparation.invalid",
+          failed: "preparation.failed",
+        },
+      ),
+  },
   branding: {
     manage: () => true,
     async write(context, detail) {
@@ -396,7 +419,15 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
     // The shared map view and map configuration belong to the campaign owner.
     manage: (detail) => detail.kind === "view" || detail.kind === "config",
     async write(context, detail) {
-      return { results: await context.commit([prepareMapSave(context.campaign, detail)]) };
+      return {
+        results: await context.commit([
+          prepareMapSave(
+            context.campaign,
+            detail,
+            newEntryVisibility(context.campaign, context.canManage),
+          ),
+        ]),
+      };
     },
     failure: mapFailure,
   },

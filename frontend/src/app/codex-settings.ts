@@ -40,6 +40,7 @@ import "./codex-appearance-settings.js";
 import "./codex-language-settings.js";
 import "./codex-map-settings.js";
 import "./codex-party-settings.js";
+import "./codex-preparation-settings.js";
 import "./codex-sidebar-settings.js";
 import "./codex-addon-manager.js";
 import "./codex-credential-settings.js";
@@ -56,6 +57,7 @@ type SettingsCategory =
   | "appearance"
   | "maps"
   | "playerParty"
+  | "preparation"
   | "sidebar"
   | "addons"
   | "account"
@@ -66,6 +68,7 @@ const categorySlugs: Record<Exclude<SettingsCategory, "addons" | "maps">, Settin
   language: "language",
   appearance: "appearance",
   playerParty: "party",
+  preparation: "preparation",
   sidebar: "sidebar",
   relationshipTypes: "relationships",
   genders: "genders",
@@ -234,6 +237,10 @@ export class CodexSettings extends LitElement {
       return this.#shell(
         html`<codex-party-settings .campaign=${this.campaign} .busy=${this.busy}></codex-party-settings>`,
       );
+    if (this.activeCategory === "preparation")
+      return this.#shell(
+        html`<codex-preparation-settings .campaign=${this.campaign} .busy=${this.busy}></codex-preparation-settings>`,
+      );
     if (this.activeCategory === "maps")
       return this.#shell(html`<codex-map-settings .campaign=${this.campaign}
       .initialParentId=${this.mapTarget ?? null} .busy=${this.busy}></codex-map-settings>`);
@@ -329,6 +336,12 @@ export class CodexSettings extends LitElement {
               id: "playerParty" as const,
               label: this.#ui.t("settings.playerParty"),
               icon: "party" as const,
+              group: "campaign" as const,
+            },
+            {
+              id: "preparation" as const,
+              label: this.#ui.t("preparation.title"),
+              icon: "dm" as const,
               group: "campaign" as const,
             },
             {
@@ -773,6 +786,7 @@ export class CodexSettings extends LitElement {
       (this.canManageCampaign &&
         (category === "maps" ||
           category === "playerParty" ||
+          category === "preparation" ||
           category === "sidebar" ||
           category === "addons" ||
           category === "account" ||

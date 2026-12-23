@@ -7,6 +7,7 @@ import type { CampaignIdentitySaveDetail } from "./campaign-identity.js";
 import type { CampaignLanguageSaveDetail } from "./campaign-language.js";
 import type { MapSaveDetail, MapUploadDetail } from "./campaign-map.js";
 import type { CampaignPartySaveDetail } from "./campaign-party.js";
+import type { CampaignPreparationSaveDetail } from "./campaign-preparation.js";
 import type {
   CampaignCharacterPatch,
   CampaignRecordDeleteDetail,
@@ -31,6 +32,7 @@ export interface CampaignWrites {
   readonly "icon-packs": CampaignIconPacksSaveDetail;
   readonly language: CampaignLanguageSaveDetail;
   readonly party: CampaignPartySaveDetail;
+  readonly preparation: CampaignPreparationSaveDetail;
   readonly branding: BrandingSaveDetail;
   readonly sidebar: SidebarSaveDetail;
   readonly identity: CampaignIdentitySaveDetail;

@@ -30,7 +30,7 @@ export function breadcrumbs(crumbs: readonly Crumb[]) {
 export interface RecordToolbar {
   /** Save feedback, read out as it changes. */
   readonly status?: TemplateResult | typeof nothing | undefined;
-  /** Who sees the record, for the DM. */
+  /** The DM's own actions: the record's note and who sees the record. */
   readonly audience?: TemplateResult | typeof nothing | undefined;
   readonly edit?:
     { readonly label: string; readonly disabled?: boolean; readonly run: () => void } | undefined;

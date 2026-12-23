@@ -34,6 +34,7 @@ import { recordPictureKinds } from "./record-picture.js";
 import { saveCampaign } from "./campaign-writes.js";
 import type { CodexMarkdownEditor } from "./codex-markdown-editor.js";
 import type { CodexPortraitEditor } from "./codex-portrait-editor.js";
+import { newEntryVisibility } from "./campaign-preparation.js";
 import { contextualCreationFields, creationBackHref, creationSource } from "./context-creation.js";
 import {
   editorValue,
@@ -253,7 +254,9 @@ export class CodexRecordForm extends LitElement {
   #chips(value: Readonly<Record<string, unknown>>) {
     const visibility =
       collectionManagesVisibility(this.page.collection) && this.canManageVisibility
-        ? (this.#watched.get("visibility") ?? (value["visibility"] === "dm" ? "dm" : "public"))
+        ? this.#party(value)
+          ? "public"
+          : (this.#watched.get("visibility") ?? (value["visibility"] === "dm" ? "dm" : "public"))
         : undefined;
     return html`${this.#dirty ? html`<span class="record-form-chip" data-tone="accent">${uiText("save.draft")}</span>` : nothing}
       ${
@@ -383,7 +386,8 @@ export class CodexRecordForm extends LitElement {
   #openingValue(record: CampaignRecord | undefined): Readonly<Record<string, unknown>> {
     const route = this.route;
     if (record !== undefined || route.kind !== "create") return recordValue(record);
-    if (route.context) return contextualCreationFields(route, this.#snapshot);
+    const visibility = newEntryVisibility(this.#snapshot, this.canManageVisibility);
+    if (route.context) return { visibility, ...contextualCreationFields(route, this.#snapshot) };
     if (route.preset === "party") {
       const status = editorFieldsFor(this.page.collection).find(({ key }) => key === "status");
       return {
@@ -395,8 +399,8 @@ export class CodexRecordForm extends LitElement {
             : "",
       };
     }
-    if (route.preset === "event") return { sitting: route.sitting ?? 1 };
-    return {};
+    if (route.preset === "event") return { visibility, sitting: route.sitting ?? 1 };
+    return { visibility };
   }
 
   #locationMapControls(
@@ -417,7 +421,16 @@ export class CodexRecordForm extends LitElement {
     </section>`;
   }
 
+  /** The party's characters are always visible, so choosing the party settles it. */
+  #party(value: Readonly<Record<string, unknown>>): boolean {
+    return (
+      this.page.collection === "characters" &&
+      (this.#factionDraft ?? editorValue(value["faction"])) === "party"
+    );
+  }
+
   #visibility(value: Readonly<Record<string, unknown>>) {
+    if (this.#party(value)) return html`<p class="field-help">${uiText("audience.party")}</p>`;
     const dm = value["visibility"] === "dm";
     return html`<fieldset data-ui="choices" class="record-choices">
       <legend>${uiText("Visibility")}</legend>

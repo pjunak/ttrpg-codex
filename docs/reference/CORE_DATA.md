@@ -152,6 +152,14 @@ revision the menu opened with. Open pages follow without a reload, and every
 reference to the record appears or disappears with it. Party characters are
 always visible. The full form keeps the same choice for creation.
 
+`settings/preparation` (Settings → DM preparation) holds `newEntries`, what the
+DM's new entries start as (hidden unless set to `public`; a map pin placed as a
+new location follows it too), and `vault`, the name of the DM's Obsidian vault.
+Players never receive this record. With a vault named, every article shows the
+DM an Obsidian link that searches the vault for the note whose `site` property
+is `<collection>/<key>`. Notes carry that property; the site stores no path, so
+moving or renaming a note keeps the link.
+
 ### Private location notes
 
 The retained location field `notes` is DM-owned Markdown, separate from

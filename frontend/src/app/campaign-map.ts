@@ -318,7 +318,12 @@ export function mapEventPoints(
 function eventNumber(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
-export function prepareMapSave(campaign: CampaignDataset, detail: MapSaveDetail): CampaignMutation {
+/** `newVisibility` is what a location placed as a new pin starts as. */
+export function prepareMapSave(
+  campaign: CampaignDataset,
+  detail: MapSaveDetail,
+  newVisibility: "public" | "dm" = "public",
+): CampaignMutation {
   if (!Number.isSafeInteger(detail.expectedRevision) || detail.expectedRevision < 0)
     throw new CampaignMapEditError("invalid");
   if (detail.parentId !== null && mapLocationRecord(campaign, detail.parentId) === undefined)
@@ -394,7 +399,7 @@ export function prepareMapSave(campaign: CampaignDataset, detail: MapSaveDetail)
             parentId: detail.parentId,
             pinType: "custom",
             attitudes: [],
-            visibility: "public",
+            visibility: newVisibility,
           }
         : { ...recordValue(record) };
     if (detail.fields !== undefined) {

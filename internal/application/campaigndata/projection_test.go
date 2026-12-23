@@ -235,3 +235,23 @@ func assertStrings(t *testing.T, value any, want ...string) {
 		}
 	}
 }
+
+func TestPublicDatasetLeavesOutHowTheDMPrepares(t *testing.T) {
+	t.Parallel()
+	service, err := New(&fakeRepository{snapshot: campaign.Snapshot{Records: []campaign.Record{
+		{Collection: campaign.Settings, Key: "playerParty", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"name":"Owls"}`)},
+		{Collection: campaign.Settings, Key: "preparation", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"vault":"Notes"}`)},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for role, keys := range map[ViewRole][]string{
+		ViewPublic: {"playerParty"}, ViewDM: {"playerParty", "preparation"},
+	} {
+		dataset, err := service.Dataset(context.Background(), role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertRecordKeys(t, dataset, campaign.Settings, keys...)
+	}
+}
