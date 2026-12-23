@@ -1,4 +1,3 @@
-import { groupTwinRecords, twinRepresentatives } from "./campaign-twins.js";
 import { isRecord } from "../core/boundary.js";
 import { activityTimestamp } from "../core/campaign-activity.js";
 import {
@@ -83,39 +82,20 @@ export function recentCampaignActivity(
   dataset: CampaignDataset,
   maximum = 30,
 ): readonly EntitySummary[] {
-  const representatives = new Map(
-    campaignPages.map((page) => [
-      page.id,
-      twinRepresentatives(campaignCollection(dataset, page.collection).records),
-    ]),
-  );
-  const seen = new Set<string>();
   const project = entityProjector(dataset);
   return campaignPages
     .flatMap((page) =>
       campaignCollection(dataset, page.collection).records.map((record) => ({
-        page,
-        entity: project(record, page),
+        ...project(record, page),
       })),
     )
-    .map(({ page, entity }) => ({
-      page,
-      entity: { ...entity, updatedAt: activityTimestamp(entity.raw, entity.updatedAt) },
-    }))
-    .filter(({ entity }) => entity.updatedAt !== undefined)
+    .map((entity) => ({ ...entity, updatedAt: activityTimestamp(entity.raw, entity.updatedAt) }))
+    .filter(({ updatedAt }) => updatedAt !== undefined)
     .sort(
       (a, b) =>
-        Date.parse(b.entity.updatedAt!) - Date.parse(a.entity.updatedAt!) ||
-        a.entity.route.localeCompare(b.entity.route),
+        Date.parse(b.updatedAt!) - Date.parse(a.updatedAt!) || a.route.localeCompare(b.route),
     )
-    .filter(({ page, entity }) => {
-      const key = recordHref(page, representatives.get(page.id)!.get(entity.key)!);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, maximum)
-    .map(({ entity }) => entity);
+    .slice(0, maximum);
 }
 
 export function projectEntities(
@@ -123,7 +103,7 @@ export function projectEntities(
   page: CampaignPageDefinition,
 ): readonly EntitySummary[] {
   const project = entityProjector(dataset);
-  return groupTwinRecords(campaignCollection(dataset, page.collection).records).map((record) =>
+  return campaignCollection(dataset, page.collection).records.map((record) =>
     project(record, page),
   );
 }
@@ -264,7 +244,7 @@ export function projectDashboard(dataset: CampaignDataset): DashboardModel {
   const recent = recentCampaignActivity(dataset);
   const counts: Record<string, number> = {};
   for (const page of campaignPages) {
-    counts[page.id] = groupTwinRecords(campaignCollection(dataset, page.collection).records).length;
+    counts[page.id] = campaignCollection(dataset, page.collection).records.length;
   }
   return Object.freeze({
     identity: projectCampaignIdentity(dataset),

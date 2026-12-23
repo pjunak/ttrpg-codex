@@ -56,7 +56,7 @@ func TestPlayerMutationSanitizesAuthorityAndPrivateMetadata(t *testing.T) {
 	repository := &fakeRepository{snapshot: campaign.Snapshot{Records: []campaign.Record{{
 		Collection: campaign.Characters, Key: "alice", Revision: 4,
 		Visibility: campaign.VisibilityPublic,
-		Value:      raw(`{"id":"alice","visibility":"public","linkedTwinId":"alice-dm","addonData":{"sheet":{"hp":8},"notes":{"color":"blue"}}}`),
+		Value:      raw(`{"id":"alice","visibility":"public","addonData":{"sheet":{"hp":8},"notes":{"color":"blue"}}}`),
 	}}}, commit: campaign.Commit{ID: 9}}
 	service, err := New(repository)
 	if err != nil {
@@ -79,7 +79,7 @@ func TestPlayerMutationSanitizesAuthorityAndPrivateMetadata(t *testing.T) {
 	if err := json.Unmarshal(write.Mutations[0].Value, &value); err != nil {
 		t.Fatal(err)
 	}
-	if value["visibility"] != "public" || value["linkedTwinId"] != "alice-dm" {
+	if value["visibility"] != "public" {
 		t.Fatalf("managed fields = %#v", value)
 	}
 	addonData := value["addonData"].(map[string]any)
@@ -89,22 +89,15 @@ func TestPlayerMutationSanitizesAuthorityAndPrivateMetadata(t *testing.T) {
 	}
 }
 
-func TestMutationRejectsManagedTwinChangesAndHiddenPlayerTargets(t *testing.T) {
+func TestMutationRejectsHiddenPlayerTargets(t *testing.T) {
 	t.Parallel()
 	repository := &fakeRepository{snapshot: campaign.Snapshot{Records: []campaign.Record{
-		{Collection: campaign.Characters, Key: "alice", Revision: 1, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"alice","visibility":"public","linkedTwinId":"secret"}`)},
-		{Collection: campaign.Characters, Key: "secret", Revision: 1, Visibility: campaign.VisibilityDM, Value: raw(`{"id":"secret","visibility":"dm","linkedTwinId":"alice"}`)},
+		{Collection: campaign.Characters, Key: "alice", Revision: 1, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"alice","visibility":"public"}`)},
+		{Collection: campaign.Characters, Key: "secret", Revision: 1, Visibility: campaign.VisibilityDM, Value: raw(`{"id":"secret","visibility":"dm"}`)},
 	}}}
 	service, _ := New(repository)
 
-	_, err := service.Mutate(context.Background(), MutationAuthority{ActorID: "dm", Role: WriteDM}, []campaign.Mutation{{
-		Kind: campaign.Put, Collection: campaign.Characters, Key: "alice", ExpectedRevision: 1,
-		Value: raw(`{"id":"alice","visibility":"public","linkedTwinId":"other"}`),
-	}})
-	if !errors.Is(err, ErrManagedCampaignField) {
-		t.Fatalf("managed twin error = %v", err)
-	}
-	_, err = service.Mutate(context.Background(), MutationAuthority{ActorID: "player", Role: WritePlayer}, []campaign.Mutation{{
+	_, err := service.Mutate(context.Background(), MutationAuthority{ActorID: "player", Role: WritePlayer}, []campaign.Mutation{{
 		Kind: campaign.Put, Collection: campaign.Characters, Key: "secret", ExpectedRevision: 1,
 		Value: raw(`{"id":"secret","name":"guessed"}`),
 	}})
@@ -126,8 +119,7 @@ func TestMutationRejectsManagedTwinChangesAndHiddenPlayerTargets(t *testing.T) {
 func TestMutationPlansReferenceOwningDeleteAtomically(t *testing.T) {
 	t.Parallel()
 	repository := &fakeRepository{snapshot: campaign.Snapshot{Records: []campaign.Record{
-		{Collection: campaign.Characters, Key: "alice", Revision: 2, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"alice","visibility":"public","linkedTwinId":"alice-dm"}`)},
-		{Collection: campaign.Characters, Key: "alice-dm", Revision: 3, Visibility: campaign.VisibilityDM, Value: raw(`{"id":"alice-dm","visibility":"dm","linkedTwinId":"alice"}`)},
+		{Collection: campaign.Characters, Key: "alice", Revision: 2, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"alice","visibility":"public"}`)},
 		{Collection: campaign.Relationships, Key: relationshipKey("alice", "bob", "ally"), Revision: 4, Visibility: campaign.VisibilityPublic, Value: raw(`{"source":"alice","target":"bob","type":"ally","visibility":"public"}`)},
 		{Collection: campaign.Events, Key: "arrival", Revision: 5, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"arrival","characters":["alice","bob"]}`)},
 		{Collection: campaign.Artifacts, Key: "crown", Revision: 6, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"crown","ownerCharacterId":"alice"}`)},
@@ -142,13 +134,8 @@ func TestMutationPlansReferenceOwningDeleteAtomically(t *testing.T) {
 		t.Fatalf("compound delete = %v; writes = %+v", err, repository.writes)
 	}
 	writes := repository.writes[0].Mutations
-	if len(writes) != 6 || writes[0].Kind != campaign.Delete || writes[0].Key != "alice" ||
-		writes[1].Key != "alice-dm" || writes[1].ExpectedRevision != 3 {
+	if len(writes) != 5 || writes[0].Kind != campaign.Delete || writes[0].Key != "alice" {
 		t.Fatalf("compound write plan = %+v", writes)
-	}
-	twin := mutationObject(t, writes, campaign.Characters, "alice-dm")
-	if _, exists := twin["linkedTwinId"]; exists {
-		t.Fatalf("twin link survived: %#v", twin)
 	}
 	event := mutationObject(t, writes, campaign.Events, "arrival")
 	if characters := event["characters"].([]any); len(characters) != 1 || characters[0] != "bob" {

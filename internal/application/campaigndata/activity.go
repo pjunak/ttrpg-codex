@@ -116,7 +116,7 @@ func activityRecords(snapshot campaign.Snapshot) map[string]campaign.Record {
 
 func activityObject(record campaign.Record) map[string]any {
 	value, _ := objectValue(record.Value)
-	for _, key := range []string{"id", "updatedAt", "lastChange", "linkedTwinId"} {
+	for _, key := range []string{"id", "updatedAt", "lastChange"} {
 		delete(value, key)
 	}
 	for key, item := range value {

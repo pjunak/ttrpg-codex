@@ -41,7 +41,6 @@ import { artwork } from "../ui/artwork.js";
 import { renderStoredIcon, uiArt } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
-import { versionMenuItems } from "./codex-record-twins.js";
 import { confirmDiscardUnsavedEdit, reportEditState, type EditState } from "./unsaved-edit.js";
 import type { CodexInlineField, InlineControl, InlineProjection } from "./codex-inline-field.js";
 import { InlineDraftController, type InlineDraft } from "./inline-draft.js";
@@ -153,7 +152,7 @@ export class CodexCharacterProfile extends LitElement {
         status: this.canEdit
           ? html`<span class="character-save-status" data-state=${this.#feedback() === uiText("save.saved") ? "saved" : "active"}><span role="status">${this.#feedback()}</span>${this.#undo ? html`<button type="button" class="ui-action" data-ui-variant="quiet" ?disabled=${this.#saves > 0} @click=${this.#undoSave}>${uiText("Undo")}</button>` : nothing}</span>`
           : undefined,
-        versions: this.headerExtras as TemplateResult | undefined,
+        audience: this.headerExtras as TemplateResult | undefined,
         menu: () => this.#moreActions(),
       })}
       <div class="record-reading-layout">
@@ -176,7 +175,7 @@ export class CodexCharacterProfile extends LitElement {
               : nothing
           }</div>
           ${renderRecordBadges(entity)}</header>
-          ${this.#panelHere("portrait", "visibility")}
+          ${this.#panelHere("portrait")}
           <dl class="record-facts">${this.#facts(["species", "gender", "age", "status", "tags"].filter((key) => this.#hasValue(key)))}</dl>
           ${
             connected
@@ -581,14 +580,12 @@ export class CodexCharacterProfile extends LitElement {
       ${
         this.panel === "portrait"
           ? html`<codex-portrait-editor .portrait=${value["portrait"]} .disabled=${this.#panelSaving}></codex-portrait-editor>`
-          : this.panel === "visibility"
-            ? html`<label>${uiText("Visibility")}<select name="visibility"><option value="public" ?selected=${value["visibility"] !== "dm"}>${uiText("Public")}</option><option value="dm" ?selected=${value["visibility"] === "dm"}>${uiText("DM only")}</option></select></label>`
-            : this.panel === "relationships"
-              ? html`<campaign-relationship-editor .campaign=${this.#panelCampaign} .character=${base} .canManageVisibility=${this.canManageVisibility} .recordIdentity=${`${base.key}:${base.revision}:relationships`}></campaign-relationship-editor>`
-              : this.panel === "attitudes"
-                ? html`<label class="character-panel-field"><span>${uiText("Attitudes toward the party")}</span>
+          : this.panel === "relationships"
+            ? html`<campaign-relationship-editor .campaign=${this.#panelCampaign} .character=${base} .canManageVisibility=${this.canManageVisibility} .recordIdentity=${`${base.key}:${base.revision}:relationships`}></campaign-relationship-editor>`
+            : this.panel === "attitudes"
+              ? html`<label class="character-panel-field"><span>${uiText("Attitudes toward the party")}</span>
                 <select name="attitude" multiple data-ui="chips">${editorOptionsFor(this.campaign, this.#field("attitudes"), this.record.key).map((option) => html`<option value=${option.value} ?selected=${Array.isArray(value["attitudes"]) && value["attitudes"].some((item) => isRecord(item) && item["id"] === option.value)}>${option.label}</option>`)}</select></label>`
-                : html`<campaign-structured-field .campaign=${this.#panelCampaign} .field=${this.#field(this.panel)} .record=${value} .factionId=${text(value["faction"])} .recordIdentity=${`${base.key}:${base.revision}:${this.panel}`}></campaign-structured-field>`
+              : html`<campaign-structured-field .campaign=${this.#panelCampaign} .field=${this.#field(this.panel)} .record=${value} .factionId=${text(value["faction"])} .recordIdentity=${`${base.key}:${base.revision}:${this.panel}`}></campaign-structured-field>`
       }
       ${this.#panelError ? html`<p role="alert">${this.#panelError}</p>` : nothing}
       <div class="character-local-actions"><button class="ui-action" type="button" ?disabled=${this.#panelSaving} @click=${this.#cancelPanel}>${uiText("Cancel")}</button><button type="button" class="ui-action" data-ui-variant="primary" ?disabled=${this.#panelSaving} @click=${this.#savePanel}>${uiText("Save changes")}</button></div>
@@ -620,13 +617,7 @@ export class CodexCharacterProfile extends LitElement {
         return;
       }
       patch = { ...patch, portrait };
-    } else if (this.panel === "visibility")
-      patch = {
-        ...patch,
-        visibility:
-          section.querySelector<HTMLSelectElement>("select")?.value === "dm" ? "dm" : "public",
-      };
-    else if (this.panel === "relationships")
+    } else if (this.panel === "relationships")
       patch = {
         ...patch,
         relationships: section
@@ -663,19 +654,13 @@ export class CodexCharacterProfile extends LitElement {
     );
     return chain ? `${chain.name} — ${text(value["rank"])}` : text(value["rank"]);
   }
-  /** The edits besides the sheet itself; the DM also unlinks the record's versions here. */
+  /** The edits besides the sheet itself. */
   #moreActions() {
     if (!this.canEdit) return [];
     return [
       ...(this.wikiOpen ? [] : [{ label: uiText("Edit wiki"), run: this.#openWiki }]),
       { label: uiText("Edit all fields"), run: this.#editAll },
       { label: uiText("Portrait"), run: () => this.#openPanel("portrait") },
-      ...(this.canManageVisibility
-        ? [{ label: uiText("Visibility"), run: () => this.#openPanel("visibility") }]
-        : []),
-      ...(this.canManageVisibility && this.actorRole === "dm"
-        ? versionMenuItems(this, this.record).map((item) => ({ ...item, separator: true }))
-        : []),
     ];
   }
   readonly #editAll = (): void => {

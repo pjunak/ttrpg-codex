@@ -94,6 +94,18 @@ describe("record context menus", () => {
     ]);
   });
 
+  it("lets only the DM reveal or hide a whole record", () => {
+    const labels = (canManageVisibility: boolean) =>
+      recordContextMenu(
+        campaign,
+        characters,
+        "ryn",
+        actions({ canManageVisibility }).value,
+      )!.items.map((item) => item.label);
+    expect(labels(true)).toContain("Hide from players");
+    expect(labels(false)).not.toContain("Hide from players");
+  });
+
   it("disables writes with a reason while another edit is open", () => {
     const menu = recordContextMenu(
       campaign,

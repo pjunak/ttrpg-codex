@@ -409,38 +409,6 @@ void test("a new event is listed last in its session, and the toolbar adds to th
   ]);
 });
 
-void test("DM timeline displays the reciprocal twin once and reorders only that visible event", async (t) => {
-  const { page, writes } = await fixture(t, { role: "dm" });
-  event("event-0").value.linkedTwinId = "dm-event";
-  collection("events").records.push({
-    key: "dm-event",
-    revision: 5,
-    value: {
-      id: "dm-event",
-      name: "The hidden expedition",
-      sitting: 1,
-      order: 1,
-      visibility: "dm",
-      linkedTwinId: "event-0",
-      secretNotes: "Retain the DM notes.",
-    },
-  });
-  await page.reload();
-  await card(page, "dm-event").waitFor();
-  assert.equal(await card(page, "event-0").count(), 0);
-  await page.getByRole("button", { name: "Edit timeline" }).click();
-  await page
-    .getByRole("combobox", { name: "Move The hidden expedition to session", exact: true })
-    .selectOption("2");
-  await saveOrder(page);
-  assert.equal(writes.length, 1);
-  assert.ok(writes[0].every((mutation) => mutation.key !== "event-0"));
-  assert.equal(event("dm-event").value.sitting, 2);
-  assert.equal(event("dm-event").value.linkedTwinId, "event-0");
-  assert.equal(event("dm-event").value.secretNotes, "Retain the DM notes.");
-  assert.equal(event("event-0").revision, 3);
-});
-
 void test("empty timelines keep an initial session and a way to create the first event", async (t) => {
   const { page, writes } = await fixture(t);
   await publish(page, () => {

@@ -498,46 +498,29 @@ void test("record pages centre their frame and keep the trail and actions on one
   }
 });
 
-void test("the version switch colours the version on screen and marks a missing one", async (t) => {
+void test("the audience button carries its audience's colour and offers one change", async (t) => {
   const page = await fixture(t, { width: 1440, height: 1000 }, "dm");
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("codex-navigate", { cancelable: true, detail: { href: "/characters/ryn" } }),
     ),
   );
-  await page.getByTitle("Showing the player version", { exact: true }).waitFor();
-  const missing = page.getByRole("button", { name: "Add a DM version", exact: true });
-  const look = await page.evaluate(() => {
-    const current = document.querySelector(".record-version.is-current")!,
-      absent = document.querySelector(".record-version.is-missing")!,
-      probe = document.createElement("span");
+  const button = page.getByTitle("Players see this entry", { exact: true });
+  await button.waitFor();
+  const look = await button.evaluate((element) => {
+    const probe = document.createElement("span");
     probe.style.color = "var(--color-success)";
     document.body.append(probe);
     const players = getComputedStyle(probe).color;
     probe.remove();
-    return {
-      current: getComputedStyle(current).color,
-      players,
-      border: getComputedStyle(absent).borderTopStyle,
-      plus: getComputedStyle(absent, "::after").content,
-    };
+    return { current: getComputedStyle(element).color, players };
   });
-  assert.equal(look.current, look.players, "the player version on screen is green");
-  assert.equal(look.border, "dashed", "a missing version is dashed");
-  assert.match(look.plus, /\+/u, "a missing version carries a plus");
-  await missing.click();
-  const menu = page.getByRole("menu", { name: "No DM version yet", exact: true });
+  assert.equal(look.current, look.players, "a record players see is green");
+  await button.click();
+  const menu = page.getByRole("menu", { name: "Players see this entry", exact: true });
   await menu.waitFor();
-  assert.deepEqual(await menu.locator(".ui-menu-label").allTextContents(), [
-    "Create DM version",
-    "Link an existing DM record",
-  ]);
+  assert.deepEqual(await menu.locator(".ui-menu-label").allTextContents(), ["Hide from players"]);
   await page.keyboard.press("Escape");
-  await page.locator(".record-toolbar").getByRole("button", { name: "More actions" }).click();
-  assert.equal(
-    (await page.getByRole("menu").locator(".ui-menu-label").allTextContents())[0],
-    "Edit wiki",
-  );
 });
 
 void test("skip link moves focus into the campaign without changing its route", async (t) => {

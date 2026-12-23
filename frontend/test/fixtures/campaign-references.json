@@ -12,9 +12,7 @@
         "kind": "one"
       }
     ],
-    "dmOnly": [
-      "linkedTwinId"
-    ]
+    "dmOnly": null
   },
   "characters": {
     "references": [
@@ -44,9 +42,7 @@
         "idField": "locationId"
       }
     ],
-    "dmOnly": [
-      "linkedTwinId"
-    ]
+    "dmOnly": null
   },
   "events": {
     "references": [
@@ -75,15 +71,7 @@
         ]
       }
     ],
-    "dmOnly": [
-      "linkedTwinId"
-    ]
-  },
-  "factions": {
-    "references": null,
-    "dmOnly": [
-      "linkedTwinId"
-    ]
+    "dmOnly": null
   },
   "historicalEvents": {
     "references": [
@@ -98,9 +86,7 @@
         "kind": "many"
       }
     ],
-    "dmOnly": [
-      "linkedTwinId"
-    ]
+    "dmOnly": null
   },
   "locations": {
     "references": [
@@ -125,7 +111,6 @@
       }
     ],
     "dmOnly": [
-      "linkedTwinId",
       "notes"
     ]
   },
@@ -142,20 +127,6 @@
         "kind": "many"
       }
     ],
-    "dmOnly": [
-      "linkedTwinId"
-    ]
-  },
-  "pantheon": {
-    "references": null,
-    "dmOnly": [
-      "linkedTwinId"
-    ]
-  },
-  "relationships": {
-    "references": null,
-    "dmOnly": [
-      "linkedTwinId"
-    ]
+    "dmOnly": null
   }
 }

@@ -48,8 +48,8 @@ never record bodies or private keys.
 
 Ordinary creation and editing of visibility-bearing records stamp `updatedAt`
 from the server clock as Unix milliseconds. Client-supplied or stale timestamps
-cannot forge the save time. Derived reference changes
-and twin operations use the same timestamp representation.
+cannot forge the save time. Derived reference changes use the same timestamp
+representation.
 
 The transaction planner also owns `lastChange` metadata with
 `contractVersion: "activity.v1"` and separate `dm`/`public` summaries. Each summary
@@ -80,7 +80,7 @@ record becomes private on desktop and phone. See the
 
 The application layer publishes `GET /api/campaign` as
 `campaign-data.v1`. Anonymous and player requests receive a closed public
-projection: DM records are removed, `linkedTwinId` is stripped, references to
+projection: DM records are removed, references to
 hidden identities are removed, and relationship/map settings are filtered so
 they cannot disclose hidden records. A DM session receives the exact stored
 snapshot. The transport never accepts a requested role; authority comes only
@@ -130,54 +130,27 @@ private record keys stay internal.
 Before one atomic SQLite transaction, the application service:
 
 - forces player-created/edited visibility to the existing public space,
-  preserves server-owned twin links, and merges
+  and merges
   omitted add-on namespaces;
 - treats guessed hidden and missing references alike, and rejects player
   references outside the current public identity graph;
-- prevents generic writes from creating, changing, or dropping twin links;
 - keeps location connections symmetric while preserving a player's existing
   links to peers that are not visible/editable to that player;
 - expands character, location, faction and event deletion into reference cleanup,
-  including twins, relationships, maps, settings, ownership, and audit marks;
+  including relationships, maps, settings, ownership, and audit marks;
 - rechecks every requested and derived expected revision in the storage
   transaction, so a race rolls the complete plan back.
 
-Twin lifecycle is intentionally outside the generic record endpoint.
-`POST /api/campaign/twins` accepts the exact `campaign-twin.v1` create, link,
-or unlink contract. It requires a real DM who is also currently acting as DM,
-plus the session-bound CSRF token. Create uses a server-generated opaque key;
-link requires revisions for both existing records; unlink discovers and
-revision-checks the reciprocal record from the same snapshot. The application
-service enforces supported collections, opposite visibility, and reciprocal
-links, then writes both sides in one SQLite transaction. Generic campaign
-writes remain unable to edit `linkedTwinId`.
+### Revealing and hiding a record
 
-### Twin reading and management
-
-DM articles show a two-icon version switch in the page's top-right actions
-(shield for the DM version, eye for the player version). The version on screen
-is filled in its audience's colour, purple for the DM and green for players.
-The other version opens its counterpart, or, while there is none, is dashed and
-marked with a plus; it then opens a menu that creates the copy (saying whether
-only the DM or the players see it) or links an existing unlinked record of the
-other audience. **Unlink versions** under More actions unlinks a linked pair and
-keeps both records. This works for every supported collection, through the
-existing twin API and session authority. Open core/add-on edits must be saved or
-cancelled first. The menu acts on the revisions it opened with, so stale changes
-are rejected; an uncertain response refreshes the records and is never repeated
-automatically.
-
-Collections, totals, faction member counts and timeline share reciprocal-pair
-grouping: an available DM version represents its public counterpart. A missing,
-one-way or same-visibility link never hides a survivor. Exact article URLs for
-both sides remain addressable. Search examines both names and returns the best
-matching version once; activity returns the latest changed side once. Recent
-search suggestions group aliases while stored navigation keeps exact identity.
-Player-projected records contain neither DM counterparts nor twin metadata.
-
-The real-host record-workflow browser tests cover creation, navigation, reload,
-unlink/relink, role isolation, stale review and a committed write with a lost
-response. Pure projection tests cover malformed pairs, counts and search aliases.
+Every record exists once ([ADR-0010](../decisions/0010-one-record-revealed-whole.md)).
+The DM prepares it hidden and reveals it whole; there are no hidden parts and no
+separate player copies. DM articles show who sees the record in the page's
+top-right actions: a purple shield (**Hidden**) or a green eye (**Visible**).
+The button and the record's right-click menu reveal or hide it, against the
+revision the menu opened with. Open pages follow without a reload, and every
+reference to the record appears or disappears with it. Party characters are
+always visible. The full form keeps the same choice for creation.
 
 ### Private location notes
 
@@ -255,7 +228,7 @@ or polymorphic-owner reference that points to a DM-only record before commit.
 Unavailable values supplied by the player are ignored when that field already
 contains a hidden reference, avoiding both accidental deletion and a hidden-ID
 oracle. Visible references still use the normal validation and compound
-policies. The host also re-applies authorization, visibility, identity, twin,
+policies. The host also re-applies authorization, visibility, identity,
 reference, and revision policy; browser validation is only an earlier usability
 boundary.
 
@@ -339,16 +312,14 @@ historical events remain a separate archive. Columns use stored `sitting`
 numbers and stable `order` sorting. Missing, zero, or invalid session numbers
 display in session 1 without rewriting the stored value. Empty columns remain
 visible through session 200; larger sparse timelines show occupied sessions
-and the first session without allocating every intervening number. A reciprocal
-DM twin represents its public counterpart only when both are in the current
-projection, matching the old board.
+and the first session without allocating every intervening number.
 
 Drag, up/down buttons, and session selectors produce a local order draft. The
 opening event keys and revisions are captured before the first move (or drag
 start); live refresh cannot replace that draft. Save checks the snapshot against
 the currently loaded projection, then submits changed records in one existing
 optimistic transaction. Only affected sessions are renumbered. Record content,
-map placement, references, twin links, and extension fields are retained; the
+map placement, references, and extension fields are retained; the
 server continues to enforce hidden-field preservation and write authority.
 Per-record revision checks protect writes that race after the browser's check;
 this does not add a collection-membership lock. Moves above the existing
@@ -366,7 +337,7 @@ shows only session 1 until it has an event. Navigation and
 timeline messages use the English/Czech catalogs. Preparation tests live in
 `frontend/test/campaign-timeline.test.ts`; production browser scenarios in
 `frontend/test/browser/timeline.browser.mts` cover desktop/phone layout, native
-drag, keyboard moves, reload, empty and DM-twin views, creation/edit/deletion,
+drag, keyboard moves, reload, empty views, creation/edit/deletion,
 anonymous access, live conflicts, failed saves, and navigation guards.
 The four additive timeline slots mount add-on elements
 with bounded, permission-filtered event identities. `installed-timeline.browser.mts`

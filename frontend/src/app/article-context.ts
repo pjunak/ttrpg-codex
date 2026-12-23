@@ -6,7 +6,6 @@ import {
 } from "../core/campaign-data.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
 import { projectEntity, recordValue, stringList, text } from "./campaign-projection.js";
-import { groupTwinRecords, twinRepresentatives } from "./campaign-twins.js";
 import { campaignPages } from "./routes.js";
 import { uiText } from "./ui-localization.js";
 import { storedIconName } from "../ui/icons/index.js";
@@ -92,18 +91,6 @@ export function articleOwner(
   return collection ? articleReferences(campaign, collection, value["ownerId"]) : [];
 }
 
-function identityKeys(records: readonly CampaignRecord[], key: string): ReadonlySet<string> {
-  const representatives = twinRepresentatives(records),
-    representative = representatives.get(key);
-  return new Set(
-    representative === undefined
-      ? [key]
-      : records
-          .filter((record) => representatives.get(record.key) === representative)
-          .map((record) => record.key),
-  );
-}
-
 export function articleContext(
   campaign: CampaignDataset,
   collection: string,
@@ -112,11 +99,10 @@ export function articleContext(
   const records = campaign.collections.find((item) => item.name === collection)?.records ?? [];
   const record = records.find((record) => record.key === key);
   if (!record) return [];
-  const value = recordValue(record),
-    keys = identityKeys(records, key);
+  const value = recordValue(record);
   const sections: ArticleContextSection[] = [];
   const references = (name: string, matching: readonly CampaignRecord[]) =>
-    groupTwinRecords(matching).map((record) => articleReference(campaign, name, record.key));
+    matching.map((record) => articleReference(campaign, name, record.key));
   const add = (id: string, title: string, entries: readonly ArticleReference[]) => {
     if (entries.length) sections.push({ id, title, groups: [{ entries }] });
   };
@@ -153,8 +139,8 @@ export function articleContext(
       uiText("context.children"),
       references(
         "locations",
-        matching("locations", (item) => keys.has(text(item["parentId"]))).filter(
-          (record) => !keys.has(record.key),
+        matching("locations", (item) => text(item["parentId"]) === key).filter(
+          (record) => record.key !== key,
         ),
       ),
     );
@@ -163,7 +149,7 @@ export function articleContext(
       uiText("context.residents"),
       references(
         "characters",
-        matching("characters", (item) => keys.has(text(item["location"]))),
+        matching("characters", (item) => text(item["location"]) === key),
       ),
     );
   }
@@ -174,7 +160,7 @@ export function articleContext(
       uiText("context.events"),
       references(
         "events",
-        matching("events", (item) => stringList(item[field]).some((key) => keys.has(key))),
+        matching("events", (item) => stringList(item[field]).includes(key)),
       ),
     );
   }
@@ -187,15 +173,13 @@ export function articleContext(
         "companions",
         matching(
           "companions",
-          (item) => item["ownerType"] === owner && keys.has(text(item["ownerId"])),
+          (item) => item["ownerType"] === owner && text(item["ownerId"]) === key,
         ),
       ),
     );
   }
   if (collection === "factions") {
-    const members = groupTwinRecords(
-      matching("characters", (item) => keys.has(text(item["faction"]))),
-    );
+    const members = matching("characters", (item) => text(item["faction"]) === key);
     const chains = Array.isArray(value["rankChains"]) ? value["rankChains"].filter(isRecord) : [];
     const assigned = new Set<string>(),
       groups: ArticleContextGroup[] = [];

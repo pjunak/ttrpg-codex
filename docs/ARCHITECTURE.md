@@ -53,8 +53,7 @@ people signed in. State-changing requests additionally require a session-bound
 
 Core collections retain their established list or keyed shapes. SQLite stores
 each opaque JSON record with a stable key, order, visibility, revision, and
-audit metadata. Application commands plan ordinary mutations, twin operations,
-and enum cascades before one transaction commits the complete effect.
+audit metadata. Application commands plan ordinary mutations and enum cascades before one transaction commits the complete effect.
 
 Reads return either the authoritative DM dataset or a reference-closed player
 projection. Unknown JSON fields survive edits. Optimistic revisions reject

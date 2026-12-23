@@ -17,8 +17,8 @@ questions a decision has to answer. Add observations as they come up.
 No record has a knowledge level: the owner removed it from characters and
 then from locations, because it was rarely used and locations never used it.
 Every reader sees the whole of a record visible to them; secrecy uses record
-visibility and DM/player twins
-([core data](../reference/CORE_DATA.md#twin-reading-and-management)).
+visibility only
+([core data](../reference/CORE_DATA.md#revealing-and-hiding-a-record)).
 
 ### Facts, questions and clues
 

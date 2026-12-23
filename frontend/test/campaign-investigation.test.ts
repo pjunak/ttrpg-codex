@@ -116,24 +116,22 @@ describe("investigation reading", () => {
     }
     expect(JSON.stringify(data)).toBe(before);
   });
-  it("combines role-projected sources and prefers available twins", () => {
+  it("combines role-projected sources into one list", () => {
     const publicCase = record("case/%2F", {
       name: "Veřejná záhada",
       questions: ["Public clue?"],
       visibility: "public",
-      linkedTwinId: "dm",
     });
     const dmCase = record("dm", {
       name: "Tajná záhada",
       questions: [{ text: "Kde je strážce?", answer: "U brány" }],
       visibility: "dm",
-      linkedTwinId: "case/%2F",
     });
     const characters = [
       record("known", { name: "Žofie", unknown: [{ text: "Kde je Žofie?", answer: "" }] }),
     ];
     const dm = investigationQueue(dataset({ mysteries: [publicCase, dmCase], characters }));
-    expect(dm.map((item) => item.source)).toEqual(["Žofie", "Tajná záhada"]);
+    expect(dm.map((item) => item.source)).toEqual(["Žofie", "Veřejná záhada", "Tajná záhada"]);
     expect(
       investigationQueue(dataset({ mysteries: [publicCase, dmCase], characters }), "STRAZCE"),
     ).toHaveLength(1);

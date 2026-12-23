@@ -8,7 +8,6 @@ import {
   type CampaignEnumDeleteMutation,
   type CampaignMutation,
   type CampaignMutationResult,
-  type CampaignTwinMutation,
 } from "../core/campaign-mutations.js";
 import type { MediaKind } from "../core/media.js";
 import {
@@ -58,7 +57,6 @@ export interface CampaignWriteContext {
   readonly csrfToken: string;
   readonly signal: AbortSignal;
   commit(mutations: readonly CampaignMutation[]): Promise<readonly CampaignMutationResult[]>;
-  mutateTwin(mutation: CampaignTwinMutation): Promise<readonly CampaignMutationResult[]>;
   deleteEnumItem(mutation: CampaignEnumDeleteMutation): Promise<readonly CampaignMutationResult[]>;
   /** Uploads a media file and returns its URL. */
   upload(kind: MediaKind, target: string, file: File): Promise<string>;
@@ -194,17 +192,6 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
             true,
           )
         : failed(uiText("The entry could not be saved: {0}", { "0": uiRequestError(cause) }));
-    },
-  },
-  twin: {
-    manage: () => true,
-    async write(context, mutation) {
-      return { results: await context.mutateTwin(mutation), message: uiText("twins.saved") };
-    },
-    failure(cause) {
-      return conflictResponse(cause)
-        ? failed(uiText("twins.stale"), true)
-        : failed(uiText("twins.failed"));
     },
   },
   enum: {

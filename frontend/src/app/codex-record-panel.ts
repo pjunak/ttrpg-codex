@@ -8,24 +8,19 @@ import { UiLocalizationController, uiText } from "./ui-localization.js";
 import { reportEditState } from "./unsaved-edit.js";
 import "./codex-portrait-editor.js";
 
-export type RecordPanelKind = "picture" | "visibility";
-
 /**
- * A record page's small edit panel for a faction's picture or a record's
- * visibility, opened beside what it edits. It saves one in-place patch
+ * A record page's small edit panel for its picture, opened beside it. It saves one in-place patch
  * against the record it opened with; `record-panel-closed` ends it.
  */
 export class CodexRecordPanel extends LitElement {
   static override properties = {
     record: { attribute: false },
     collection: { attribute: false },
-    kind: { attribute: false },
     saving: { state: true },
     error: { state: true },
   };
   declare record: CampaignRecord;
   declare collection: CampaignCollectionName;
-  declare kind: RecordPanelKind;
   declare private saving: boolean;
   declare private error: string;
   #dirty = false;
@@ -53,19 +48,10 @@ export class CodexRecordPanel extends LitElement {
   }
   protected override render() {
     const value = recordValue(this.record);
-    const dm = value["visibility"] === "dm";
     return html`<section class="character-section-editor record-panel" @input=${this.#changed} @change=${this.#changed}>
       <fieldset ?disabled=${this.saving}>
-        ${
-          this.kind === "picture"
-            ? html`<codex-portrait-editor .noun=${"picture"} .fallback=${text(value["badge"])}
-              .portrait=${value["portrait"]} .disabled=${this.saving}></codex-portrait-editor>`
-            : html`<fieldset data-ui="choices" class="record-choices">
-              <legend>${uiText("Visibility")}</legend>
-              <label><input type="radio" name="visibility" value="public" ?checked=${!dm} />${uiText("Public")}</label>
-              <label><input type="radio" name="visibility" value="dm" ?checked=${dm} />${uiText("DM only")}</label>
-            </fieldset>`
-        }
+        <codex-portrait-editor .noun=${"picture"} .fallback=${text(value["badge"])}
+          .portrait=${value["portrait"]} .disabled=${this.saving}></codex-portrait-editor>
         ${this.error ? html`<p role="alert">${this.error}</p>` : nothing}
         <div class="character-local-actions">
           <button class="ui-action" type="button" @click=${this.#close}>${uiText("Cancel")}</button>
@@ -85,20 +71,15 @@ export class CodexRecordPanel extends LitElement {
   };
   readonly #save = async (): Promise<void> => {
     if (this.saving) return;
-    let patch: CampaignCharacterPatch = {
+    const portrait =
+      this.querySelector<CodexPortraitEditor>("codex-portrait-editor")?.editorValue();
+    if (portrait === undefined) return this.#close();
+    const patch: CampaignCharacterPatch = {
       collection: this.collection,
       base: this.record,
       fields: {},
+      portrait,
     };
-    if (this.kind === "picture") {
-      const picture =
-        this.querySelector<CodexPortraitEditor>("codex-portrait-editor")?.editorValue();
-      if (picture === undefined) return this.#close();
-      patch = { ...patch, portrait: picture };
-    } else {
-      const picked = this.querySelector<HTMLInputElement>('input[name="visibility"]:checked');
-      patch = { ...patch, visibility: picked?.value === "dm" ? "dm" : "public" };
-    }
     this.saving = true;
     this.error = "";
     reportEditState(this, { dirty: true, saving: true });

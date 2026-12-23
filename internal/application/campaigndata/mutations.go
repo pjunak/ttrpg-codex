@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 
 	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
 )
@@ -89,17 +88,6 @@ func prepareRecordWrite(
 		}
 	}
 
-	managedTwin, twinExists := current["linkedTwinId"]
-	incomingTwin, incomingTwinExists := incoming["linkedTwinId"]
-	if incomingTwinExists && (!twinExists || !reflect.DeepEqual(incomingTwin, managedTwin)) {
-		return nil, ErrManagedCampaignField
-	}
-	if twinExists {
-		incoming["linkedTwinId"] = managedTwin
-	} else {
-		delete(incoming, "linkedTwinId")
-	}
-
 	if role == WritePlayer {
 		if descriptor.Name == campaign.Locations {
 			if _, supplied := incoming["notes"]; supplied {
@@ -119,9 +107,6 @@ func prepareRecordWrite(
 	prepared, preparedVisibility, err := normalizeObjectRecord(descriptor, incoming)
 	if err != nil {
 		return nil, err
-	}
-	if twinExists && preparedVisibility != existing.Visibility {
-		return nil, ErrManagedCampaignField
 	}
 	if descriptor.Name == campaign.Characters && incoming["faction"] == "party" &&
 		preparedVisibility == campaign.VisibilityDM {

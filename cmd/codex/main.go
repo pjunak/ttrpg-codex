@@ -363,8 +363,6 @@ func composeHost(
 		CampaignData:             campaignData,
 		CampaignMutations:        campaignData,
 		CampaignWriter:           httpapi.SessionCampaignMutationAuthorizer(authentication),
-		CampaignTwins:            campaignData,
-		CampaignTwinWriter:       httpapi.SessionCampaignDMAuthorizer(authentication),
 		CampaignEnums:            campaignData,
 		CampaignEnumWriter:       httpapi.SessionCampaignDMAuthorizer(authentication),
 		BackupBundles:            backupBundles,

@@ -90,11 +90,8 @@ exact CSRF value bound to the current cookie. The session role selects DM or
 player mutation policy. Audit identity is derived from the resolved session and
 cannot be supplied or overridden in JSON.
 
-Twin create, link, and unlink are stricter because they can expose the
-existence of a hidden counterpart. They require a DM session and the exact
-CSRF value. Host-owned enum deletion
-uses the same stricter authority because its atomic usage rewrite spans public
-and DM-only records.
+Host-owned enum deletion is stricter: it requires a DM session and the exact
+CSRF value, because its atomic usage rewrite spans public and DM-only records.
 
 `GET /api/backup` also requires a DM session because
 the bundle contains every DM-only record and add-on document. It is a download

@@ -9,7 +9,7 @@ Each list, article, party, settings, timeline (`/timeline`), map (`/map/...`)
 and Mind Palace view (`/graph/...`) has exactly one route. Unknown or malformed
 paths reach the not-found view. Leaving an open editor passes the normal
 dirty/saving guard first. IDs are decoded once, preserving encoded slashes,
-percent signs and exact twin identity.
+percent signs.
 
 `/create/<collection-page>` opens the record form. Anonymous visitors can sign
 in and continue at that destination; Cancel returns to its collection and
@@ -64,9 +64,7 @@ an explicit hierarchy notice. Character articles add event mentions and owned
 companions. Faction rosters include every matching member, including missing,
 unassigned or unmatched rank/chain assignments, alongside faction-owned companions.
 
-Context includes references to either side of an available reciprocal twin pair.
-Matching records group only when both counterpart records qualify; direct links
-continue to address the exact referenced identity. These are read projections,
+These are read projections,
 not copied lists, new ownership or additional authorization rules. Existing
 visibility filtering remains authoritative.
 
@@ -130,14 +128,12 @@ history. Open/total counts describe the matching questions. A manually solved
 mystery's unanswered questions remain visible in the queue.
 
 Sources link to exact records and signed-in editors can return from the normal
-record form to Mysteries. The queue groups available reciprocal DM/player twins
-using the same representatives as collection cards. It uses only the authorized
+record form to Mysteries. The queue uses only the authorized
 dataset, so private questions stay out of the player view. Live dataset replacement refreshes the queue
 without replacing its search input.
 
 Pure tests cover derived/manual/empty status, whitespace and historical question
-shapes, source immutability, effective facet counts, Czech search and twin
-links. Real-host desktop/phone tests cover articles, cards, source editing
+shapes, source immutability, effective facet counts and Czech search. Real-host desktop/phone tests cover articles, cards, source editing
 and Cancel, manual overrides, answers, role filtering and Czech labels.
 
 ## Record context menus

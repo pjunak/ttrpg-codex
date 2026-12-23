@@ -30,8 +30,8 @@ export function breadcrumbs(crumbs: readonly Crumb[]) {
 export interface RecordToolbar {
   /** Save feedback, read out as it changes. */
   readonly status?: TemplateResult | typeof nothing | undefined;
-  /** The DM/player version switch. */
-  readonly versions?: TemplateResult | typeof nothing | undefined;
+  /** Who sees the record, for the DM. */
+  readonly audience?: TemplateResult | typeof nothing | undefined;
   readonly edit?:
     { readonly label: string; readonly disabled?: boolean; readonly run: () => void } | undefined;
   /** Rarer actions, built when the menu opens; no menu without items. */
@@ -48,7 +48,7 @@ export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
   return html`<div class="record-page-bar">${breadcrumbs(crumbs)}
     <div class="record-toolbar" role="group" aria-label=${uiText("Page actions")}>
       ${tools.status ? html`<span class="record-toolbar-status">${tools.status}</span>` : nothing}
-      ${tools.versions ?? nothing}
+      ${tools.audience ?? nothing}
       ${
         tools.edit
           ? html`<button type="button" class="ui-action record-toolbar-button" ?disabled=${tools.edit.disabled}
@@ -70,14 +70,4 @@ export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
           : nothing
       }
     </div></div>`;
-}
-
-/** The DM version: the same shield as the DM panel in the sidebar. */
-export function dmVersionIcon() {
-  return uiIcon("dm");
-}
-
-/** The player version: what the players see. */
-export function playerVersionIcon() {
-  return uiIcon("eye");
 }

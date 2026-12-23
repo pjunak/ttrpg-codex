@@ -26,7 +26,7 @@ func TestPublicDatasetClosesReferencesWithoutChangingDMSnapshot(t *testing.T) {
 	assertRecordKeys(t, public, campaign.Relationships, "mission-visible", "custom-visible")
 
 	alice := recordObject(t, public, campaign.Characters, "alice")
-	assertMissing(t, alice, "linkedTwinId", "faction", "rank", "rankChain", "location")
+	assertMissing(t, alice, "faction", "rank", "rankChain", "location")
 	if roles := alice["locationRoles"].([]any); len(roles) != 1 ||
 		roles[0].(map[string]any)["locationId"] != "town" {
 		t.Fatalf("location roles were not closed: %#v", roles)
@@ -66,11 +66,11 @@ func TestPublicDatasetClosesReferencesWithoutChangingDMSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertRecordKeys(t, dm, campaign.Characters, "alice", "secret")
-	if dmAlice := recordObject(t, dm, campaign.Characters, "alice"); dmAlice["linkedTwinId"] != "secret" || dmAlice["faction"] != "secret-faction" {
+	if dmAlice := recordObject(t, dm, campaign.Characters, "alice"); dmAlice["faction"] != "secret-faction" {
 		t.Fatalf("DM record was projected: %#v", dmAlice)
 	}
 	if source := string(snapshot.Records[0].Value); source != string(raw(
-		`{"id":"alice","visibility":"public","linkedTwinId":"secret","faction":"secret-faction","rank":"Captain","rankChain":"guard","location":"hidden-cave","locationRoles":[{"locationId":"town"},{"locationId":"hidden-cave"}]}`,
+		`{"id":"alice","visibility":"public","faction":"secret-faction","rank":"Captain","rankChain":"guard","location":"hidden-cave","locationRoles":[{"locationId":"town"},{"locationId":"hidden-cave"}]}`,
 	)) {
 		t.Fatalf("source snapshot was mutated: %s", source)
 	}
@@ -135,7 +135,7 @@ func TestPublicDatasetRejectsMalformedStoredProjectionData(t *testing.T) {
 
 func projectionFixture() campaign.Snapshot {
 	return campaign.Snapshot{Records: []campaign.Record{
-		{Collection: campaign.Characters, Key: "alice", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"id":"alice","visibility":"public","linkedTwinId":"secret","faction":"secret-faction","rank":"Captain","rankChain":"guard","location":"hidden-cave","locationRoles":[{"locationId":"town"},{"locationId":"hidden-cave"}]}`)},
+		{Collection: campaign.Characters, Key: "alice", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"id":"alice","visibility":"public","faction":"secret-faction","rank":"Captain","rankChain":"guard","location":"hidden-cave","locationRoles":[{"locationId":"town"},{"locationId":"hidden-cave"}]}`)},
 		{Collection: campaign.Characters, Key: "secret", Visibility: campaign.VisibilityDM, Revision: 1, Value: raw(`{"id":"secret","visibility":"dm"}`)},
 		{Collection: campaign.Factions, Key: "guild", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"name":"Guild","visibility":"public"}`)},
 		{Collection: campaign.Factions, Key: "secret-faction", Visibility: campaign.VisibilityDM, Revision: 1, Value: raw(`{"id":"private-faction-id","visibility":"dm"}`)},

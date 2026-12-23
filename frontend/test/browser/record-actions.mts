@@ -21,12 +21,8 @@ export async function editWiki(page: Page): Promise<void> {
   await recordAction(page, "Edit wiki");
 }
 
-/** Runs an entry of the menu a missing DM or player version opens. */
-export async function addVersion(
-  page: Page,
-  version: "DM" | "player",
-  label: string,
-): Promise<void> {
-  await page.getByRole("button", { name: `Add a ${version} version`, exact: true }).click();
+/** Reveals or hides the open record through its audience button. */
+export async function changeAudience(page: Page, label: string): Promise<void> {
+  await page.locator(".record-audience").click();
   await menuEntry(page, label).click();
 }

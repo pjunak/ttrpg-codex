@@ -157,7 +157,6 @@ export class CodexApp extends LitElement {
         ? { csrfToken: auth.csrfToken, canManage: this.#session.canManage }
         : undefined;
     },
-    editing: () => this.#guard.editing,
   });
   readonly #links = new AddonLinksController(this, () => ({
     registry: this.#addons.contributions,

@@ -133,9 +133,6 @@ func (planner *mutationPlanner) applyDerivedPolicies() error {
 			continue
 		}
 		deleted := planner.original[target]
-		if err := planner.clearTwin(deleted); err != nil {
-			return err
-		}
 		if err := planner.deleteReferences(deleted.Collection, deleted.Key); err != nil {
 			return err
 		}
@@ -366,36 +363,6 @@ func (planner *mutationPlanner) markDerived(target string) {
 	}
 	planner.changes[target] = plannedChange{expected: original.Revision}
 	planner.changeOrder = append(planner.changeOrder, target)
-}
-
-func (planner *mutationPlanner) clearTwin(deleted campaign.Record) error {
-	value, err := objectValue(deleted.Value)
-	if err != nil {
-		return err
-	}
-	twinID, ok := value["linkedTwinId"].(string)
-	if !ok || twinID == "" {
-		return nil
-	}
-	twin, exists := planner.record(deleted.Collection, twinID)
-	if !exists {
-		return nil
-	}
-	twinValue, err := objectValue(twin.Value)
-	if err != nil {
-		return err
-	}
-	if linkedID, linked := twinValue["linkedTwinId"].(string); linked &&
-		linkedID != "" && linkedID != deleted.Key {
-		return fmt.Errorf("%w: twin link is not reciprocal", ErrManagedCampaignField)
-	}
-	return planner.updateObject(twin.Collection, twin.Key, func(value map[string]any) bool {
-		if _, exists := value["linkedTwinId"]; !exists {
-			return false
-		}
-		delete(value, "linkedTwinId")
-		return true
-	})
 }
 
 // deleteReferences removes every reference to a deleted record: declared

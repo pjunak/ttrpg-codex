@@ -1,5 +1,4 @@
 import { campaignCollection } from "../core/campaign-data.js";
-import { twinRepresentatives } from "./campaign-twins.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import { entityProjector, type EntitySummary } from "./campaign-projection.js";
 import { campaignPages, type CampaignPageDefinition } from "./routes.js";
@@ -26,17 +25,11 @@ export function searchCampaign(
   const matches: CampaignSearchResult[] = [];
   const project = entityProjector(campaign);
   for (const page of campaignPages) {
-    const records = campaignCollection(campaign, page.collection).records;
-    const representatives = twinRepresentatives(records),
-      grouped = new Map<string, CampaignSearchResult>();
-    for (const record of records) {
+    for (const record of campaignCollection(campaign, page.collection).records) {
       const entity = project(record, page),
         score = searchScore(entity, tokens);
-      const identity = representatives.get(entity.key)!;
-      if (score > (grouped.get(identity)?.score ?? 0))
-        grouped.set(identity, Object.freeze({ ...entity, page, score }));
+      if (score > 0) matches.push(Object.freeze({ ...entity, page, score }));
     }
-    matches.push(...grouped.values());
   }
   matches.sort(
     (left, right) =>

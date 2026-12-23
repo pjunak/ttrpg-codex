@@ -15,11 +15,10 @@ import {
 import { uiPlural, uiText, uiSourceLabel } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
 import { renderStoredIcon, uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
-import { versionMenuItems } from "./codex-record-twins.js";
+import "./codex-record-audience.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import "./codex-record-form.js";
 import "./codex-record-panel.js";
-import type { CodexRecordPanel, RecordPanelKind } from "./codex-record-panel.js";
 import { pencilIcon } from "./edit-icon.js";
 import { recordPictureKinds } from "./record-picture.js";
 import { CodexCharacterProfile } from "./codex-character-profile.js";
@@ -32,11 +31,7 @@ import {
   type CampaignDataset,
   type CampaignRecord,
 } from "../core/campaign-data.js";
-import {
-  collectionManagesVisibility,
-  editorFieldsFor,
-  type CampaignEditorField,
-} from "./campaign-record-editor.js";
+import { editorFieldsFor, type CampaignEditorField } from "./campaign-record-editor.js";
 import { campaignEnumColor, campaignEnumDisplayLabel } from "./campaign-settings.js";
 import { factionRankChains } from "./campaign-structured-editors.js";
 import {
@@ -68,7 +63,7 @@ import {
 } from "./routes.js";
 import { eventMapParent, hasEventPin, locationMarker } from "./campaign-map.js";
 import { UiLocalizationController } from "./ui-localization.js";
-import { confirmDiscardUnsavedEdit, reportEditState, type EditState } from "./unsaved-edit.js";
+import { reportEditState, type EditState } from "./unsaved-edit.js";
 import { InlineDraftController } from "./inline-draft.js";
 import { inlineFieldKinds, recordInlineField } from "./record-inline-field.js";
 import { locationPlacementLinks } from "./record-map-links.js";
@@ -130,8 +125,8 @@ export class CodexRecordPage extends LitElement {
   declare private editor: "closed" | "create" | "edit";
   /** The core entry saved while add-on sections of the open form still have edits. */
   declare private coreSaved: boolean;
-  /** The small edit panel open under the masthead, if any. */
-  declare private panel: RecordPanelKind | "";
+  /** Whether the picture panel is open under the masthead. */
+  declare private panel: boolean;
   /** One per opened form, so each form starts from its own snapshot. */
   #session = 0;
   /** The creation's source entry was already gone when the form would have opened. */
@@ -154,7 +149,7 @@ export class CodexRecordPage extends LitElement {
     this.collectionView = defaultCollectionView;
     this.viewStorageUnavailable = false;
     this.editor = "closed";
-    this.panel = "";
+    this.panel = false;
   }
 
   override connectedCallback(): void {
@@ -192,7 +187,7 @@ export class CodexRecordPage extends LitElement {
         previous.key === this.route.key;
       if (!sameRecord) {
         this.#inline.discardAll();
-        this.panel = "";
+        this.panel = false;
       }
     }
     if ((changed.has("route") || changed.has("actorRole")) && this.route?.kind === "collection") {
@@ -422,10 +417,10 @@ export class CodexRecordPage extends LitElement {
       <h1>${uiText("Edit {0}", { "0": entity.name })}</h1>
       <button type="button" @click=${() => this.dispatchEvent(new CustomEvent("campaign-sign-in", { bubbles: true, composed: true }))}>${uiText("Sign in")}</button>
     </article>`;
-    const twins =
+    const audience =
       this.canManageVisibility && this.actorRole === "dm"
-        ? html`<codex-record-twins
-      .campaign=${dataset} .record=${record} .page=${route.page} .disabled=${this.busy}></codex-record-twins>`
+        ? html`<codex-record-audience
+      .record=${record} .collection=${route.page.collection} .disabled=${this.busy}></codex-record-audience>`
         : nothing;
     const facts = articleFacts(dataset, route.page.collection, value);
     const editable = this.canEdit
@@ -457,7 +452,7 @@ export class CodexRecordPage extends LitElement {
     };
     if (route.page.collection === "characters")
       return html`${this.#linkFailure()}<codex-character-profile
-      .campaign=${dataset} .record=${record} .entity=${entity} .context=${markdownContext} .headerExtras=${twins}
+      .campaign=${dataset} .record=${record} .entity=${entity} .context=${markdownContext} .headerExtras=${audience}
       .crumbs=${this.#crumbs(dataset, route, entity.name)}
       .actorRole=${this.actorRole}
       .extraSections=${articleSections({ ...value, description: undefined, known: undefined, unknown: undefined })}
@@ -467,11 +462,11 @@ export class CodexRecordPage extends LitElement {
       <article class=${`record-article${entity.portrait ? "" : " no-artwork"}`} aria-labelledby="record-title">
         ${this.#linkFailure()}
         ${recordPageBar(this.#crumbs(dataset, route, entity.name), {
-          versions: twins,
+          audience,
           edit: this.canEdit
             ? { label: uiText("Edit"), disabled: this.busy, run: this.#startEdit }
             : undefined,
-          menu: () => this.#moreActions(record),
+          menu: () => this.#moreActions(),
         })}
         <div class="record-reading-layout">
           <aside class="record-side">
@@ -494,7 +489,7 @@ export class CodexRecordPage extends LitElement {
               <div class="record-masthead-art">${recordArtwork(entity, route.page.icon, `record-portrait${entity.portrait ? "" : " record-portrait-placeholder"}`, "eager", route.page.collection === "locations" ? dataset : undefined)}${
                 this.canEdit && recordPictureKinds[route.page.collection] !== undefined
                   ? html`<button type="button" class="inline-edit-button record-portrait-edit" aria-label=${uiText("form.changePicture")}
-                  title=${uiText("form.changePicture")} ?disabled=${this.busy} @click=${() => this.#openPanel("picture")}>${pencilIcon()}</button>`
+                  title=${uiText("form.changePicture")} ?disabled=${this.busy} @click=${() => this.#openPanel()}>${pencilIcon()}</button>`
                   : nothing
               }</div>
               ${renderRecordBadges(entity, { status: true, tags: true })}
@@ -504,9 +499,9 @@ export class CodexRecordPage extends LitElement {
               this.panel && this.canEdit
                 ? keyed(
                     this.panel,
-                    html`<codex-record-panel .record=${record} .collection=${route.page.collection} .kind=${this.panel}
+                    html`<codex-record-panel .record=${record} .collection=${route.page.collection}
                   @record-panel-closed=${() => {
-                    this.panel = "";
+                    this.panel = false;
                   }}></codex-record-panel>`,
                   )
                 : nothing
@@ -664,31 +659,18 @@ export class CodexRecordPage extends LitElement {
     return [...crumbs, { label: name }];
   }
 
-  /** The rarer record actions: picture, visibility and, for the DM, versions. */
-  #moreActions(record: CampaignRecord) {
+  /** The rarer record actions. */
+  #moreActions() {
     const collection = this.route?.kind === "record" ? this.route.page.collection : undefined;
     if (!this.canEdit || collection === undefined) return [];
-    return [
-      ...(recordPictureKinds[collection] === undefined
-        ? []
-        : [{ label: uiText("form.picture"), run: () => this.#openPanel("picture") }]),
-      ...(this.canManageVisibility && collectionManagesVisibility(collection)
-        ? [{ label: uiText("Visibility"), run: () => this.#openPanel("visibility") }]
-        : []),
-      ...(this.canManageVisibility && this.actorRole === "dm"
-        ? versionMenuItems(this, record).map((item, index) =>
-            index === 0 ? { ...item, separator: true } : item,
-          )
-        : []),
-    ];
+    return recordPictureKinds[collection] === undefined
+      ? []
+      : [{ label: uiText("form.picture"), run: () => this.#openPanel() }];
   }
 
-  #openPanel(panel: RecordPanelKind): void {
-    if (this.busy || this.panel === panel) return;
-    const open = this.querySelector<CodexRecordPanel>("codex-record-panel");
-    if (!confirmDiscardUnsavedEdit(open?.dirty === true, (message) => window.confirm(message)))
-      return;
-    this.panel = panel;
+  #openPanel(): void {
+    if (this.busy || this.panel) return;
+    this.panel = true;
   }
 
   #contextCreationLinks(route: Extract<RecordRoute, { kind: "record" }>) {

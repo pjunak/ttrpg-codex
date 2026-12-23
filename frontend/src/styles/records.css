@@ -185,87 +185,21 @@
   }
 }
 
-/* DM and player versions. The version on screen is filled in its audience's
-   colour (DM purple, as on DM badges, and player green); the other one opens,
-   or, while it does not exist yet, is dashed and marked with a plus. */
-codex-record-twins {
+/* Who sees the record: DM purple, as on DM badges, or player green. */
+codex-record-audience {
   display: contents;
 }
-.record-version-switch {
-  --version-dm: var(--color-mystery);
-  --version-public: var(--color-success);
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--chrome-field-border);
-  border-radius: var(--radius-pill);
+.record-audience {
+  --audience: var(--color-success);
+  color: var(--audience);
 }
-.record-version {
-  --version: var(--version-public);
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: calc(2rem - 6px);
-  min-height: 0;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: color-mix(in srgb, var(--version) 85%, var(--text-muted));
-  cursor: pointer;
+.record-audience[data-audience="dm"] {
+  --audience: var(--color-mystery);
+  border-color: color-mix(in srgb, var(--audience) 60%, transparent);
+  background: color-mix(in srgb, var(--audience) 18%, transparent);
 }
-.record-version[data-version="dm"] {
-  --version: var(--version-dm);
-}
-.record-version.is-current {
-  border-color: color-mix(in srgb, var(--version) 60%, transparent);
-  background: color-mix(in srgb, var(--version) 22%, transparent);
-  color: var(--version);
-  cursor: default;
-}
-:is(a, button).record-version:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--version) 12%, transparent);
-  color: var(--version);
-}
-.record-version.is-missing {
-  border: 1px dashed var(--text-muted);
-  color: var(--text-muted);
-}
-.record-version.is-missing::after {
-  content: "+" / "";
-  position: absolute;
-  inset-block-start: -0.3rem;
-  inset-inline-end: -0.15rem;
-  display: grid;
-  place-items: center;
-  width: 0.95rem;
-  height: 0.95rem;
-  border-radius: 50%;
-  background: var(--accent-gold);
-  color: var(--color-on-accent);
-  font: 700 var(--text-xs) / 1 var(--font-ui);
-}
-.record-version.is-missing:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.record-version.is-unavailable {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.record-version:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 1px;
-}
-@media (pointer: coarse) {
-  .record-version {
-    width: 2.75rem;
-    height: calc(var(--ui-target) - 6px);
-  }
-}
-/* The result of a version change, floating below the actions. */
-.record-versions-note {
+/* The result of the change, floating below the actions. */
+.record-audience-note {
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
   inset-inline-end: 0;

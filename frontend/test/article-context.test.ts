@@ -48,8 +48,8 @@ const data = dataset({
       rank: "Captain",
       location: "gate",
     },
-    public: { name: "Public member", faction: "watch", linkedTwinId: "private" },
-    private: { name: "Private member", faction: "watch", visibility: "dm", linkedTwinId: "public" },
+    public: { name: "Public member", faction: "watch" },
+    private: { name: "Private member", faction: "watch", visibility: "dm" },
     unranked: { name: "Unranked", faction: "watch" },
     orphan: { name: "Retained rank", faction: "watch", rankChain: "old", rank: "Old rank" },
     guard: { name: "Gate guard", location: "gate" },
@@ -86,11 +86,12 @@ describe("connected article projections", () => {
     expect(entries("characters", "captain", "companions")[0]?.label).toBe("Raven");
     expect(entries("characters", "captain", "events")[0]?.label).toBe("Arrival");
   });
-  it("keeps every qualifying member, groups reciprocal twins and retains unmatched ranks", () => {
+  it("keeps every qualifying member, and retains unmatched ranks", () => {
     const before = JSON.stringify(data),
       roster = entries("factions", "watch", "members");
     expect(roster.map((item) => item.label)).toEqual([
       "Captain",
+      "Public member",
       "Private member",
       "Unranked",
       "Retained rank",

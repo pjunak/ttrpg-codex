@@ -35,8 +35,6 @@ export interface CampaignWriteControllerOptions {
   readonly busy: BusyLeases;
   /** The signed-in writer, or undefined while no write may start. */
   writer(): CampaignWriter | undefined;
-  /** Whether an editor has unsaved or saving changes, which twin changes must wait for. */
-  editing(): boolean;
   /** Media uploads; tests may replace them. */
   readonly media?: MediaClient;
 }
@@ -120,10 +118,6 @@ export class CampaignWriteController implements ReactiveController {
       request.respond(writeUnavailable());
       return;
     }
-    if (request.kind === "twin" && this.#options.editing()) {
-      request.respond({ ok: false, message: uiText("twins.finishEdits") });
-      return;
-    }
     const lease = this.#options.busy.acquire();
     let written = false;
     try {
@@ -190,8 +184,6 @@ export class CampaignWriteController implements ReactiveController {
       csrfToken,
       signal,
       commit: async (changes) => (await mutations.commit(changes, csrfToken, signal)).results,
-      mutateTwin: async (mutation) =>
-        (await mutations.mutateTwin(mutation, csrfToken, signal)).results,
       deleteEnumItem: async (mutation) =>
         (await mutations.deleteEnumItem(mutation, csrfToken, signal)).results,
       upload: async (kind, target, file) =>

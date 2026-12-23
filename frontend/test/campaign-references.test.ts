@@ -53,9 +53,7 @@ describe("campaign reference table", () => {
       const editorDMOnly = editorFieldsFor(collection as CampaignCollectionName)
         .filter((field) => field.dmOnly === true)
         .map((field) => field.key);
-      // Twin links are managed by the twin workflow, not a form field.
-      const hostDMOnly = (declared.dmOnly ?? []).filter((field) => field !== "linkedTwinId");
-      expect(editorDMOnly, collection).toEqual(hostDMOnly);
+      expect(editorDMOnly, collection).toEqual(declared.dmOnly ?? []);
     }
   });
 

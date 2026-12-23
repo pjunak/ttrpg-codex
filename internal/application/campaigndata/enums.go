@@ -295,3 +295,11 @@ func replaceEnumArray(value map[string]any, field, oldID, newID string) bool {
 	}
 	return changed
 }
+
+func cloneObject(value map[string]any) map[string]any {
+	result := make(map[string]any, len(value))
+	for key, item := range value {
+		result[key] = item
+	}
+	return result
+}

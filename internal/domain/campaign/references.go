@@ -72,8 +72,7 @@ var referenceFields = map[Collection][]ReferenceField{
 	},
 }
 
-// dmOnlyFields never reach the player projection. Visibility-bearing records
-// additionally hide linkedTwinId, which pairs a public and a DM-only twin.
+// dmOnlyFields never reach the player projection.
 var dmOnlyFields = map[Collection][]string{
 	Locations: {"notes"},
 }
@@ -85,9 +84,5 @@ func ReferenceFields(collection Collection) []ReferenceField {
 
 // DMOnlyFields returns the fields removed from a collection's player projection.
 func DMOnlyFields(collection Collection) []string {
-	descriptor, ok := Describe(collection)
-	if !ok || !descriptor.VisibilityBearing {
-		return nil
-	}
-	return append([]string{"linkedTwinId"}, dmOnlyFields[collection]...)
+	return dmOnlyFields[collection]
 }

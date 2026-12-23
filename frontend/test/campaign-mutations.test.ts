@@ -7,7 +7,6 @@ import {
   CampaignMutationHTTPError,
   parseCampaignCommitReceipt,
   parseCampaignEnumDeleteResult,
-  parseCampaignTwinResult,
   type CampaignMutationFetch,
 } from "../src/core/campaign-mutations.js";
 
@@ -43,18 +42,6 @@ describe("parseCampaignCommitReceipt", () => {
   });
 });
 
-describe("parseCampaignTwinResult", () => {
-  it("accepts a twin result built on the same commit receipt", () => {
-    const result = parseCampaignTwinResult({
-      ...receipt,
-      contractVersion: "campaign-twin-result.v1",
-      twinKey: "twin-alice",
-    });
-    expect(result.twinKey).toBe("twin-alice");
-    expect(result.results).toEqual(receipt.results);
-  });
-});
-
 describe("parseCampaignEnumDeleteResult", () => {
   it("accepts an enum result built on the commit receipt", () => {
     const result = parseCampaignEnumDeleteResult({
@@ -67,7 +54,7 @@ describe("parseCampaignEnumDeleteResult", () => {
 });
 
 describe("CampaignMutationClient", () => {
-  for (const method of ["commit", "twin", "enum"] as const) {
+  for (const method of ["commit", "enum"] as const) {
     for (const phase of ["headers", "body"] as const) {
       it.each(["success", "failure"] as const)(
         `releases a cancelled ${method} at held ${phase} before a late %s`,
@@ -82,11 +69,9 @@ describe("CampaignMutationClient", () => {
             if (calls.length > 1) return jsonResponse(receipt);
             const payload = {
               ...receipt,
-              ...(method === "twin"
-                ? { contractVersion: "campaign-twin-result.v1", twinKey: "secret-town" }
-                : method === "enum"
-                  ? { contractVersion: "campaign-enum-delete-result.v1", usageCount: 0 }
-                  : {}),
+              ...(method === "enum"
+                ? { contractVersion: "campaign-enum-delete-result.v1", usageCount: 0 }
+                : {}),
             };
             const response = jsonResponse(payload);
             const hold = async () => {
@@ -114,27 +99,16 @@ describe("CampaignMutationClient", () => {
           const active = observe(
             method === "commit"
               ? client.commit(testMutations, "c".repeat(32), old.signal)
-              : method === "twin"
-                ? client.mutateTwin(
-                    {
-                      action: "create",
-                      collection: "locations",
-                      sourceKey: "town",
-                      sourceExpectedRevision: 2,
-                    },
-                    "c".repeat(32),
-                    old.signal,
-                  )
-                : client.deleteEnumItem(
-                    {
-                      category: "genders",
-                      itemId: "old",
-                      expectedRevision: 2,
-                      mode: "clear",
-                    },
-                    "c".repeat(32),
-                    old.signal,
-                  ),
+              : client.deleteEnumItem(
+                  {
+                    category: "genders",
+                    itemId: "old",
+                    expectedRevision: 2,
+                    mode: "clear",
+                  },
+                  "c".repeat(32),
+                  old.signal,
+                ),
           );
           await started.promise;
           const queued = observe(client.commit(testMutations, "c".repeat(32), old.signal));
@@ -262,61 +236,6 @@ describe("CampaignMutationClient", () => {
         new AbortController().signal,
       ),
     ).rejects.toEqual(new CampaignMutationHTTPError(409));
-  });
-
-  it("serializes explicit twin operations through the same write queue", async () => {
-    const calls: Array<{ input: string; init: RequestInit }> = [];
-    const client = new CampaignMutationClient(async (input, init) => {
-      calls.push({ input, init });
-      return jsonResponse({
-        ...receipt,
-        contractVersion: "campaign-twin-result.v1",
-        twinKey: "secret-town",
-      });
-    });
-    const result = await client.mutateTwin(
-      {
-        action: "link",
-        collection: "locations",
-        sourceKey: "town",
-        sourceExpectedRevision: 2,
-        targetKey: "secret-town",
-        targetExpectedRevision: 4,
-      },
-      "d".repeat(32),
-      new AbortController().signal,
-    );
-
-    expect(result.twinKey).toBe("secret-town");
-    expect(calls[0]?.input).toBe("/api/campaign/twins");
-    expect(JSON.parse(requestBodyText(calls[0]?.init.body))).toEqual({
-      contractVersion: "campaign-twin.v1",
-      action: "link",
-      collection: "locations",
-      sourceKey: "town",
-      sourceExpectedRevision: 2,
-      targetKey: "secret-town",
-      targetExpectedRevision: 4,
-    });
-  });
-
-  it("rejects invalid twin revisions before crossing the boundary", async () => {
-    const client = new CampaignMutationClient(async () => {
-      throw new Error("fetch must not run");
-    });
-
-    await expect(
-      client.mutateTwin(
-        {
-          action: "create",
-          collection: "characters",
-          sourceKey: "alice",
-          sourceExpectedRevision: 0,
-        },
-        "d".repeat(32),
-        new AbortController().signal,
-      ),
-    ).rejects.toThrow(BoundaryValidationError);
   });
 
   it("serializes explicit enum replacement through the shared write queue", async () => {

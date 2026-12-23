@@ -132,7 +132,6 @@ async function app(records: Record<string, Record<string, unknown>> = { gate: { 
     campaign,
     busy,
     writer: () => ({ csrfToken: "x".repeat(32), canManage: true }),
-    editing: () => false,
   });
   const connect = () => controllers.forEach((controller) => controller.hostConnected?.());
   connect();

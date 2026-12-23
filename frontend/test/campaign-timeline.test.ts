@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   timelineColumns,
   timelineDraft,
-  timelineRecords,
   timelineSessions,
   timelineSitting,
   nextTimelineSitting,
@@ -55,19 +54,6 @@ describe("session timeline", () => {
     expect(timelineSessions(columns)).toEqual([1]);
     expect(nextTimelineSitting(columns)).toBe(1);
     expect(latestTimelineSitting(columns)).toBe(1);
-  });
-  it("deduplicates only reciprocal DM twins and keeps a lone public or stale twin visible", () => {
-    const publicEvent = event("public", { linkedTwinId: "dm", visibility: "public" });
-    const privateEvent = event("dm", { linkedTwinId: "public", visibility: "dm" });
-    expect(
-      timelineRecords(
-        dataset([publicEvent, privateEvent, event("stale", { linkedTwinId: "missing" })]),
-      ).map((record) => record.key),
-    ).toEqual(["dm", "stale"]);
-    expect(timelineRecords(dataset([publicEvent])).map((record) => record.key)).toEqual(["public"]);
-    expect(timelineRecords(dataset([publicEvent, event("dm", { visibility: "dm" })]))).toHaveLength(
-      2,
-    );
   });
   it("renumbers affected sessions in one batch without changing content, links, map pins or extensions", () => {
     const a = event(
@@ -133,7 +119,7 @@ describe("session timeline", () => {
     ]);
     if (mutations[0]?.operation === "put") expect(mutations[0].value).not.toHaveProperty("sitting");
   });
-  it("rejects changed revisions, deleted/new records, duplicate or omitted cards and forged twins", () => {
+  it("rejects changed revisions, deleted/new records, duplicate or omitted cards and unknown keys", () => {
     const campaign = dataset([event("a"), event("b")]),
       draft = moveTimelineEvent(timelineDraft(campaign), "a", 2, 0);
     for (const current of [

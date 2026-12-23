@@ -18,7 +18,7 @@ import { chromium, request as playwrightRequest } from "playwright";
 import { jsonResponse } from "./installed-graph-fixture.mts";
 import { holdCoreWrite } from "./core-write-lifetime-fixture.mts";
 import { trackBrowserContext } from "./browser-diagnostics.mts";
-import { addVersion, editWiki, menuEntry, recordAction } from "./record-actions.mts";
+import { changeAudience, editWiki, menuEntry } from "./record-actions.mts";
 import { openInPlace, pageAddress } from "./app-address.mts";
 type LifetimeApp = HTMLElement & {
   busy: boolean;
@@ -27,7 +27,6 @@ type LifetimeApp = HTMLElement & {
 
 declare global {
   interface Window {
-    coreTwinReply: { calls: number; ok?: boolean };
     coreDeleteReply: { calls: number; ok?: boolean };
     recordConflictReads: { holding: boolean; started: boolean; release: () => void };
   }
@@ -339,55 +338,6 @@ void test("an interrupted core deletion stays deleted without changing a newer r
   }
 });
 
-void test("a cancelled twin request settles its callback once before a late receipt", async (t) => {
-  const key = "write-lifetime-twin";
-  await put(admin, csrf, key, { name: "Preserve these twins", visibility: "public" });
-  const { page } = await open(t, "dm");
-  await page.goto(`/locations/${key}`);
-  await page.getByRole("heading", { name: "Preserve these twins", exact: true }).waitFor();
-  const receipt = await holdCoreWrite(page, "/api/campaign/twins", "headers");
-  try {
-    await page.locator("codex-record-page").evaluate((node, key) => {
-      window.coreTwinReply = { calls: 0 };
-      node.dispatchEvent(
-        new CustomEvent("campaign-write", {
-          detail: {
-            kind: "twin",
-            detail: {
-              action: "create",
-              collection: "locations",
-              sourceKey: key,
-              sourceExpectedRevision: 1,
-            },
-            ready: () => true,
-            respond: (result: { ok: boolean }) => {
-              window.coreTwinReply.calls++;
-              window.coreTwinReply.ok = result.ok;
-            },
-          },
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    }, key);
-    await receipt.started();
-    assert.equal((await record(key)).revision, 2);
-    const app = await page.$("codex-app");
-    assert.ok(app);
-    await app.evaluate((node) => node.remove());
-    await page.waitForFunction(() => window.coreTwinReply.calls === 1);
-    await app.evaluate((node) => document.body.append(node));
-    await page.getByRole("heading", { name: "Preserve these twins", exact: true }).waitFor();
-    await receipt.release();
-    assert.deepEqual(await page.evaluate(() => window.coreTwinReply), { calls: 1, ok: false });
-    assert.equal(await page.evaluate(() => window.coreWriteHold.calls), 1);
-    assert.equal((await record(key)).revision, 2);
-    assert.equal(await page.locator(".application-alert").count(), 0);
-  } finally {
-    await receipt.release();
-  }
-});
-
 for (const scenario of [
   { role: "dm", mobile: false, stale: false },
   { role: "dm", mobile: true, stale: true },
@@ -529,103 +479,80 @@ void test("DM location notes round-trip privately through the real editor and pu
   assert.equal(saved.value.description, "Public overview");
   assert.equal(saved.value.mapNotes, "Public map notes");
 });
-void test("DM twins create, navigate, unlink and link without losing exact record routes", async (t) => {
-  await put(admin, csrf, "twin-town", { name: "Twin town", description: "Public town" }, 0);
-  const dm = await open(t, "dm"),
-    player = await open(t, "player");
-  await dm.page.goto("/locations/twin-town");
-  // The player version is lit; the missing DM version offers to create one.
-  await dm.page.getByTitle("Showing the player version", { exact: true }).waitFor();
-  await addVersion(dm.page, "DM", "Create DM version");
-  const dmLink = dm.page.getByRole("link", { name: "Open DM version", exact: true });
-  await dmLink.waitFor();
-  const publicRecord = await record("twin-town"),
-    privateKey = publicRecord.value.linkedTwinId as string;
-  assert.ok(privateKey);
-  assert.equal((await record(privateKey)).value.linkedTwinId, "twin-town");
-  await dm.page.reload();
-  await dmLink.waitFor();
-  await dmLink.click();
-  await dm.page.getByRole("link", { name: "Open player version", exact: true }).waitFor();
-  assert.equal(pageAddress(dm.page.url()), "/locations/" + encodeURIComponent(privateKey));
-  await dm.page.getByRole("link", { name: "Open player version", exact: true }).click();
-  await dm.page.getByRole("heading", { name: "Twin town", exact: true }).waitFor();
-  await dm.page.goto("/locations");
-  assert.equal(await dm.page.locator("a.record-row").filter({ hasText: "Twin town" }).count(), 1);
-  await player.page.goto("/locations/twin-town");
-  await player.page.getByRole("heading", { name: "Twin town", exact: true }).waitFor();
-  assert.equal(await player.page.locator("codex-record-twins").count(), 0);
-  assert.ok(
-    !JSON.stringify(await jsonResponse(await player.client.get("/api/campaign"))).includes(
-      privateKey,
-    ),
-  );
-  await dm.page.goto("/locations/twin-town");
-  await recordAction(dm.page, "Unlink versions");
-  await dm.page.getByText("Versions updated.", { exact: true }).waitFor();
-  assert.equal((await record("twin-town")).value.linkedTwinId, undefined);
-  assert.equal((await record(privateKey)).value.description, "Public town");
-  await addVersion(dm.page, "DM", "Link an existing DM record");
-  await menuEntry(dm.page, "Twin town").click();
-  await dmLink.waitFor();
-  assert.equal((await record("twin-town")).value.linkedTwinId, privateKey);
-});
-
-void test("stale twin review rejects without losing a draft or repeating an uncertain write", async (t) => {
-  await put(admin, csrf, "stale-twin", { name: "Stale twin" }, 0);
-  const dm = await open(t, "dm");
-  await dm.page.goto("/locations/stale-twin");
-  // The menu acts on the record as it was when the menu opened.
-  await dm.page.getByRole("button", { name: "Add a DM version", exact: true }).click();
-  const initial = await record("stale-twin");
+void test("revealing a record shows it, its links and its companion to players at once", async (t) => {
   await put(
     admin,
     csrf,
-    "stale-twin",
-    { ...initial.value, name: "Changed elsewhere" },
-    initial.revision,
+    "reveal-baron",
+    { name: "Hidden Baron", description: "Rules from the shadows", visibility: "dm" },
+    0,
+    "characters",
   );
-  await menuEntry(dm.page, "Create DM version").click();
-  await dm.page.getByRole("alert").filter({ hasText: "The records changed." }).waitFor();
-  assert.equal((await record("stale-twin")).value.linkedTwinId, undefined);
-  await dm.page.getByRole("heading", { name: "Changed elsewhere", exact: true }).waitFor();
-  await addVersion(dm.page, "DM", "Create DM version");
-  await dm.page.getByRole("link", { name: "Open DM version", exact: true }).waitFor();
-  assert.equal((await record("stale-twin")).value.name, "Changed elsewhere");
+  await put(
+    admin,
+    csrf,
+    "reveal-wolf",
+    { name: "Baron's wolf", ownerType: "character", ownerId: "reveal-baron" },
+    0,
+    "companions",
+  );
+  await put(admin, csrf, "reveal-town", {
+    name: "Reveal town",
+    description: "Ruled by [[a cloaked man|characters:reveal-baron]].",
+    characters: ["reveal-baron"],
+  });
+  const dm = await open(t, "dm"),
+    player = await open(t, "player");
+  const playerData = async () =>
+    JSON.stringify(await jsonResponse(await player.client.get("/api/campaign")));
+  await player.page.goto("/locations/reveal-town");
+  const town = player.page.locator(".campaign-markdown");
+  await town.getByText("Ruled by a cloaked man.", { exact: true }).waitFor();
+  assert.equal(await town.locator(".wiki-link, .wiki-link-missing").count(), 0);
+  assert.equal(await player.page.locator("codex-record-audience").count(), 0);
+  assert.doesNotMatch(await playerData(), /reveal-baron|reveal-wolf|Hidden Baron/u);
+
+  await dm.page.goto("/characters/reveal-baron");
+  await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
+  await changeAudience(dm.page, "Reveal to players");
+  await dm.page.getByText("Players can see it now.", { exact: true }).waitFor();
+  await dm.page.getByTitle("Players see this entry", { exact: true }).waitFor();
+  // The open player page follows without a reload.
+  await town.getByRole("link", { name: "a cloaked man", exact: true }).click();
+  await player.page.getByRole("heading", { name: "Hidden Baron", exact: true }).waitFor();
+  assert.match(await playerData(), /reveal-wolf/u);
+
+  await changeAudience(dm.page, "Hide from players");
+  await player.page.getByRole("heading", { name: "Entry not found", exact: true }).waitFor();
+  assert.doesNotMatch(await playerData(), /reveal-baron|reveal-wolf|Hidden Baron/u);
 });
 
-void test("an uncertain twin response is refreshed without replaying the write", async (t) => {
-  await put(admin, csrf, "uncertain-twin", { name: "Uncertain twin" });
+void test("a stale reveal is refused and leaves the record hidden", async (t) => {
+  await put(admin, csrf, "stale-reveal", { name: "Stale reveal", visibility: "dm" });
   const dm = await open(t, "dm");
-  await dm.page.goto("/locations/uncertain-twin");
-  let writes = 0;
-  await dm.page.route("**/api/campaign/twins", async (route) => {
-    writes++;
-    await route.fetch();
-    await route.abort("failed");
-  });
-  await addVersion(dm.page, "DM", "Create DM version");
-  await dm.page.getByRole("alert").filter({ hasText: "Could not confirm the change." }).waitFor();
-  assert.equal(writes, 1);
-  const current = await record("uncertain-twin");
-  assert.ok(current.value.linkedTwinId);
-  // The refreshed records show the version that was made, so it cannot be made twice.
-  await dm.page.getByRole("link", { name: "Open DM version", exact: true }).waitFor();
-  assert.equal(
-    await dm.page.getByRole("button", { name: "Add a DM version", exact: true }).count(),
-    0,
+  await dm.page.goto("/locations/stale-reveal");
+  // The menu acts on the record as it was when the menu opened.
+  await dm.page.locator(".record-audience").click();
+  await put(
+    admin,
+    csrf,
+    "stale-reveal",
+    { name: "Changed elsewhere", visibility: "dm" },
+    (await record("stale-reveal")).revision,
   );
-  await dm.page.unroute("**/api/campaign/twins");
+  await dm.page.getByRole("heading", { name: "Changed elsewhere", exact: true }).waitFor();
+  await menuEntry(dm.page, "Reveal to players").click();
+  await dm.page.locator(".record-audience-note").waitFor();
 });
 
 for (const mobile of [false, true])
-  void test(`an open wiki draft blocks version changes on ${mobile ? "phone" : "desktop"}`, async (t) => {
+  void test(`an open wiki draft survives revealing the character on ${mobile ? "phone" : "desktop"}`, async (t) => {
     const key = mobile ? "draft-phone" : "draft-desktop";
     await put(
       admin,
       csrf,
       key,
-      { name: "Draft keeper", title: "Captain", description: "Saved biography" },
+      { name: "Draft keeper", description: "Saved biography", visibility: "dm" },
       0,
       "characters",
     );
@@ -638,34 +565,25 @@ for (const mobile of [false, true])
       .getByRole("combobox", { name: "Editor view", exact: true })
       .selectOption("markdown");
     await writer.locator(".writer-source").fill("Unsubmitted draft");
-    await addVersion(dm.page, "DM", "Create DM version");
-    await dm.page
-      .getByRole("alert")
-      .filter({ hasText: "Save or cancel your open edits" })
-      .waitFor();
+    await changeAudience(dm.page, "Reveal to players");
+    await dm.page.getByText("Players can see it now.", { exact: true }).waitFor();
     assert.equal(await writer.locator(".writer-source").inputValue(), "Unsubmitted draft");
-    assert.equal((await record(key, "characters")).value.linkedTwinId, undefined);
-    dm.page.once("dialog", (dialog) => dialog.accept());
-    await dm.page
-      .locator(".character-wiki")
-      .getByRole("button", { name: "Cancel", exact: true })
-      .click();
-    await writer.waitFor({ state: "detached" });
-    assert.equal((await record(key, "characters")).value.description, "Saved biography");
-    await dm.page
-      .locator(".record-versions-note")
-      .getByRole("button", { name: "Close", exact: true })
-      .click();
+    const revealed = await record(key, "characters");
+    assert.equal(revealed.value.visibility, "public");
+    assert.equal(revealed.value.description, "Saved biography");
     assert.equal(
       await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       false,
     );
-    if (process.env["CODEX_UI_SCREENSHOTS"] === "1") {
+    if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
       await dm.page.screenshot({
         path: resolve(output, `character-${mobile ? "phone" : "desktop"}.png`),
-        fullPage: true,
       });
-    }
+    await dm.page.getByRole("button", { name: "Save text", exact: true }).click();
+    await dm.page.getByText("Wiki saved", { exact: true }).waitFor();
+    const saved = await record(key, "characters");
+    assert.equal(saved.value.description, "Unsubmitted draft");
+    assert.equal(saved.value.visibility, "public");
   });
 
 void test("encoded record URLs retain Back and dirty-edit guards", async (t) => {

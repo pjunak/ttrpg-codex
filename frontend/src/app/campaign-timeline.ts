@@ -1,4 +1,3 @@
-import { groupTwinRecords } from "./campaign-twins.js";
 import {
   campaignCollection,
   type CampaignDataset,
@@ -25,7 +24,7 @@ export function timelineSitting(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 ? value : 1;
 }
 export function timelineRecords(campaign: CampaignDataset): readonly CampaignRecord[] {
-  return groupTwinRecords(campaignCollection(campaign, "events").records);
+  return campaignCollection(campaign, "events").records;
 }
 function timelineOrder(record: CampaignRecord): number {
   const value = recordValue(record)["order"];

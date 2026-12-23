@@ -13,6 +13,7 @@ import {
   relationshipTypeOptionsFor,
   type CampaignCharacterPatch,
 } from "./campaign-record-editor.js";
+import { audienceMenuItem } from "./codex-record-audience.js";
 import { factionRankChains } from "./campaign-structured-editors.js";
 import { eventMapParent, hasEventPin, mapCoordinate, mapParent } from "./campaign-map.js";
 import { projectEntity, recordValue, stringList, text } from "./campaign-projection.js";
@@ -44,7 +45,7 @@ export interface RecordMenuActions {
     record: CampaignRecord,
     fields: Readonly<Record<string, unknown>>,
     done: string,
-    extra?: Pick<CampaignCharacterPatch, "relationships" | "relationshipBase">,
+    extra?: Pick<CampaignCharacterPatch, "relationships" | "relationshipBase" | "visibility">,
   ): void;
 }
 
@@ -94,6 +95,13 @@ export function recordContextMenu(
     separator: true,
     run: () => actions.navigate(recordEditHref(page, key)),
   });
+  const audience =
+    actions.canManageVisibility === true
+      ? audienceMenuItem(page.collection, record, (visibility, done) =>
+          actions.patch(page.collection, record, {}, done, { visibility }),
+        )
+      : undefined;
+  if (audience) items.push({ ...audience, disabled: blocked || (audience.disabled ?? false) });
   const field = (name: string) =>
     editorFieldsFor(page.collection).find((candidate) => candidate.key === name);
   const save = (fields: Readonly<Record<string, unknown>>, done: string) =>

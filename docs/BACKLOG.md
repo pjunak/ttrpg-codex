@@ -154,9 +154,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   old build and its recovery data right after an update, so only a full backup
   can undo damage done by the new version. Decide whether to keep one previous
   build one update longer.
-- **Reordering twin records on the timeline** `ttrpg-codex` — Moving an event
-  moves only the DM side of a twin pair, so players keep the public twin in its
-  old session. Decide whether both should move.
 
 ## Later
 

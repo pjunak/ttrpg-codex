@@ -1,8 +1,5 @@
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
-import type {
-  CampaignEnumDeleteMutation,
-  CampaignTwinMutation,
-} from "../core/campaign-mutations.js";
+import type { CampaignEnumDeleteMutation } from "../core/campaign-mutations.js";
 import type { CampaignAppearanceSaveDetail } from "./campaign-appearance.js";
 import type { BrandingSaveDetail } from "./campaign-branding.js";
 import type { CampaignIconPacksSaveDetail } from "./campaign-icon-packs.js";
@@ -27,7 +24,6 @@ export interface CampaignWrites {
   readonly "record-delete": CampaignRecordDeleteDetail;
   /** Chosen fields of one record, as inline edits send them. */
   readonly "record-patch": CampaignCharacterPatch;
-  readonly twin: CampaignTwinMutation;
   readonly enum: CampaignEnumSaveDetail;
   readonly "enum-starter": CampaignEnumStarterDetail;
   readonly "enum-delete": CampaignEnumDeleteMutation;

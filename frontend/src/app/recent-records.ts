@@ -1,6 +1,5 @@
 import type { CampaignDataset } from "../core/campaign-data.js";
 import { campaignCollection } from "../core/campaign-data.js";
-import { twinRepresentatives } from "./campaign-twins.js";
 import {
   projectEntities,
   recentCampaignActivity,
@@ -58,19 +57,10 @@ export function recentSearchResults(
 ): readonly EntitySummary[] {
   const entities = campaignPages.flatMap((page) => projectEntities(campaign, page));
   const byRoute = new Map(entities.map((entity) => [entity.route, entity]));
-  const aliases = new Map<string, string>();
-  for (const page of campaignPages)
-    for (const [key, representative] of twinRepresentatives(
-      campaignCollection(campaign, page.collection).records,
-    )) {
-      aliases.set(recordHref(page, key), recordHref(page, representative));
-    }
-  const opened = [...new Set(readRecent(role).map((path) => aliases.get(path) ?? path))].flatMap(
-    (path) => byRoute.get(path) ?? [],
-  );
+  const opened = readRecent(role).flatMap((path) => byRoute.get(path) ?? []);
   const seen = new Set(opened.map((entity) => entity.route));
   const activity = recentCampaignActivity(campaign, maximumRecent * 2).filter(
-    (entity) => !seen.has(aliases.get(entity.route) ?? entity.route),
+    (entity) => !seen.has(entity.route),
   );
   return [...opened, ...activity].slice(0, maximumRecent);
 }

@@ -1,5 +1,4 @@
 import { investigationStatus } from "./campaign-investigation.js";
-import { groupTwinRecords } from "./campaign-twins.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -190,10 +189,10 @@ export function collectionModel(
   return result;
 }
 
-/** Characters per faction key, counting DM/player twins once. */
+/** Characters per faction key. */
 export function factionMemberCounts(dataset: CampaignDataset): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
-  for (const record of groupTwinRecords(campaignCollection(dataset, "characters").records)) {
+  for (const record of campaignCollection(dataset, "characters").records) {
     const faction = text(recordValue(record)["faction"]);
     counts.set(faction, (counts.get(faction) ?? 0) + 1);
   }
