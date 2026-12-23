@@ -116,7 +116,7 @@ async function fixture(
       revision: 3,
       value: malformed
         ? []
-        : { title: "Asurai", subtitle: "World atlas", logoUrl: "", extension: { keep: true } },
+        : { title: "Aeltera", subtitle: "World atlas", logoUrl: "", extension: { keep: true } },
     },
     { key: "sidebarLayout", revision: 4, value: malformed ? [] : structuredClone(originalLayout) },
     ...(language === undefined ? [] : [{ key: "language", revision: 1, value: language }]),
@@ -646,7 +646,10 @@ void test("server conflicts keep uploaded branding and sidebar drafts without ch
   assert.equal(await brand.getByLabel("Site name", { exact: true }).inputValue(), "Unaccepted");
   assert.equal(await brand.getByText("conflict.svg", { exact: true }).count(), 1);
   assert.equal(setting("branding").value.logoUrl, "");
-  assert.equal(await page.locator(".campaign-brand strong").textContent().then(required), "Asurai");
+  assert.equal(
+    await page.locator(".campaign-brand strong").textContent().then(required),
+    "Aeltera",
+  );
   page.once("dialog", (dialog) => dialog.accept());
   await openCategory(page, "sidebar");
   const sidebar = page.locator("codex-sidebar-settings");

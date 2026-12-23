@@ -194,16 +194,16 @@ void test("stream hello reconciles campaign changes before initial connection an
 void test("DM edits either hero field through an optimistic save and preserves the rest", async (t) => {
   const { page, writes } = await fixture(t);
   await page.getByRole("button", { name: "Edit campaign name", exact: true }).click();
-  await page.getByRole("textbox", { name: "Edit campaign name", exact: true }).fill("Asurai II");
+  await page.getByRole("textbox", { name: "Edit campaign name", exact: true }).fill("Aeltera II");
   await publish(page, "characters", () => {
     collection("characters").revision++;
   });
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Asurai II", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Aeltera II", exact: true }).waitFor();
   assert.equal(writes.length, 1);
   assert.equal(writes[0][0].expectedRevision, 1);
   assert.deepEqual(identity().value, {
-    name: "Asurai II",
+    name: "Aeltera II",
     tagline: "Beyond the northern mountains",
     extension: { keep: true },
   });
@@ -211,7 +211,7 @@ void test("DM edits either hero field through an optimistic save and preserves t
   await page.getByRole("textbox", { name: "Edit campaign tagline", exact: true }).fill("");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator(".campaign-title-page .inline-field-editor").waitFor({ state: "detached" });
-  assert.equal(identity().value.name, "Asurai II");
+  assert.equal(identity().value.name, "Aeltera II");
   assert.equal(identity().value.tagline, "");
   assert.equal(writes[1][0].expectedRevision, 2);
   assert.equal(await page.locator(".application-alert").count(), 0);

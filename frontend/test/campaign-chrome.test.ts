@@ -15,7 +15,7 @@ import { addonSidebarMode, prepareAddonSidebarSave } from "../src/app/campaign-s
 
 const logo = `/api/media/b_${"1".repeat(32)}`;
 const branding = {
-  title: "Asurai",
+  title: "Aeltera",
   subtitle: "World atlas",
   logoUrl: logo,
   extension: { keep: true },
@@ -61,7 +61,7 @@ describe("campaign branding", () => {
       ).logoUrl,
     ).toBe("");
     expect(campaignBranding(dataset([{ key: "branding", revision: 1, value: branding }]))).toEqual({
-      title: "Asurai",
+      title: "Aeltera",
       subtitle: "World atlas",
       logoUrl: logo,
     });

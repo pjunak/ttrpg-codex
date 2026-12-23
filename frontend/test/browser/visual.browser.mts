@@ -552,7 +552,7 @@ void test("skip link moves focus into the campaign without changing its route", 
   );
   assert.equal(new URL(page.url()).hash, "");
   assert.equal(pageAddress(page.url()), "/");
-  assert.equal(await page.locator("#campaign-title").textContent().then(required), "Asurai");
+  assert.equal(await page.locator("#campaign-title").textContent().then(required), "Aeltera");
 });
 
 async function assertCardAction(card: Locator, page: Page) {

@@ -8,7 +8,7 @@
 
 ## Context
 
-The DM writes their own D&D content: items first (the Asurai card pack), then
+The DM writes their own D&D content: items first (the Aeltera card pack), then
 subclasses, feats, spells and more. `addon-dnd-homebrew` (D&D Homebrew)
 already handles items: DM-only drafts of item sets and items, a **Publish**
 that flattens each item with its set into an `hb.<item id>` `magic-item`

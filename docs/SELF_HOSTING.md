@@ -468,12 +468,12 @@ Use the automation below for a host update, then the
 
 ## Publishing and deploying updates
 
-The following automation belongs to the maintained Asurai/Tiamat deployment.
+The following automation belongs to the maintained Aeltera/Tiamat deployment.
 Other installations can build the Docker image and follow the ordinary update
 procedure below.
 
 A push to `main` runs the host checks, checks that the packaged runtime starts,
-publishes an immutable image and hands it to **both Asurai and Tiamat**: for
+publishes an immutable image and hands it to **both Aeltera and Tiamat**: for
 each campaign it starts infra's **Deploy** workflow (`pjunak/infra`) with
 `service` and the image digest. Pushes that change only documentation do not
 build or deploy. This run finishes once infra accepts the requests; each
@@ -509,7 +509,7 @@ Actions** and configure:
 | Setting | Kind | Value |
 | --- | --- | --- |
 | `INFRA_REPO` | Variable | `pjunak/infra` |
-| `INFRA_SERVICE` | Variable | `asurai tiamat` |
+| `INFRA_SERVICE` | Variable | `aeltera tiamat` |
 | `INFRA_DISPATCH_TOKEN` | Secret | A fine-grained GitHub token scoped to the infrastructure repository |
 
 When creating the token, select the infrastructure repository's owner and
@@ -525,7 +525,7 @@ See GitHub's [fine-grained token guide](https://docs.github.com/en/authenticatio
 ### Manual checks and recovery
 
 A manual **Build and dispatch** run defaults to checks only. Selecting
-`publish` publishes without deploying; selecting Asurai, Tiamat or `configured`
+`publish` publishes without deploying; selecting Aeltera, Tiamat or `configured`
 publishes and deploys that build. Publication and deployment require `main`.
 
 To retry one campaign or roll back without rebuilding, run infra's **Deploy**

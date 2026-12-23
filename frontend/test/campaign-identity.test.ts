@@ -6,7 +6,7 @@ import {
 import type { CampaignDataset } from "../src/core/campaign-data.js";
 
 function dataset(
-  value: unknown = { name: "Asurai", tagline: "The north", extra: { keep: true } },
+  value: unknown = { name: "Aeltera", tagline: "The north", extra: { keep: true } },
   revision = 3,
 ): CampaignDataset {
   return {
@@ -35,19 +35,19 @@ describe("campaign identity editing", () => {
       prepareCampaignIdentitySave(dataset(), {
         expectedRevision: 3,
         field: "name",
-        value: " Asurai II ",
+        value: " Aeltera II ",
       }),
     ).toEqual({
       operation: "put",
       collection: "campaign",
       key: "main",
       expectedRevision: 3,
-      value: { name: "Asurai II", tagline: "The north", extra: { keep: true } },
+      value: { name: "Aeltera II", tagline: "The north", extra: { keep: true } },
     });
     expect(
       prepareCampaignIdentitySave(dataset(), { expectedRevision: 3, field: "tagline", value: "" }),
     ).toMatchObject({
-      value: { name: "Asurai", tagline: "", extra: { keep: true } },
+      value: { name: "Aeltera", tagline: "", extra: { keep: true } },
     });
   });
 
@@ -66,13 +66,13 @@ describe("campaign identity editing", () => {
       prepareCampaignIdentitySave(empty, {
         expectedRevision: 0,
         field: "name",
-        value: "Asurai",
+        value: "Aeltera",
       }),
-    ).toMatchObject({ expectedRevision: 0, value: { name: "Asurai" } });
+    ).toMatchObject({ expectedRevision: 0, value: { name: "Aeltera" } });
   });
 
   it("rejects malformed stored records and invalid input", () => {
-    const detail = { expectedRevision: 3, field: "name" as const, value: "Asurai" };
+    const detail = { expectedRevision: 3, field: "name" as const, value: "Aeltera" };
     for (const value of [null, [], "old record"]) {
       expect(() => prepareCampaignIdentitySave(dataset(value), detail)).toThrow(
         new CampaignIdentityEditError("invalid"),

@@ -5,7 +5,7 @@ name: Build and dispatch
 # Required Actions configuration:
 #   INFRA_DISPATCH_TOKEN: fine-grained token for infra, Actions write
 #   INFRA_REPO: owner/infra-repo
-#   INFRA_SERVICE: space/comma-separated targets; use "asurai tiamat" for both sites.
+#   INFRA_SERVICE: space/comma-separated targets; use "aeltera tiamat" for both sites.
 
 on:
   push:
@@ -27,7 +27,7 @@ on:
         type: choice
         options:
           - none
-          - asurai
+          - aeltera
           - tiamat
           - configured
         default: none
@@ -225,7 +225,7 @@ jobs:
           read -ra names <<<"$targets"
           (( ${#names[@]} > 0 )) || { echo '::error::INFRA_SERVICE lists no deployment targets'; exit 1; }
           for name in "${names[@]}"; do
-            [[ "$name" =~ ^(asurai|tiamat)$ ]] || { echo "::error::Unknown deployment target: $name"; exit 1; }
+            [[ "$name" =~ ^(aeltera|tiamat)$ ]] || { echo "::error::Unknown deployment target: $name"; exit 1; }
           done
           echo "services=$(jq -cn '$ARGS.positional | unique' --args "${names[@]}")" >> "$GITHUB_OUTPUT"
 

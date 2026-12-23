@@ -95,7 +95,7 @@ docs/                 Operator guide, architecture, references, backlog
 
 ## Delivery
 
-A push to `main` builds the image and deploys it to both sites (asurai and
+A push to `main` builds the image and deploys it to both sites (aeltera and
 tiamat) through `pjunak/infra`; documentation-only pushes do not deploy.
 Pushing, deploying, installing or activating add-ons on a site, and touching
 live data are separate decisions: ask first. Tiamat runs without add-ons.

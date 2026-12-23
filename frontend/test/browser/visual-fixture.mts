@@ -34,7 +34,7 @@ export const visualCampaign: FixtureCampaign = {
             {
               key: "main",
               revision: 1,
-              value: { name: "Asurai", tagline: "Beyond the northern mountains" },
+              value: { name: "Aeltera", tagline: "Beyond the northern mountains" },
             },
           ],
           characters: ["Ryn", "Mira", "Kael", "Talia"].map((name, index) => ({
