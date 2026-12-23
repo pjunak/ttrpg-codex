@@ -10,7 +10,7 @@ browser never learns the hash-addressed filesystem location.
 |---|---|---|---|
 | `character-portrait` | existing character key | authenticated player for a public character; DM for any character | follows the character |
 | `faction-picture` | existing faction key | authenticated player for a public faction; DM for any faction | follows the faction |
-| `companion-portrait` | existing companion key | authenticated player or DM | public |
+| `companion-portrait` | existing companion key | authenticated player, unless its owner is DM-only; DM for any companion | follows the companion's owner |
 | `location-map` | existing location key | authenticated player for a public location; DM for any location | follows the location |
 | `world-map` | `main` | DM | public |
 | `marker-icon` | existing `settings.pinTypes` key | DM | public |
@@ -48,8 +48,8 @@ server records before another explicit save.
 A faction's **Edit** form has the same picture controls and save rules; the
 picture becomes the faction's artwork and shows on its members' faction chips.
 
-Save visibility changes separately before replacing a portrait: media visibility
-is fixed at upload, independently of the record's later visibility. The UI
+A picture is always exactly as visible as its record is now, so revealing or
+hiding a record takes its pictures with it. The UI
 supports English and Czech and uses the normal authenticated record authority.
 
 Regression coverage: `frontend/test/campaign-record-editor.test.ts` validates
@@ -75,8 +75,7 @@ authority/draft policy.
 `frontend/test/browser/artwork.browser.mts` covers all nine entity kinds, both
 themes and desktop/phone layouts, loading/failure geometry, retired events,
 reconnect and preview URL ownership. Real-host portrait tests additionally prove
-that deleted media stays unreadable, DM-uploaded media remains private after a
-record is published, and fallback leaves the authored record unchanged.
+that deleted media stays unreadable, media follows its record's visibility, and fallback leaves the authored record unchanged.
 
 ### Endpoints
 
@@ -94,10 +93,9 @@ map. `DELETE /api/media/{id}` accepts an exact `media-delete.v1` body with the
 expected handle revision and performs logical deletion.
 
 `GET /api/media/{id}` supports normal HTTP range and conditional requests.
-Character portraits and location maps revalidate before reuse because the
+Record pictures and location maps revalidate before reuse because the
 owning record can later become DM-only; the service rechecks its current
-visibility on every read. Media uploaded while DM-only remains DM-only even if
-the record is later published, until it is deliberately replaced. Fixed-public
+visibility on every read. Fixed-public
 handles receive long-lived immutable caching, while DM-only responses are
 private and no-store. All responses use `nosniff` and a restrictive sandbox CSP
 so directly opened user SVG cannot become a same-origin application page.

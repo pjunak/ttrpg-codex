@@ -427,15 +427,13 @@ void test("portrait controls localize, explain creation and obey signed-in visib
   await edit(page);
   await page.getByLabel("Choose portrait", { exact: true }).setInputFiles(await picture(page));
   await page.getByRole("radio", { name: "DM only", exact: true }).check();
-  await page.getByRole("button", { name: "Save entry", exact: true }).click();
-  await page
-    .getByText("Save visibility changes first, then replace the portrait. Your draft is kept.", {
-      exact: true,
-    })
-    .waitFor();
-  assert.equal((await record("access")).revision, 1);
-  await page.getByRole("radio", { name: "Public", exact: true }).check();
   await save(page);
+  assert.equal((await record("access")).value.visibility, "dm");
+  await put(
+    "access",
+    { ...(await record("access")).value, visibility: "public" },
+    (await record("access")).revision,
+  );
   await page.evaluate(() => localStorage.setItem("codex_lang", "cs"));
   await page.reload();
   await page.getByLabel("Další akce", { exact: true }).click();
@@ -451,12 +449,12 @@ void test("portrait controls localize, explain creation and obey signed-in visib
   assert.equal(await page.locator('codex-portrait-editor input[type="file"]').count(), 0);
 });
 
-for (const unavailable of ["deleted", "private"] as const)
-  void test(`a ${unavailable} portrait retains its record and public fallback without changing media authority`, async (t) => {
-    const key = "unavailable-" + unavailable;
+for (const state of ["deleted", "revealed"] as const)
+  void test(`a ${state} portrait follows its record without changing it`, async (t) => {
+    const key = "portrait-" + state;
     await put(key, {
       name: "Retain this portrait reference",
-      visibility: unavailable === "private" ? "dm" : "public",
+      visibility: state === "revealed" ? "dm" : "public",
       extension: { keep: true },
     });
     const media = await jsonResponse(
@@ -469,6 +467,9 @@ for (const unavailable of ["deleted", "private"] as const)
         data: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="green"/></svg>',
       }),
     );
+    const visitor = await playwrightRequest.newContext({ baseURL: origin });
+    t.after(() => visitor.dispose());
+    assert.equal((await visitor.get(media.url)).status(), state === "revealed" ? 404 : 200);
     await put(
       key,
       {
@@ -479,7 +480,7 @@ for (const unavailable of ["deleted", "private"] as const)
       },
       1,
     );
-    if (unavailable === "deleted") {
+    if (state === "deleted") {
       const response = await admin.delete(media.url, {
         headers: { "X-Codex-CSRF": csrf },
         data: { contractVersion: "media-delete.v1", expectedRevision: media.revision },
@@ -488,7 +489,13 @@ for (const unavailable of ["deleted", "private"] as const)
     }
     const before = await record(key);
     const { page, context } = await open(t, key, true, null);
-    assert.equal((await context.request.get(media.url)).status(), 404);
+    assert.equal((await context.request.get(media.url)).status(), state === "revealed" ? 200 : 404);
+    if (state === "revealed") {
+      await page.waitForFunction(
+        () => document.querySelector<HTMLImageElement>(".record-portrait img")?.naturalWidth === 96,
+      );
+      return;
+    }
     await page.waitForFunction(
       () =>
         document.querySelector(".record-portrait")?.getAttribute("data-ui-artwork-state") ===
@@ -498,15 +505,5 @@ for (const unavailable of ["deleted", "private"] as const)
     assert.equal(await page.locator(".record-portrait img").isVisible(), false);
     assert.equal(await page.locator("codex-portrait-editor").count(), 0);
     assert.deepEqual(await record(key), before, "fallback never changes authored records");
-    assert.equal((await admin.get(media.url)).status(), unavailable === "private" ? 200 : 404);
-    if (unavailable === "private") {
-      const dm = await open(t, key, false, "dm");
-      await dm.page.waitForFunction(
-        () => document.querySelector<HTMLImageElement>(".record-portrait img")?.naturalWidth === 96,
-      );
-      assert.equal(
-        await dm.page.locator(".record-portrait").getAttribute("data-ui-artwork-state"),
-        "ready",
-      );
-    }
+    assert.equal((await admin.get(media.url)).status(), 404);
   });

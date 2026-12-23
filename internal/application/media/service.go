@@ -182,12 +182,12 @@ func (service *Service) Open(
 		}
 		return nil, Asset{}, err
 	}
-	if blob.Visibility == blobstore.VisibilityDM || currentVisibility == blobstore.VisibilityDM {
-		blob.Visibility = blobstore.VisibilityDM
-		if authority.Role != RoleDM {
-			_ = file.Close()
-			return nil, Asset{}, ErrNotFound
-		}
+	// A picture is exactly as visible as its record is now, whatever it was
+	// when the picture was uploaded.
+	blob.Visibility = currentVisibility
+	if currentVisibility == blobstore.VisibilityDM && authority.Role != RoleDM {
+		_ = file.Close()
+		return nil, Asset{}, ErrNotFound
 	}
 	return file, Asset{Binding: binding, Blob: blob}, nil
 }
@@ -216,9 +216,7 @@ func (service *Service) Latest(
 	if blob.Deleted {
 		return Asset{}, ErrNotFound
 	}
-	if blob.Visibility == blobstore.VisibilityDM || visibility == blobstore.VisibilityDM {
-		blob.Visibility = blobstore.VisibilityDM
-	}
+	blob.Visibility = visibility
 	return Asset{Binding: binding, Blob: blob}, nil
 }
 
@@ -303,7 +301,36 @@ func (service *Service) recordVisibility(
 	if record.Visibility == campaign.VisibilityDM {
 		return blobstore.VisibilityDM, false, nil
 	}
+	if collection == campaign.Companions {
+		return service.companionOwnerVisibility(ctx, record)
+	}
 	return blobstore.VisibilityPublic, false, nil
+}
+
+// A companion is hidden together with its owner; one whose owner no longer
+// exists belongs to nobody and stays public.
+func (service *Service) companionOwnerVisibility(
+	ctx context.Context,
+	companion campaign.Record,
+) (blobstore.Visibility, bool, error) {
+	var value struct {
+		OwnerType string `json:"ownerType"`
+		OwnerID   string `json:"ownerId"`
+	}
+	if err := json.Unmarshal(companion.Value, &value); err != nil {
+		return "", false, fmt.Errorf("read companion owner: %w", err)
+	}
+	collection := map[string]campaign.Collection{
+		"character": campaign.Characters, "faction": campaign.Factions,
+	}[value.OwnerType]
+	if collection == "" || value.OwnerID == "" {
+		return blobstore.VisibilityPublic, false, nil
+	}
+	visibility, privileged, err := service.recordVisibility(ctx, collection, value.OwnerID)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalid) {
+		return blobstore.VisibilityPublic, false, nil
+	}
+	return visibility, privileged, err
 }
 
 func (service *Service) requirePinType(ctx context.Context, targetKey string) error {

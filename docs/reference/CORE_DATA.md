@@ -95,6 +95,17 @@ separately. A Go test writes the table to
 the record editors against it. After changing the table, run
 `go test ./internal/domain/campaign -update-references`.
 
+Links in article text follow the same rule (`campaigndata/hidden.go`): a
+`[[wiki link]]` or a Markdown link to a hidden record reaches players as its
+plain words, without the link or the record's key. A bare name counts as hidden
+only when no visible record has it. When a player saves the record, unchanged
+lines get their hidden links back. Words themselves are never removed, so a DM
+who writes a secret name in a public article shows that name.
+
+Companions have no visibility of their own. A companion owned by a hidden
+character or faction is hidden with its owner; if the owner was deleted, the
+companion stays, without an owner.
+
 An event's `consequence` names the event it leads to (shown as **Leads to**);
 like other references it is removed from the public projection when that event
 is hidden, and cleared when that event is deleted.

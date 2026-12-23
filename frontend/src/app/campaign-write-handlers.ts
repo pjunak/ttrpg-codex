@@ -117,10 +117,6 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
     failure(cause) {
       if (cause instanceof CampaignRecordEditError) {
         if (cause.kind === "stale") return failed(uiText(recordSaveConflict), true);
-        if (cause.kind === "portrait-visibility")
-          return failed(
-            uiText("Save visibility changes first, then replace the portrait. Your draft is kept."),
-          );
         return failed(
           cause.field === undefined
             ? uiText("The entry contains a value that cannot be saved.")

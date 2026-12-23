@@ -244,9 +244,10 @@ describe("campaign record editing", () => {
     expect(() =>
       prepareCampaignRecordSave(campaign, { ...detail, portrait: file, expectedRevision: 3 }, true),
     ).toThrow(CampaignRecordEditError);
-    expect(() =>
-      prepareCampaignRecordSave(campaign, { ...detail, portrait: file, visibility: "dm" }, true),
-    ).toThrow("Save visibility");
+    expect(
+      prepareCampaignRecordSave(campaign, { ...detail, portrait: file, visibility: "dm" }, true)
+        .mutations[0],
+    ).toMatchObject({ value: { visibility: "dm" } });
     expect(() =>
       prepareCampaignRecordSave(
         dataset({}),

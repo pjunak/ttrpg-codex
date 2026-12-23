@@ -169,7 +169,7 @@ export function prepareCharacterPatch(
     if (value["faction"] === "party") value["attitudes"] = [];
   }
   applyVisibility(value, patch.visibility, collection, canManageVisibility);
-  if (patch.portrait !== undefined) checkPortrait(patch.portrait, patch.visibility, baseline);
+  if (patch.portrait !== undefined) checkPortrait(patch.portrait);
   const mutations: CampaignMutation[] = [
     {
       operation: "put",
@@ -248,7 +248,7 @@ export class CampaignRecordEditError extends Error {
   override readonly name = "CampaignRecordEditError";
 
   constructor(
-    readonly kind: "invalid" | "stale" | "portrait-visibility",
+    readonly kind: "invalid" | "stale",
     message: string,
     /** The form field whose value cannot be saved, when one is known. */
     readonly field?: CampaignEditorField,
@@ -327,7 +327,7 @@ export function prepareCampaignRecordSave(
   const current = isRecord(record?.value) ? record.value : {};
   if (detail.portrait !== undefined) {
     if (recordPictureKinds[page.collection] === undefined || detail.creating) throw invalidEdit();
-    checkPortrait(detail.portrait, detail.visibility, current);
+    checkPortrait(detail.portrait);
   }
   const value: Record<string, unknown> = { ...current };
   for (const field of fields) {
@@ -1402,22 +1402,10 @@ function applyVisibility(
   value["visibility"] = visibility;
 }
 
-/**
- * A new portrait must be a valid image, or null to remove it. Media
- * visibility is fixed at upload, so a replacement cannot also change it.
- */
-function checkPortrait(
-  portrait: File | null,
-  visibility: unknown,
-  saved: Readonly<Record<string, unknown>>,
-): void {
+/** A new portrait must be a valid image, or null to remove it. */
+function checkPortrait(portrait: File | null): void {
   if (portrait === null) return;
   if (!(portrait instanceof File) || !validPortraitFile(portrait)) throw invalidEdit();
-  if (visibility !== undefined && visibility !== (saved["visibility"] === "dm" ? "dm" : "public"))
-    throw new CampaignRecordEditError(
-      "portrait-visibility",
-      "Save visibility before replacing a portrait",
-    );
 }
 
 /** Coordinates belong to the parent's map image; a new parent needs a new placement. */

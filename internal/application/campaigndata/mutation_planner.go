@@ -65,7 +65,8 @@ func (planner *mutationPlanner) applyRequested(role WriteRole, mutation campaign
 	if role == WritePlayer && descriptor.DMOnlyWrite {
 		return forbiddenMutation(mutation)
 	}
-	if role == WritePlayer && found && existing.Visibility == campaign.VisibilityDM {
+	if role == WritePlayer && found && (existing.Visibility == campaign.VisibilityDM ||
+		mutation.Collection == campaign.Companions && planner.hidden().has(mutation.Collection, mutation.Key)) {
 		return campaign.ErrNotFound
 	}
 
@@ -248,12 +249,22 @@ func (planner *mutationPlanner) preserveUnavailablePlayerReferences(
 	if existing.Collection == campaign.Companions {
 		preserveUnavailableOwner(incoming, current, ids)
 	}
+	planner.hidden().restoreHiddenLinks(incoming, current)
 
 	body, err := json.Marshal(incoming)
 	if err != nil {
 		return nil, campaign.ErrInvalidRecord
 	}
 	return body, nil
+}
+
+// hidden reflects the stored campaign, which is what the player was shown.
+func (planner *mutationPlanner) hidden() hiddenRecords {
+	records := make([]campaign.Record, 0, len(planner.original))
+	for _, record := range planner.original {
+		records = append(records, record)
+	}
+	return findHiddenRecords(records)
 }
 
 func (planner *mutationPlanner) visibleIdentityIDs() map[campaign.Collection]map[string]struct{} {

@@ -22,13 +22,15 @@ var identityCollections = []campaign.Collection{
 
 func projectPublic(snapshot campaign.Snapshot) (campaign.Snapshot, error) {
 	var err error
+	hidden := findHiddenRecords(snapshot.Records)
 	visible := make([]campaign.Record, 0, len(snapshot.Records))
 	for _, record := range snapshot.Records {
 		descriptor, ok := campaign.Describe(record.Collection)
 		if !ok {
 			return campaign.Snapshot{}, fmt.Errorf("project campaign record: unknown collection %q", record.Collection)
 		}
-		if descriptor.VisibilityBearing && record.Visibility == campaign.VisibilityDM {
+		if descriptor.VisibilityBearing && record.Visibility == campaign.VisibilityDM ||
+			hidden.has(record.Collection, record.Key) {
 			continue
 		}
 		cloned := record
@@ -59,7 +61,7 @@ func projectPublic(snapshot campaign.Snapshot) (campaign.Snapshot, error) {
 	projected := make([]campaign.Record, 0, len(visible))
 	for _, record := range visible {
 		keep := true
-		record.Value, keep, err = closeRecord(record, visibleIDs, relationshipTargets)
+		record.Value, keep, err = closeRecord(record, visibleIDs, relationshipTargets, hidden)
 		if err != nil {
 			return campaign.Snapshot{}, projectionError(record, err)
 		}
@@ -118,6 +120,7 @@ func closeRecord(
 	record campaign.Record,
 	ids map[campaign.Collection]map[string]struct{},
 	relationshipTargets map[string]campaign.Collection,
+	hidden hiddenRecords,
 ) (json.RawMessage, bool, error) {
 	if record.Collection == campaign.Relationships {
 		value, err := objectValue(record.Value)
@@ -150,6 +153,7 @@ func closeRecord(
 		if record.Collection == campaign.Companions {
 			closeCompanionOwner(value, ids)
 		}
+		authoredText(value, func(_, text string) string { return hidden.unlink(text) })
 		projectActivity(value, ViewPublic)
 	})
 	return value, true, err

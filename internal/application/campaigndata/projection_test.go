@@ -45,9 +45,11 @@ func TestPublicDatasetClosesReferencesWithoutChangingDMSnapshot(t *testing.T) {
 	artifact := recordObject(t, public, campaign.Artifacts, "crown")
 	assertMissing(t, artifact, "ownerCharacterId", "locationId")
 
-	companion := recordObject(t, public, campaign.Companions, "owl")
-	if companion["ownerType"] != "none" || companion["ownerId"] != "" {
-		t.Fatalf("hidden companion owner survived: %#v", companion)
+	// A hidden owner hides the companion; a deleted one only leaves it ownerless.
+	assertRecordKeys(t, public, campaign.Companions, "stray")
+	stray := recordObject(t, public, campaign.Companions, "stray")
+	if stray["ownerType"] != "none" || stray["ownerId"] != "" {
+		t.Fatalf("missing companion owner survived: %#v", stray)
 	}
 
 	mapViews := recordValue(t, public, campaign.Settings, "mapViews").([]any)
@@ -143,6 +145,7 @@ func projectionFixture() campaign.Snapshot {
 		{Collection: campaign.Events, Key: "ambush", Visibility: campaign.VisibilityDM, Revision: 1, Value: raw(`{"id":"ambush","visibility":"dm"}`)},
 		{Collection: campaign.Artifacts, Key: "crown", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"id":"crown","visibility":"public","ownerCharacterId":"secret","locationId":"hidden-cave"}`)},
 		{Collection: campaign.Companions, Key: "owl", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"id":"owl","ownerType":"character","ownerId":"secret"}`)},
+		{Collection: campaign.Companions, Key: "stray", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"id":"stray","ownerType":"character","ownerId":"deleted"}`)},
 		{Collection: campaign.Relationships, Key: "hidden-target", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"source":"alice","target":"secret","type":"ally","visibility":"public"}`)},
 		{Collection: campaign.Relationships, Key: "hidden-source", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"source":"secret","target":"alice","type":"ally","visibility":"public"}`)},
 		{Collection: campaign.Relationships, Key: "mission-visible", Visibility: campaign.VisibilityPublic, Revision: 1, Value: raw(`{"source":"alice","target":"town","type":"mission","visibility":"public"}`)},

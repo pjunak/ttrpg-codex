@@ -102,14 +102,15 @@ func TestHiddenAndPrivilegedMediaRespectEffectiveRole(t *testing.T) {
 	publicRecord := records["characters:secret"]
 	publicRecord.Visibility = campaign.VisibilityPublic
 	records["characters:secret"] = publicRecord
-	if _, _, err := service.Open(ctx, Authority{Role: RolePlayer}, hidden.Blob.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("originally hidden blob became public without replacement = %v", err)
-	}
-	reader, _, err := service.Open(ctx, Authority{Role: RoleDM}, hidden.Blob.ID)
-	if err != nil {
-		t.Fatal(err)
+	reader, revealed, err := service.Open(ctx, Authority{Role: RolePlayer}, hidden.Blob.ID)
+	if err != nil || revealed.Blob.Visibility != blobstore.VisibilityPublic {
+		t.Fatalf("picture stayed hidden after its record was revealed: %+v, %v", revealed, err)
 	}
 	reader.Close()
+	if latest, err := service.Latest(ctx, Authority{Role: RoleAnonymous}, CharacterPortrait, "secret"); err != nil ||
+		latest.Blob.Visibility != blobstore.VisibilityPublic {
+		t.Fatalf("latest revealed picture = %+v, %v", latest, err)
+	}
 
 	worldRequest := UploadRequest{
 		Kind: WorldMap, TargetKey: "main",
@@ -166,6 +167,39 @@ func TestFactionPicturesFollowTheirFaction(t *testing.T) {
 	if _, err := service.Upload(ctx, Authority{Role: RoleDM}, request("missing")); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("picture for a missing faction = %v", err)
 	}
+}
+
+func TestCompanionPicturesFollowTheirOwner(t *testing.T) {
+	t.Parallel()
+	records := recordMap{
+		"characters:villain": {
+			Collection: campaign.Characters, Key: "villain",
+			Value: []byte(`{"id":"villain","visibility":"dm"}`), Visibility: campaign.VisibilityDM,
+		},
+		"companions:wolf": {
+			Collection: campaign.Companions, Key: "wolf",
+			Value: []byte(`{"id":"wolf","ownerType":"character","ownerId":"villain"}`), Visibility: campaign.VisibilityPublic,
+		},
+	}
+	service, database := newTestService(t, records)
+	defer database.Close()
+	ctx := context.Background()
+	picture, err := service.Upload(ctx, Authority{Role: RoleDM}, UploadRequest{
+		Kind: CompanionPortrait, TargetKey: "wolf",
+		Content: bytes.NewReader(pngImage), Bytes: uint64(len(pngImage)), MediaType: "image/png",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := service.Open(ctx, Authority{Role: RolePlayer}, picture.Blob.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("hidden owner's companion picture = %v", err)
+	}
+	delete(records, "characters:villain")
+	reader, _, err := service.Open(ctx, Authority{Role: RolePlayer}, picture.Blob.ID)
+	if err != nil {
+		t.Fatalf("ownerless companion picture = %v", err)
+	}
+	reader.Close()
 }
 
 func TestMediaRejectsMismatchedImagesAndUnknownTargets(t *testing.T) {

@@ -245,7 +245,6 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 		{Kind: campaign.Put, Collection: campaign.Mysteries, Key: "riddle", ExpectedRevision: 7, Value: raw(`{"id":"riddle","name":"Riddle","characters":["guessed"],"locations":["guessed"]}`)},
 		{Kind: campaign.Put, Collection: campaign.HistoricalEvents, Key: "war", ExpectedRevision: 8, Value: raw(`{"id":"war","name":"War","characters":["guessed"],"locations":["guessed"]}`)},
 		{Kind: campaign.Put, Collection: campaign.Artifacts, Key: "crown", ExpectedRevision: 9, Value: raw(`{"id":"crown","name":"Crown","ownerCharacterId":"guessed","locationId":"guessed"}`)},
-		{Kind: campaign.Put, Collection: campaign.Companions, Key: "owl", ExpectedRevision: 10, Value: raw(`{"id":"owl","name":"Owl","ownerType":"faction","ownerId":"guessed"}`)},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -289,9 +288,11 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 	if artifact["ownerCharacterId"] != "secret" || artifact["locationId"] != "hidden-place" {
 		t.Fatalf("hidden artifact references changed: %#v", artifact)
 	}
-	companion := mutationObject(t, writes, campaign.Companions, "owl")
-	if companion["ownerType"] != "character" || companion["ownerId"] != "secret" {
-		t.Fatalf("hidden companion owner changed: %#v", companion)
+	if _, err := service.Mutate(context.Background(), MutationAuthority{ActorID: "player", Role: WritePlayer},
+		[]campaign.Mutation{{Kind: campaign.Put, Collection: campaign.Companions, Key: "owl", ExpectedRevision: 10,
+			Value: raw(`{"id":"owl","name":"Owl","ownerType":"none","ownerId":""}`)}},
+	); !errors.Is(err, campaign.ErrNotFound) {
+		t.Fatalf("player write to a hidden character's companion = %v", err)
 	}
 }
 
