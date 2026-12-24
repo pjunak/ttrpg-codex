@@ -35,6 +35,8 @@ type Config struct {
 	BackupAuthorizer         AdminAuthorizer
 	Media                    MediaAssets
 	MediaAuthorizer          MediaAuthorizer
+	Vault                    Vault
+	VaultAuthorizer          AdminAuthorizer
 	AddonData                AddonData
 	AddonDataAuthorizer      AddonDataAuthorizer
 	AddonContent             AddonContent
@@ -74,6 +76,8 @@ type server struct {
 	backupAuthorizer         AdminAuthorizer
 	media                    MediaAssets
 	mediaAuthorizer          MediaAuthorizer
+	vault                    Vault
+	vaultAuthorizer          AdminAuthorizer
 	addonData                AddonData
 	addonDataAuthorizer      AddonDataAuthorizer
 	addonContent             AddonContent
@@ -98,6 +102,7 @@ func New(config Config) (http.Handler, error) {
 		(config.BackupBundles == nil) != (config.BackupAuthorizer == nil) ||
 		config.RecoveryPoints != nil && config.Authentication == nil ||
 		(config.Media == nil) != (config.MediaAuthorizer == nil) ||
+		config.Vault != nil && config.VaultAuthorizer == nil ||
 		(config.AddonData == nil) != (config.AddonDataAuthorizer == nil) ||
 		(config.AddonContent == nil) != (config.ContentAuthorizer == nil) ||
 		(config.BrowserServices == nil) != (config.BrowserServiceAuthorizer == nil) ||
@@ -126,6 +131,7 @@ func New(config Config) (http.Handler, error) {
 		backupBundles: config.BackupBundles, backupAuthorizer: config.BackupAuthorizer,
 		recoveryPoints: config.RecoveryPoints,
 		media:          config.Media, mediaAuthorizer: config.MediaAuthorizer,
+		vault: config.Vault, vaultAuthorizer: config.VaultAuthorizer,
 		addonData: config.AddonData, addonDataAuthorizer: config.AddonDataAuthorizer,
 		addonContent: config.AddonContent, contentAuthorizer: config.ContentAuthorizer,
 		browserServices:          config.BrowserServices,
@@ -164,6 +170,9 @@ func New(config Config) (http.Handler, error) {
 	}
 	if s.media != nil {
 		s.registerMediaRoutes(mux)
+	}
+	if s.vaultAuthorizer != nil {
+		s.registerVaultRoutes(mux)
 	}
 	if s.addonData != nil {
 		s.registerAddonDataRoutes(mux)

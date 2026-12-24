@@ -44,6 +44,7 @@ import (
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/migrations"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/recoverystore"
 	"github.com/pjunak/ttrpg-codex/internal/transport/httpapi"
+	"github.com/pjunak/ttrpg-codex/internal/vaultfolder"
 	"github.com/pjunak/ttrpg-codex/internal/version"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
@@ -356,6 +357,10 @@ func composeHost(
 		_ = addons.Shutdown(context.Background())
 		return nil, fmt.Errorf("configure campaign imports: %w", err)
 	}
+	var vault httpapi.Vault
+	if directory := os.Getenv("CODEX_VAULT_DIR"); directory != "" {
+		vault = vaultfolder.Folder{Directory: directory}
+	}
 	handler, err := httpapi.New(httpapi.Config{
 		AddonGitHub: githubAddons,
 		Version:     version.Host, DB: db, Logger: logger,
@@ -370,6 +375,8 @@ func composeHost(
 		BackupAuthorizer:         httpapi.SessionAdminAuthorizer(authentication),
 		Media:                    mediaService,
 		MediaAuthorizer:          httpapi.SessionMediaAuthorizer(authentication),
+		Vault:                    vault,
+		VaultAuthorizer:          httpapi.SessionAdminAuthorizer(authentication),
 		AddonData:                addonData,
 		AddonDataAuthorizer:      httpapi.SessionAddonDataAuthorizer(authentication),
 		AddonContent:             addons,
