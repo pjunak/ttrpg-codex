@@ -86,6 +86,8 @@ export function optionRow(
   }
   if (described.length) row.setAttribute("aria-describedby", described.join(" "));
   row.addEventListener("pointerdown", (event) => event.preventDefault());
+  // Inside a <label> the click would also activate the input and reopen the list.
+  row.addEventListener("click", (event) => event.preventDefault());
   return row;
 }
 
