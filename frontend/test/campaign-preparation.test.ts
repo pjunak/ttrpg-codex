@@ -33,7 +33,11 @@ function dataset(value?: unknown): CampaignDataset {
 
 describe("DM preparation settings", () => {
   it("starts the DM's entries hidden unless the campaign says otherwise", () => {
-    expect(campaignPreparation(dataset())).toEqual({ vault: "", newEntries: "dm" });
+    expect(campaignPreparation(dataset())).toEqual({
+      vault: "",
+      newEntries: "dm",
+      reading: undefined,
+    });
     expect(newEntryVisibility(dataset(), true)).toBe("dm");
     expect(newEntryVisibility(dataset({ newEntries: "public" }), true)).toBe("public");
     expect(newEntryVisibility(dataset(), false)).toBe("public");
@@ -64,7 +68,12 @@ describe("DM preparation settings", () => {
 
   it("saves against the opened revision and keeps unknown fields", () => {
     const campaign = dataset({ vault: "Old", later: 1 });
-    const draft = { vault: " Aeltera ", newEntries: "public", expectedRevision: 2 } as const;
+    const draft = {
+      vault: " Aeltera ",
+      newEntries: "public",
+      reading: undefined,
+      expectedRevision: 2,
+    } as const;
     expect(prepareCampaignPreparationSave(campaign, draft)).toEqual({
       operation: "put",
       collection: "settings",
@@ -78,5 +87,29 @@ describe("DM preparation settings", () => {
     expect(() => prepareCampaignPreparationSave(campaign, { ...draft, vault: "a\nb" })).toThrow(
       "invalid",
     );
+  });
+
+  it("keeps how the vault is read, and forgets it when disconnected", () => {
+    const reading = {
+      source: "server",
+      by: "type",
+      kinds: { character: "characters" },
+      secret: [" Secret ", "", "Secret"],
+    } as const;
+    const detail = { vault: "", newEntries: "dm", reading, expectedRevision: 2 } as const;
+    const saved = prepareCampaignPreparationSave(dataset({}), detail);
+    const value = saved.operation === "put" ? saved.value : undefined;
+    expect(campaignPreparation(dataset(value)).reading).toEqual({ ...reading, secret: ["Secret"] });
+    expect(
+      prepareCampaignPreparationSave(dataset(value), { ...detail, reading: undefined }),
+    ).toMatchObject({ value: { vault: "", newEntries: "dm" } });
+    expect(
+      campaignPreparation(
+        dataset({ vaultReading: { source: "browser", kinds: { a: "settings", b: "locations" } } }),
+      ).reading,
+    ).toMatchObject({ by: "", kinds: { b: "locations" } });
+    expect(
+      campaignPreparation(dataset({ vaultReading: { source: "cloud" } })).reading,
+    ).toBeUndefined();
   });
 });

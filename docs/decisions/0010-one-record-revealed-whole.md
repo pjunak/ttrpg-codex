@@ -24,7 +24,8 @@ players may read, plus entries prepared for a later reveal.
 - The DM's new entries start hidden; a setting changes that. Party characters
   and players' entries are always visible.
 - An entry links to its note in the DM's Obsidian vault through the note's
-  `site` property. The site and the vault do not copy text between each other.
+  `site` property. The site reads the vault only when the DM asks, and never
+  writes to it ([ADR-0011](0011-reading-an-obsidian-vault.md)).
 - There are no hidden paragraphs, statblocks or values. The DM prepares such a
   part in the vault and pastes it in when it becomes known.
 

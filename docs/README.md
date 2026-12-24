@@ -15,6 +15,7 @@ checked out next to this one.
 | Set the site's languages or see what is translated | [Languages](reference/LOCALIZATION.md) |
 | Recover Markdown drafts or customize collection views | [Editing and browsing](reference/EDITOR_BROWSING.md) |
 | Write characters, locations and plans for import, by hand or with an agent | [Campaign bundles](reference/CAMPAIGN_BUNDLES.md) and DM Tools [content generation](../../addon-dm-tools/docs/AGENT_GENERATION.md) |
+| Start entries from an Obsidian vault | [Obsidian vault](reference/OBSIDIAN_VAULT.md) |
 | Use quick search, activity and map editing | [Search, activity and maps](reference/SEARCH_ACTIVITY_MAP.md) |
 | Build characters, automatic saving and DM grants | [Character sheet workflow](../../addon-dnd-character-sheets/docs/WORKFLOW.md) |
 

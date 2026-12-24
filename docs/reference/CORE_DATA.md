@@ -154,7 +154,8 @@ always visible. The full form keeps the same choice for creation.
 
 `settings/preparation` (Settings → DM preparation) holds `newEntries`, what the
 DM's new entries start as (hidden unless set to `public`; a map pin placed as a
-new location follows it too), and `vault`, the name of the DM's Obsidian vault.
+new location follows it too), `vault`, the name of the DM's Obsidian vault, and
+`vaultReading`, how the site [reads its notes](OBSIDIAN_VAULT.md) once connected.
 Players never receive this record. With a vault named, every article shows the
 DM an Obsidian link that searches the vault for the note whose `site` property
 is `<collection>/<key>`. Notes carry that property; the site stores no path, so

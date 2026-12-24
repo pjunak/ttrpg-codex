@@ -17,7 +17,6 @@ const wording = Object.freeze({
     choose: "Choose portrait",
     remove: "Remove portrait",
     undo: "Undo portrait change",
-    saveFirst: "Save the character first, then edit it to add a portrait.",
     fallback: "fallback-character",
   },
   picture: {
@@ -29,7 +28,6 @@ const wording = Object.freeze({
     choose: "Choose picture",
     remove: "Remove picture",
     undo: "Undo picture change",
-    saveFirst: "Save the faction first, then edit it to add a picture.",
     fallback: "fallback-party",
   },
 } as const);
@@ -41,7 +39,7 @@ export class CodexPortraitEditor extends LitElement {
     noun: { attribute: false },
     fallback: { attribute: false },
     disabled: { type: Boolean },
-    creating: { type: Boolean },
+    suggested: { attribute: false },
     preview: { state: true },
     error: { state: true },
   };
@@ -50,7 +48,8 @@ export class CodexPortraitEditor extends LitElement {
   /** What an empty picture shows instead of the default symbol, such as a faction's icon. */
   declare fallback: string;
   declare disabled: boolean;
-  declare creating: boolean;
+  /** A picture chosen before the editor opened, such as one from the DM's notes. */
+  declare suggested: File | undefined;
   declare private preview: string | undefined;
   declare private error: boolean;
   #draft: File | null | undefined;
@@ -61,7 +60,6 @@ export class CodexPortraitEditor extends LitElement {
     this.noun = "portrait";
     this.fallback = "";
     this.disabled = false;
-    this.creating = false;
     this.error = false;
   }
   protected override createRenderRoot() {
@@ -69,6 +67,7 @@ export class CodexPortraitEditor extends LitElement {
   }
   override connectedCallback(): void {
     super.connectedCallback();
+    this.#draft ??= this.suggested;
     if (this.#draft instanceof File && this.preview === undefined)
       this.preview = URL.createObjectURL(this.#draft);
   }
@@ -92,10 +91,6 @@ export class CodexPortraitEditor extends LitElement {
         unavailableLabel: uiText(words.unavailable),
       })}
       <div class="portrait-editor-controls">
-        ${
-          this.creating
-            ? html`<p>${uiText(words.saveFirst)}</p>`
-            : html`
           <label><span>${uiText(image === undefined ? words.upload : words.replace)}</span>
             <input type="file" accept=${portraitAccept} aria-label=${uiText(words.choose)}
               ?disabled=${this.disabled} @change=${this.#select} /></label>
@@ -114,13 +109,11 @@ export class CodexPortraitEditor extends LitElement {
             @click=${this.#undo}>${uiText(words.undo)}</button>`
           }
           ${this.error ? html`<p role="alert">${uiText("Choose a supported image between 1 byte and 20 MiB.")}</p>` : nothing}
-        `
-        }
       </div>
     </section>`;
   }
   readonly #select = (event: Event): void => {
-    if (this.disabled || this.creating) return;
+    if (this.disabled) return;
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
@@ -133,14 +126,14 @@ export class CodexPortraitEditor extends LitElement {
     this.#changed();
   };
   readonly #remove = (): void => {
-    if (this.disabled || this.creating) return;
+    if (this.disabled) return;
     this.#releasePreview();
     this.#draft = null;
     this.error = false;
     this.#changed();
   };
   readonly #undo = (): void => {
-    if (this.disabled || this.creating) return;
+    if (this.disabled) return;
     this.#releasePreview();
     this.#draft = undefined;
     this.error = false;

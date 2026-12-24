@@ -36,6 +36,7 @@ import {
   prepareCampaignRecordDelete,
   prepareCampaignRecordSave,
   prepareCharacterPatch,
+  type CampaignRecordSaveDetail,
 } from "./campaign-record-editor.js";
 import {
   CampaignSettingsEditError,
@@ -101,11 +102,44 @@ type CampaignWriteHandlers = {
 const recordSaveConflict =
   "The entry or its relationships changed. Your draft is kept; copy any notes you need, then cancel and reopen to review the current version.";
 
+/**
+ * A picture belongs to an entry that exists, so a new one is saved first. The
+ * entry stays when its picture fails, and the DM hears that it did.
+ */
+async function createWithPicture(
+  context: CampaignWriteContext,
+  { portrait: _, ...detail }: CampaignRecordSaveDetail,
+  portrait: File,
+): Promise<CampaignWriteReceipt> {
+  const prepared = prepareCampaignRecordSave(context.campaign, detail, context.canManage);
+  const target = { collection: detail.collection, key: detail.key };
+  const created = await context.commit(prepared.mutations);
+  try {
+    const [entry] = prepared.mutations;
+    const saved = created.find(
+      ({ collection, key }) => collection === target.collection && key === target.key,
+    );
+    if (entry?.operation !== "put" || saved === undefined) throw new Error("entry was not saved");
+    const pictured = await attachRecordPicture(
+      { ...prepared, mutations: [{ ...entry, expectedRevision: saved.afterRevision }] },
+      { ...detail, creating: false, portrait },
+      context.csrfToken,
+      context.signal,
+    );
+    return { results: await context.commit(pictured.mutations), target };
+  } catch {
+    context.signal.throwIfAborted();
+    return { results: created, target, message: uiText("form.pictureFailed") };
+  }
+}
+
 /** One handler per write kind: how it is prepared and what its failures mean. */
 export const campaignWriteHandlers: CampaignWriteHandlers = {
   record: {
     manage: () => false,
     async write(context, detail) {
+      if (detail.creating && detail.portrait instanceof File)
+        return createWithPicture(context, detail, detail.portrait);
       const prepared = await attachRecordPicture(
         prepareCampaignRecordSave(context.campaign, detail, context.canManage),
         detail,

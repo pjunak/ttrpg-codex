@@ -10,6 +10,8 @@ import {
 import { saveCampaign } from "./campaign-writes.js";
 import { saveFailure } from "./save-failure.js";
 import { UiLocalizationController } from "./ui-localization.js";
+import type { VaultSetupChange } from "./codex-vault-setup.js";
+import "./codex-vault-setup.js";
 import { confirmDiscardUnsavedEdit, reportEditState } from "./unsaved-edit.js";
 
 /** How the DM prepares: what new entries start as and which Obsidian vault holds the notes. */
@@ -68,6 +70,8 @@ export class CodexPreparationSettings extends LitElement {
             @input=${(event: Event) => this.#change({ vault: (event.currentTarget as HTMLInputElement).value })} /></label>
         </div>
         <p class="settings-hint">${this.#ui.t("preparation.vaultHint")}</p>
+        <codex-vault-setup .reading=${draft.reading} .disabled=${this.#locked}
+          @vault-setup-change=${this.#vaultChanged}></codex-vault-setup>
         ${saveFailure(this.error)}
         <div class="settings-edit-actions">
           <button data-ui-variant="primary" type="submit" ?disabled=${this.#locked}>${this.#ui.t(this.saving ? "settings.saving" : "dashboard.save")}</button>
@@ -98,6 +102,13 @@ export class CodexPreparationSettings extends LitElement {
     this.error = "";
     this.#setDirty(true);
   }
+  readonly #vaultChanged = (event: CustomEvent<VaultSetupChange>): void => {
+    const { reading, vault } = event.detail;
+    this.#change({
+      reading,
+      ...(vault !== undefined && this.draft?.vault === "" ? { vault } : {}),
+    });
+  };
   readonly #cancel = (): void => {
     if (
       !this.#locked &&

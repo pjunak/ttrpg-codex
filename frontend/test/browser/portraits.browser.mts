@@ -421,7 +421,7 @@ void test("failed uploads and rejected record saves keep the portrait draft and 
   assert.match((await record(key)).value.portrait, /^\/api\/media\/b_/);
 });
 
-void test("portrait controls localize, explain creation and obey signed-in visibility", async (t) => {
+void test("portrait controls localize, work on a new character and obey signed-in visibility", async (t) => {
   await put("access", { name: "Access hero", visibility: "public" });
   const { page } = await open(t, "access", false, "dm");
   await edit(page);
@@ -443,10 +443,7 @@ void test("portrait controls localize, explain creation and obey signed-in visib
   assert.equal(await anonymous.page.locator("codex-portrait-editor").count(), 0);
   assert.equal(await anonymous.page.getByRole("button", { name: "Edit", exact: true }).count(), 0);
   await page.goto("/party/new");
-  await page
-    .getByText("Nejprve postavu uložte. Poté ji upravte a přidejte portrét.", { exact: true })
-    .waitFor();
-  assert.equal(await page.locator('codex-portrait-editor input[type="file"]').count(), 0);
+  await page.getByLabel("Vybrat portrét", { exact: true }).waitFor();
 });
 
 for (const state of ["deleted", "revealed"] as const)

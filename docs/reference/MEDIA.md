@@ -26,8 +26,9 @@ the same not-found result as an unknown opaque ID.
 
 Character **Edit -> Details** includes a portrait preview, upload/replace,
 remove and undo controls. Selection stays local until **Save entry**; Cancel
-and navigation discard the preview without uploading. Save a new character
-before adding its portrait, because media targets must already exist.
+and navigation discard the preview without uploading. Media targets must already
+exist, so a new character is saved first and its portrait in a second write; if
+that fails, the character stays and the page says that its picture is missing.
 
 Uploads accept PNG, JPEG, WebP, GIF and SVG up to 20 MiB, with authoritative
 signature validation on the server. The host uploads the image and commits its

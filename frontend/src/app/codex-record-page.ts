@@ -66,11 +66,17 @@ import {
 } from "./routes.js";
 import { eventMapParent, hasEventPin, locationMarker } from "./campaign-map.js";
 import { UiLocalizationController } from "./ui-localization.js";
-import { reportEditState, type EditState } from "./unsaved-edit.js";
+import { confirmDiscardUnsavedEdit, reportEditState, type EditState } from "./unsaved-edit.js";
 import { InlineDraftController } from "./inline-draft.js";
 import { inlineFieldKinds, recordInlineField } from "./record-inline-field.js";
 import { locationPlacementLinks } from "./record-map-links.js";
-import type { RecordFormClosedDetail, RecordFormSavedDetail } from "./codex-record-form.js";
+import type {
+  CodexRecordForm,
+  RecordFormClosedDetail,
+  RecordFormSavedDetail,
+} from "./codex-record-form.js";
+import type { VaultFillDetail } from "./codex-vault-picker.js";
+import { isVaultPage } from "./vault-notes.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import { AddonLinksController } from "./addon-links-controller.js";
@@ -78,6 +84,8 @@ import { bindRuleDetails } from "./codex-addon-rule-details.js";
 import "./codex-collection-browser.js";
 import "./codex-local-drafts.js";
 import "./codex-record-contributions.js";
+import "./codex-vault-note.js";
+import "./codex-vault-picker.js";
 import { collectionModel, factionMemberCounts } from "./collection-model.js";
 import {
   defaultCollectionView,
@@ -93,6 +101,8 @@ type RecordRoute = Extract<AppRoute, { kind: "collection" | "record" | "create" 
 /** Sent after a confirmed full-form save, before the page returns to `destination`. */
 export interface CampaignRecordSavedDetail {
   readonly destination: string;
+  /** Replaces the usual confirmation when part of the save failed. */
+  readonly notice?: string;
 }
 
 export class CodexRecordPage extends LitElement {
@@ -132,6 +142,10 @@ export class CodexRecordPage extends LitElement {
   declare private panel: boolean;
   /** One per opened form, so each form starts from its own snapshot. */
   #session = 0;
+  /** The note the open creation form was filled from. */
+  #fill: VaultFillDetail | undefined;
+  /** The entry last made from a note, whose note panel opens to link the two. */
+  #filled: { readonly href: string; readonly note: string } | undefined;
   /** The creation's source entry was already gone when the form would have opened. */
   #sourceMissing = false;
   readonly #inline = new InlineDraftController(this);
@@ -238,7 +252,7 @@ export class CodexRecordPage extends LitElement {
           this.#sourceMissing
             ? html`<h1 id="record-editor-title">${uiText("Add {0}", { "0": this.route.page.singular.toLocaleLowerCase() })}</h1>`
             : this.canEdit && this.editor === "create"
-              ? this.#form(this.route, undefined)
+              ? this.#creation(this.route)
               : html`
           <h1 id="record-editor-title">${this.route.preset === "party" ? uiText("Add party member") : uiText("Add {0}", { "0": this.route.page.singular.toLocaleLowerCase() })}</h1>
           <button type="button" @click=${() => this.dispatchEvent(new CustomEvent("campaign-sign-in", { bubbles: true, composed: true }))}>${uiText("Sign in")}</button>
@@ -270,6 +284,7 @@ export class CodexRecordPage extends LitElement {
   }
 
   #openEditor(editor: "create" | "edit"): void {
+    this.#fill = undefined;
     this.#session++;
     this.coreSaved = false;
     this.editor = editor;
@@ -286,11 +301,41 @@ export class CodexRecordPage extends LitElement {
     this.coreSaved = false;
   }
 
+  /** The form for a new entry, which the DM may start from a note in the vault. */
+  #creation(route: RecordRoute) {
+    const page = route.page.id;
+    return html`${
+      this.actorRole === "dm" && isVaultPage(page)
+        ? keyed(
+            this.#session,
+            html`<codex-vault-picker .campaign=${this.campaign} .page=${page} .disabled=${this.busy}
+              @vault-fill=${this.#fillForm}></codex-vault-picker>`,
+          )
+        : nothing
+    }${this.#form(route, undefined)}`;
+  }
+
+  readonly #fillForm = (event: CustomEvent<VaultFillDetail>): void => {
+    const form = this.querySelector<CodexRecordForm>("codex-record-form");
+    if (
+      !confirmDiscardUnsavedEdit(
+        form?.dirty === true || this.registry?.edits.state().dirty === true,
+        (message) => window.confirm(message),
+      )
+    )
+      return;
+    this.#fill = event.detail;
+    // A new session opens the form again, now on the note's text.
+    this.#session++;
+    this.requestUpdate();
+  };
+
   /** The full form for a new entry (`recordKey` undefined) or an existing one. */
   #form(route: RecordRoute, recordKey: string | undefined) {
     return keyed(
       this.#session,
       html`<codex-record-form .campaign=${this.campaign} .page=${route.page} .recordKey=${recordKey}
+        .prefill=${recordKey === undefined ? this.#fill : undefined}
         .route=${route} .canManageVisibility=${this.canManageVisibility} .actorRole=${this.actorRole}
         .registry=${this.registry} .wiki=${this.#links.wiki} .busy=${this.busy}
         @campaign-edit-dirty=${(event: CustomEvent<EditState>) => {
@@ -302,11 +347,12 @@ export class CodexRecordPage extends LitElement {
 
   readonly #formSaved = (event: CustomEvent<RecordFormSavedDetail>): void => {
     event.stopPropagation();
-    const { destination } = event.detail;
+    const { destination, notice } = event.detail;
+    if (this.#fill !== undefined) this.#filled = { href: destination, note: this.#fill.note };
     const edits = this.registry?.edits.state();
     this.dispatchEvent(
       new CustomEvent<CampaignRecordSavedDetail>("campaign-record-saved", {
-        detail: { destination },
+        detail: { destination, ...(notice === undefined ? {} : { notice }) },
         bubbles: true,
         composed: true,
       }),
@@ -357,7 +403,7 @@ export class CodexRecordPage extends LitElement {
               : nothing
           }
         </header>
-        ${this.editor === "create" ? this.#form(route, undefined) : nothing}
+        ${this.editor === "create" ? this.#creation(route) : nothing}
         ${
           // The queue sits right under an empty list, so it needs no shortcut then.
           route.page.collection === "mysteries" &&
@@ -460,7 +506,7 @@ export class CodexRecordPage extends LitElement {
       .actorRole=${this.actorRole}
       .extraSections=${articleSections({ ...value, description: undefined, known: undefined, unknown: undefined })}
       .canEdit=${this.canEdit} .canManageVisibility=${this.canManageVisibility}
-      @campaign-character-edit-all=${this.#startEdit}></codex-character-profile>`;
+      @campaign-character-edit-all=${this.#startEdit}></codex-character-profile>${this.#vaultNote(dataset, record, route)}`;
     return html`
       <article class=${`record-article${entity.portrait ? "" : " no-artwork"}`} aria-labelledby="record-title">
         ${this.#linkFailure()}
@@ -581,8 +627,21 @@ export class CodexRecordPage extends LitElement {
             }
           </div>
         </div>
+        ${this.#vaultNote(dataset, record, route)}
       </article>
     `;
+  }
+
+  #vaultNote(
+    dataset: CampaignDataset,
+    record: CampaignRecord,
+    route: Extract<RecordRoute, { kind: "record" }>,
+  ) {
+    if (this.actorRole !== "dm") return nothing;
+    const filled =
+      this.#filled?.href === recordHref(route.page, record.key) ? this.#filled : undefined;
+    return html`<codex-vault-note .campaign=${dataset} .collection=${route.page.collection} .record=${record}
+      .filledFrom=${filled?.note}></codex-vault-note>`;
   }
 
   /** A fact edited in place; its draft lives here, so it survives the fact moving. */

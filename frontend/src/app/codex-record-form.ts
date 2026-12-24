@@ -57,6 +57,14 @@ export type RecordFormRoute = Extract<AppRoute, { kind: "collection" | "record" 
 /** A confirmed save; the page returns to `destination` unless add-on sections stay open. */
 export interface RecordFormSavedDetail {
   readonly destination: string;
+  /** What the save could not do, such as uploading the picture. */
+  readonly notice?: string;
+}
+
+/** What a new entry's form opens with besides its usual start. */
+export interface RecordFormPrefill {
+  readonly value: Readonly<Record<string, unknown>>;
+  readonly portrait?: File;
 }
 
 /** The form ended: cancelled by the user, or its record was deleted. */
@@ -82,6 +90,7 @@ export class CodexRecordForm extends LitElement {
     page: { attribute: false },
     recordKey: { attribute: false },
     route: { attribute: false },
+    prefill: { attribute: false },
     canManageVisibility: { type: Boolean },
     actorRole: { attribute: false },
     registry: { attribute: false },
@@ -96,6 +105,8 @@ export class CodexRecordForm extends LitElement {
   /** The edited record, or undefined for a new one. */
   declare recordKey: string | undefined;
   declare route: RecordFormRoute;
+  /** Set before the form opens; it counts as an unsaved change. */
+  declare prefill: RecordFormPrefill | undefined;
   declare canManageVisibility: boolean;
   declare actorRole: BrowserRole | undefined;
   declare registry: BrowserContributionRegistry | undefined;
@@ -121,6 +132,7 @@ export class CodexRecordForm extends LitElement {
     super();
     new UIControlsController(this);
     this.recordKey = undefined;
+    this.prefill = undefined;
     this.canManageVisibility = false;
     this.busy = false;
     this.saving = false;
@@ -135,6 +147,10 @@ export class CodexRecordForm extends LitElement {
   }
   protected override willUpdate(): void {
     this.#opening ??= this.campaign;
+  }
+
+  protected override firstUpdated(): void {
+    if (this.prefill !== undefined) this.#setDirty(true);
   }
 
   /** Whether the form differs from what it opened with. */
@@ -337,7 +353,7 @@ export class CodexRecordForm extends LitElement {
           : html`<section class="record-form-panel record-form-picture">
           <codex-portrait-editor .noun=${collection === "factions" ? "picture" : "portrait"}
             .fallback=${collection === "factions" ? text(value["badge"]) : ""}
-            .portrait=${value["portrait"]} .creating=${record === undefined} .disabled=${this.#locked}></codex-portrait-editor>
+            .portrait=${value["portrait"]} .suggested=${this.prefill?.portrait} .disabled=${this.#locked}></codex-portrait-editor>
         </section>`
       }
       ${
@@ -384,8 +400,14 @@ export class CodexRecordForm extends LitElement {
 
   /** What a new record's fields start with, or the edited record's value. */
   #openingValue(record: CampaignRecord | undefined): Readonly<Record<string, unknown>> {
+    return record !== undefined
+      ? recordValue(record)
+      : { ...this.#startingValue(), ...this.prefill?.value };
+  }
+
+  #startingValue(): Readonly<Record<string, unknown>> {
     const route = this.route;
-    if (record !== undefined || route.kind !== "create") return recordValue(record);
+    if (route.kind !== "create") return {};
     const visibility = newEntryVisibility(this.#snapshot, this.canManageVisibility);
     if (route.context) return { visibility, ...contextualCreationFields(route, this.#snapshot) };
     if (route.preset === "party") {
@@ -639,7 +661,7 @@ export class CodexRecordForm extends LitElement {
       expectedRevision: record?.revision ?? 0,
       creating,
       fields: Object.freeze(fields),
-      ...(portrait !== undefined ? { portrait } : {}),
+      ...(portrait === undefined || (creating && portrait === null) ? {} : { portrait }),
       ...(this.page.collection === "characters" && !creating
         ? {
             relationships:
@@ -693,6 +715,7 @@ export class CodexRecordForm extends LitElement {
               : route.kind === "record" && route.editing && route.returnTo
                 ? route.returnTo
                 : recordHref(this.page, detail.key),
+          ...(result.message === undefined ? {} : { notice: result.message }),
         },
         bubbles: true,
         composed: true,

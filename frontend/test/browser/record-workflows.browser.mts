@@ -22,7 +22,7 @@ import { changeAudience, editWiki, menuEntry } from "./record-actions.mts";
 import { openInPlace, pageAddress } from "./app-address.mts";
 type LifetimeApp = HTMLElement & {
   busy: boolean;
-  recordSaved: boolean;
+  recordSaved: string;
 };
 
 declare global {
@@ -73,6 +73,7 @@ before(async () => {
         ...process.env,
         CODEX_DM_PASSWORD: "local-record-workflows-dm",
         CODEX_PLAYER_PASSWORD: "local-record-workflows-player",
+        CODEX_VAULT_DIR: resolve(root, "examples/vault"),
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -247,7 +248,7 @@ for (const scenario of [
       await freshWrite;
       await first.release();
       assert.equal(await app.evaluate((node) => (node as LifetimeApp).busy), true);
-      assert.equal(await app.evaluate((node) => (node as LifetimeApp).recordSaved), false);
+      assert.equal(await app.evaluate((node) => (node as LifetimeApp).recordSaved), "");
       assert.equal(pageAddress(page.url()), `/locations/${key}/edit`);
       assert.equal(await page.locator(".application-alert").count(), 0);
       assert.equal(await page.locator(".record-save-confirmation").count(), 0);
@@ -278,7 +279,7 @@ void test("detaching during core save readback cannot publish an obsolete comple
     assert.equal((await record(key)).value.name, "Saved before disconnect");
     await app.evaluate((node) => node.remove());
     await readback.release();
-    assert.equal(await app.evaluate((node) => (node as LifetimeApp).recordSaved), false);
+    assert.equal(await app.evaluate((node) => (node as LifetimeApp).recordSaved), "");
     assert.equal(pageAddress(page.url()), `/locations/${key}/edit`);
     await app.evaluate((node) => document.body.append(node));
     await page.getByLabel("Name", { exact: true }).waitFor();
@@ -592,6 +593,190 @@ void test("the DM's new entries start hidden and open their Obsidian note", asyn
         await dm.page.screenshot({ path: resolve(output, `${name}-${width}.png`) });
     }
   }
+});
+
+async function connectVault(page: Page, source: string) {
+  await page.goto("/settings/preparation");
+  const panel = page.locator("codex-preparation-settings");
+  await panel.getByRole("radio", { name: source, exact: true }).check();
+  return {
+    panel,
+    save: async () => {
+      await panel.getByText("Notes found: 4.").waitFor();
+      await panel.getByRole("button", { name: "Save", exact: true }).click();
+      await page.waitForFunction(
+        () =>
+          !document.querySelector<any>("codex-app")?.busy &&
+          document.querySelector<any>("codex-preparation-settings")?.dirty === false,
+      );
+    },
+  };
+}
+
+void test("the DM starts entries from notes in the server's vault, without their secrets", async (t) => {
+  const dm = await open(t, "dm");
+  const { panel, save } = await connectVault(dm.page, "On the server");
+  await panel.getByText("Characters: 1 · Locations: 1 · Factions: 1").waitFor();
+  assert.equal(await panel.getByLabel("Recognise notes by").inputValue(), "type");
+  await save();
+
+  await dm.page.goto("/create/locations");
+  await dm.page.getByRole("button", { name: "Fill from an Obsidian note", exact: true }).click();
+  await dm.page.getByRole("button", { name: /^Harrow Ford/u }).click();
+  await dm.page.getByRole("button", { name: "Fill in the form", exact: true }).click();
+  assert.equal(
+    await dm.page.getByRole("textbox", { name: "Name", exact: true }).inputValue(),
+    "Harrow Ford",
+  );
+  assert.equal(
+    await dm.page.getByRole("textbox", { name: "Kind", exact: true }).inputValue(),
+    "village",
+  );
+  await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
+  // The new entry offers the line that ties its note to it.
+  const place = new URL(dm.page.url()).pathname.split("/").at(-1)!;
+  await dm.page.getByText(`site: locations/${place}`, { exact: true }).waitFor();
+  const saved = await record(place);
+  assert.match(String(saved.value.description), /only crossing/u);
+  assert.doesNotMatch(JSON.stringify(saved.value), /sunk|insurance|Secrets/u);
+
+  await dm.page.goto("/create/characters");
+  await dm.page.getByRole("button", { name: "Fill from an Obsidian note", exact: true }).click();
+  const picker = dm.page.locator("codex-vault-picker");
+  await picker.getByRole("button", { name: /^Mara Voss/u }).click();
+  const box = (name: RegExp) => picker.getByRole("checkbox", { name });
+  assert.equal(await box(/^Beginning of the note/u).isChecked(), true);
+  for (const name of [/^Boxed text/u, /^Secrets \(DM\)/u, /^If the party finds out/u])
+    assert.equal(await box(name).isChecked(), false);
+  assert.equal(await box(/^Faction: Salt Guild/u).isDisabled(), true);
+  await box(/^Looks/u).uncheck();
+  await picker.getByRole("radio", { name: "mara-voss.svg", exact: true }).check();
+  if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+    await dm.page.screenshot({ path: resolve(output, "vault-review.png"), fullPage: true });
+  await picker.getByRole("button", { name: "Fill in the form", exact: true }).click();
+  await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
+  const key = new URL(dm.page.url()).pathname.split("/").at(-1)!;
+  const { value } = await record(key, "characters");
+  assert.equal(value.name, "Mara Voss");
+  assert.equal(value.title, "Ferry keeper");
+  assert.equal(value.location, place);
+  assert.equal(value.visibility, "dm");
+  assert.deepEqual(value.known, [
+    "She lost two fingers to a mooring rope.",
+    "She has not left the river in twenty years.",
+  ]);
+  assert.match(String(value.portrait), /^\/api\/media\//u);
+  assert.doesNotMatch(
+    JSON.stringify(value),
+    /strongroom|smugglers|free crossing|oilskin|Voice|informant/u,
+  );
+
+  const player = await open(t, "player");
+  assert.equal((await player.client.get("/api/vault")).status(), 403);
+  assert.equal(
+    (await player.client.get("/api/vault/file?path=People%2FMara%20Voss.md")).status(),
+    403,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(await jsonResponse(await player.client.get("/api/campaign"))),
+    /Mara Voss|Harrow Ford|vaultReading/u,
+  );
+
+  for (const width of [390, 1440]) {
+    await dm.page.setViewportSize({ width, height: 844 });
+    for (const [name, href, ready] of [
+      ["vault-setup", "/settings/preparation", ".vault-kinds select"],
+      ["vault-picker", "/create/characters", ".vault-picker-open"],
+      ["vault-note", `/characters/${key}`, ".vault-note"],
+    ] as const) {
+      dm.page.once("dialog", (dialog) => void dialog.accept());
+      await dm.page.goto(href);
+      await dm.page.locator(ready).first().waitFor();
+      if (name === "vault-picker") {
+        await dm.page.locator(ready).click();
+        await dm.page.getByRole("button", { name: /^Mara Voss/u }).click();
+        await dm.page.locator(".vault-pieces").waitFor();
+      }
+      if (name === "vault-note") {
+        await dm.page.locator(".vault-note > summary").click();
+        await dm.page.getByText("To link People/Mara Voss.md to this entry").waitFor();
+      }
+      assert.equal(
+        await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+        false,
+        `${name} at ${width}`,
+      );
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await dm.page.screenshot({ path: resolve(output, `${name}-${width}.png`), fullPage: true });
+    }
+  }
+});
+
+void test("the DM's browser reads a vault folder on this computer and keeps it across visits", async (t) => {
+  const dm = await open(t, "dm", false, false, async (page) => {
+    // The folder dialog cannot be driven; the browser's private folder is the same kind of handle.
+    await page.addInitScript(() => {
+      (window as any).showDirectoryPicker = async () => {
+        const folder = await navigator.storage.getDirectory();
+        const write = async (parent: FileSystemDirectoryHandle, name: string, body: string) => {
+          const stream = await (
+            await parent.getFileHandle(name, { create: true })
+          ).createWritable();
+          await stream.write(body);
+          await stream.close();
+        };
+        const people = await folder.getDirectoryHandle("NPCs", { create: true });
+        await write(people, "Ada.md", "---\nage: 30\n---\nBrave.\n## Secret\nA spy.\n");
+        await write(people, "Bo.md", "Quiet.\n");
+        await write(folder, "Notes.md", "x");
+        await write(folder, "Plans.md", "y");
+        const hidden = await folder.getDirectoryHandle(".obsidian", { create: true });
+        await write(hidden, "Hidden.md", "z");
+        return folder;
+      };
+    });
+  });
+  const { panel, save } = await connectVault(dm.page, "On this computer");
+  // An earlier test may have left the campaign on the server's vault.
+  const requests: string[] = [];
+  dm.page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  await panel.getByRole("button", { name: "Choose folder…", exact: true }).click();
+  await panel.getByText("Characters: 2").waitFor();
+  assert.equal(await panel.getByLabel("Recognise notes by").inputValue(), "");
+  await save();
+
+  await dm.page.goto("/create/characters");
+  await dm.page.getByRole("button", { name: "Fill from an Obsidian note", exact: true }).click();
+  await dm.page.getByRole("button", { name: /^Ada/u }).click();
+  await dm.page.getByRole("button", { name: "Fill in the form", exact: true }).click();
+  await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
+  const { value } = await record(new URL(dm.page.url()).pathname.split("/").at(-1)!, "characters");
+  assert.equal(value.age, "30");
+  assert.equal(value.description, "Brave.");
+  assert.equal(
+    requests.some((path) => path.startsWith("/api/vault")),
+    false,
+  );
+});
+
+void test("a new entry stays when its picture cannot be uploaded", async (t) => {
+  const dm = await open(t, "dm");
+  await dm.page.route("**/api/media/character-portrait/**", (route) => route.abort());
+  await dm.page.goto("/create/characters");
+  await dm.page.getByRole("textbox", { name: "Name", exact: true }).fill("Faceless");
+  await dm.page.getByLabel("Choose portrait", { exact: true }).setInputFiles({
+    name: "face.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'),
+  });
+  await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
+  await dm.page.getByText("Entry saved, but its picture could not be uploaded").waitFor();
+  const { value } = await record(new URL(dm.page.url()).pathname.split("/").at(-1)!, "characters");
+  assert.equal(value.name, "Faceless");
+  assert.equal(value.portrait, undefined);
 });
 
 void test("a stale reveal is refused and leaves the record hidden", async (t) => {

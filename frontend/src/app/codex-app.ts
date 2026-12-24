@@ -66,7 +66,7 @@ export class CodexApp extends LitElement {
   declare private route: AppRoute;
   declare private errorMessage: string;
   /** A confirmed record save, shown until the next edit or another page. */
-  declare private recordSaved: boolean;
+  declare private recordSaved: string;
   declare private contextNotice: string;
   declare private characterView: "profile" | "addons";
   declare private menuOpen: boolean;
@@ -122,7 +122,7 @@ export class CodexApp extends LitElement {
     registry: () => this.#addons.contributions,
     navigated: (href) => this.#navigated(href),
     edited: () => {
-      this.recordSaved = false;
+      this.recordSaved = "";
     },
     refused: (message) => {
       this.errorMessage = this.#refusal = message;
@@ -168,7 +168,7 @@ export class CodexApp extends LitElement {
     this.route = { kind: "dashboard" };
     this.errorMessage = "";
     this.characterView = preferredCharacterView(currentAppHref());
-    this.recordSaved = false;
+    this.recordSaved = "";
     this.contextNotice = "";
     this.menuOpen = false;
     this.mobileViewport = this.#mobileMedia.matches;
@@ -296,7 +296,7 @@ export class CodexApp extends LitElement {
             </p>
           `
           }
-          ${this.recordSaved && session.authenticated ? html`<p class="record-save-confirmation record-save-toast" role="status">${uiText("save.entrySaved")}</p>` : nothing}
+          ${this.recordSaved && session.authenticated ? html`<p class="record-save-confirmation record-save-toast" role="status">${this.recordSaved}</p>` : nothing}
           <p class="context-notice" role="status" ?hidden=${this.contextNotice === ""}>${this.contextNotice}</p>
           ${this.#characterTabs()}
           <div id="character-profile-panel" role=${this.#hasCharacterTabs ? "tabpanel" : nothing}
@@ -634,7 +634,7 @@ export class CodexApp extends LitElement {
     if (this.#refusal !== "" && this.errorMessage === this.#refusal) this.errorMessage = "";
     this.#refusal = "";
     this.menuOpen = false;
-    if (href !== this.#recordSaveDestination) this.recordSaved = false;
+    if (href !== this.#recordSaveDestination) this.recordSaved = "";
     if (this.#quickSearch?.isOpen) this.#quickSearch.hide(false);
     this.route = parseAppRoute(href);
     this.characterView = preferredCharacterView(href);
@@ -651,7 +651,7 @@ export class CodexApp extends LitElement {
   /** The confirmation stays visible on the page the saved form returns to. */
   readonly #onRecordSaved = (event: CustomEvent<CampaignRecordSavedDetail>): void => {
     this.#recordSaveDestination = canonicalAppHref(event.detail.destination);
-    this.recordSaved = true;
+    this.recordSaved = event.detail.notice ?? uiText("save.entrySaved");
   };
 
   /** A collection's filters changed; the address follows without a navigation. */

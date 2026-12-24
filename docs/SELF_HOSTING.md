@@ -28,6 +28,7 @@ Copy `.env.example` to `.env` and set:
 | `CODEX_PLAYER_PASSWORD` | Optional initial public-record editing password |
 | `CODEX_SECURE_COOKIES` | Set `true` behind HTTPS |
 | `CODEX_TIME_ZONE` | IANA time zone reported to workers |
+| `CODEX_VAULT_DIR` | Optional folder with the DM's Obsidian vault ([below](#obsidian-vault-on-the-server)) |
 | `CODEX_ADDON_AUTO_CLEANUP` | `true` by default; retain only the selected add-on build after healthy startup and activation. Superseded packages and their add-on recovery contexts are removed; campaign recovery and current saves remain. Set `false` for manual retention. See [package retention](reference/PACKAGE_LIFECYCLE.md#automatic-package-file-retention). |
 
 `CODEX_LOCALE` and the `-locale` flag are no longer used and may be removed;
@@ -108,6 +109,25 @@ data/
 
 Never edit these files by hand or copy the database while the host runs; use
 the [backup tools](#backups). `.staging` folders hold uploads in progress.
+
+### Obsidian vault on the server
+
+The DM can [start entries from Obsidian notes](reference/OBSIDIAN_VAULT.md). To
+let the site read a vault kept on the server, for example one that Syncthing
+keeps up to date, mount it read-only beside the data directory and name it:
+
+```yaml
+services:
+  ttrpg-codex:
+    environment:
+      - CODEX_VAULT_DIR=/app/vault
+    volumes:
+      - /srv/my-vault:/app/vault:ro
+```
+
+The host needs only read access (as UID 1000) and never writes there. The vault
+is not part of the site's backups. A vault on the DM's own computer needs no
+server setting.
 
 ## Add-on installation
 

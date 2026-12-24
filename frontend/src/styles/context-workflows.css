@@ -140,3 +140,128 @@
     padding: 0.8rem;
   }
 }
+
+/* Starting an entry from a note in the DM's Obsidian vault, and reading its note. */
+codex-vault-setup,
+codex-vault-picker,
+codex-vault-note {
+  display: block;
+  min-width: 0;
+}
+.vault-gate-actions,
+.vault-picker-search,
+.vault-site-line,
+.vault-picker > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vault-by,
+.vault-secret-words {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+.vault-kinds {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 22rem;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+.vault-kinds > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+  align-items: center;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.vault-kinds small,
+.vault-notes small,
+.vault-fields small,
+.vault-piece small,
+.vault-note-path {
+  font: var(--text-xs) / 1.5 var(--font-ui);
+  color: var(--text-muted);
+}
+.vault-picker-open {
+  margin-bottom: var(--space-4);
+}
+.vault-picker,
+.vault-note {
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+}
+.vault-picker > header {
+  justify-content: space-between;
+}
+.vault-picker > header h3 {
+  margin: 0;
+}
+.vault-picker-search input[type="search"] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.vault-notes,
+.vault-fields {
+  display: grid;
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.vault-notes {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.vault-notes > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.vault-notes button {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: start;
+}
+.vault-fields > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vault-pictures img {
+  max-width: 7rem;
+  max-height: 7rem;
+  object-fit: contain;
+}
+.vault-pieces {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.vault-piece {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--border-subtle);
+}
+.vault-piece[data-secret] {
+  border-inline-start-style: dashed;
+  opacity: 0.75;
+}
+.vault-piece > label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.vault-note > summary {
+  cursor: pointer;
+}
+.vault-site-line code {
+  overflow-wrap: anywhere;
+}
