@@ -257,6 +257,45 @@ codex-collection-browser {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* Lists that are explored: nested groups that fold. */
+.collection-tree {
+  max-height: min(34rem, 70vh);
+  overflow-y: auto;
+  font-family: var(--font-ui);
+}
+.collection-tree-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.collection-branch > summary {
+  padding: var(--space-2) 0;
+  color: var(--text-parchment);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.collection-branch > summary > span {
+  margin-inline-start: var(--space-1);
+  color: var(--text-muted);
+  font: var(--text-xs)/1.6 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.collection-branch-content {
+  margin-inline-start: 0.3rem;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border-subtle);
+}
+.collection-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.collection-rows > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
 @media (pointer: coarse) {
   .collection-controls :is(input, select),
   .collection-filter-picker > summary {

@@ -644,6 +644,20 @@ void test("the DM starts entries from notes in the server's vault, without their
   await dm.page.goto("/create/characters");
   await dm.page.getByRole("button", { name: "Fill from an Obsidian note", exact: true }).click();
   const picker = dm.page.locator("codex-vault-picker");
+  // Every note, nested by folder; a search opens the folders that hold a match.
+  await picker.getByRole("checkbox", { name: "Show all notes", exact: true }).check();
+  const folder = picker.locator(".collection-branch > summary", { hasText: "People" });
+  await picker.getByRole("button", { name: "Close all groups", exact: true }).click();
+  assert.equal(await picker.getByRole("button", { name: /^Mara Voss/u }).count(), 0);
+  await folder.click();
+  await picker.getByRole("button", { name: /^Mara Voss/u }).waitFor();
+  await folder.click();
+  await picker.getByRole("searchbox").fill("ferry keeper");
+  await picker.getByText("1 of 4 entries", { exact: true }).waitFor();
+  await picker.getByRole("button", { name: /^Mara Voss/u }).click();
+  // The search is still there after looking at a note.
+  await picker.getByRole("button", { name: "Back to notes", exact: true }).click();
+  assert.equal(await picker.getByRole("searchbox").inputValue(), "ferry keeper");
   await picker.getByRole("button", { name: /^Mara Voss/u }).click();
   const box = (name: RegExp) => picker.getByRole("checkbox", { name });
   assert.equal(await box(/^Beginning of the note/u).isChecked(), true);

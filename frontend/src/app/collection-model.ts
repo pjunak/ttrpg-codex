@@ -18,6 +18,8 @@ export interface CollectionChoice {
   readonly count: number;
 }
 export interface CollectionFacet {
+  /** The value above each nested value; choosing one also matches everything under it. */
+  readonly parents?: ReadonlyMap<string, string>;
   readonly key: string;
   readonly label: string;
   readonly choices: readonly CollectionChoice[];
@@ -27,21 +29,26 @@ export interface CollectionSort {
   readonly key: string;
   readonly label: string;
 }
-interface CollectionEntry {
-  readonly entity: EntitySummary;
+/** What a list needs to know of the things it lists. */
+export interface CollectionItem {
+  readonly key: string;
+  readonly name: string;
+}
+export interface CollectionEntry<Item extends CollectionItem = EntitySummary> {
+  readonly entity: Item;
   readonly search: string;
   readonly facets: ReadonlyMap<string, readonly string[]>;
   readonly sorts: ReadonlyMap<string, string | number | undefined>;
 }
-export interface CollectionModel {
-  readonly entries: readonly CollectionEntry[];
+export interface CollectionModel<Item extends CollectionItem = EntitySummary> {
+  readonly entries: readonly CollectionEntry<Item>[];
   readonly facets: readonly CollectionFacet[];
   readonly sorts: readonly CollectionSort[];
 }
-export interface CollectionGroup {
+export interface CollectionGroup<Item extends CollectionItem = EntitySummary> {
   readonly key: string;
   readonly label: string;
-  readonly entries: readonly EntitySummary[];
+  readonly entries: readonly Item[];
 }
 const models = new WeakMap<CampaignDataset, Map<string, CollectionModel>>();
 
@@ -224,7 +231,21 @@ function searchText(value: unknown, depth = 0): string {
   return "";
 }
 
-function matchingEntries(model: CollectionModel, view: CollectionView): CollectionEntry[] {
+/** A nested value with every value above it, nearest first. */
+export function valueLine(facet: CollectionFacet | undefined, value: string): readonly string[] {
+  const line = [value];
+  for (let above = facet?.parents?.get(value); above !== undefined && !line.includes(above);) {
+    line.push(above);
+    above = facet?.parents?.get(above);
+  }
+  return line;
+}
+
+function matchingEntries<Item extends CollectionItem>(
+  model: CollectionModel<Item>,
+  view: CollectionView,
+): CollectionEntry<Item>[] {
+  const facets = new Map(model.facets.map((facet) => [facet.key, facet]));
   const tokens = searchTokens(view.query);
   const filters = new Map<string, Set<string>>();
   for (const filter of view.filters) {
@@ -237,35 +258,37 @@ function matchingEntries(model: CollectionModel, view: CollectionView): Collecti
     (entry) =>
       tokens.every((token) => entry.search.includes(token)) &&
       [...filters].every(([field, values]) =>
-        entry.facets.get(field)?.some((value) => values.has(value)),
+        entry.facets
+          .get(field)
+          ?.some((value) => valueLine(facets.get(field), value).some((item) => values.has(item))),
       ),
   );
 }
 
 export function collectionFacetChoices(
-  model: CollectionModel,
+  model: CollectionModel<CollectionItem>,
   view: CollectionView,
   field: string,
 ): readonly CollectionChoice[] {
+  const facet = model.facets.find((facet) => facet.key === field);
   const counts = new Map<string, number>();
   for (const entry of matchingEntries(model, {
     ...view,
     filters: view.filters.filter((filter) => filter.field !== field),
   })) {
-    for (const value of entry.facets.get(field) ?? [])
+    const values = entry.facets.get(field) ?? [];
+    for (const value of new Set(values.flatMap((value) => valueLine(facet, value))))
       counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   return (
-    model.facets
-      .find((facet) => facet.key === field)
-      ?.choices.map((choice) => ({ ...choice, count: counts.get(choice.value) ?? 0 })) ?? []
+    facet?.choices.map((choice) => ({ ...choice, count: counts.get(choice.value) ?? 0 })) ?? []
   );
 }
 
-export function queryCollection(
-  model: CollectionModel,
+export function queryCollection<Item extends CollectionItem>(
+  model: CollectionModel<Item>,
   view: CollectionView,
-): { readonly count: number; readonly groups: readonly CollectionGroup[] } {
+): { readonly count: number; readonly groups: readonly CollectionGroup<Item>[] } {
   const collator = new Intl.Collator(currentUiLocale(), { numeric: true, sensitivity: "base" });
   const sort = model.sorts.some((sort) => sort.key === view.sort) ? view.sort : "name";
   const entries = matchingEntries(model, view).sort((left, right) => {
@@ -293,7 +316,7 @@ export function queryCollection(
       count: entries.length,
       groups: [{ key: "", label: "", entries: entries.map((entry) => entry.entity) }],
     };
-  const grouped = new Map<string, EntitySummary[]>();
+  const grouped = new Map<string, Item[]>();
   for (const entry of entries)
     for (const value of entry.facets.get(facet.key) ?? [""]) {
       const group = grouped.get(value) ?? [];

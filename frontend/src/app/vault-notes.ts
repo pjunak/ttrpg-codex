@@ -1,5 +1,6 @@
 import {
   campaignCollection,
+  type CampaignCollectionName,
   type CampaignDataset,
   type CampaignRecord,
 } from "../core/campaign-data.js";
@@ -13,7 +14,14 @@ import {
 import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 
 /** The pages whose entries can start from a note. */
-export const vaultPages = ["characters", "locations", "factions"] as const;
+export const vaultPages = [
+  "characters",
+  "locations",
+  "factions",
+  "artifacts",
+  "pantheon",
+  "history",
+] as const;
 export type VaultPage = (typeof vaultPages)[number];
 
 /** How this campaign's notes are read; a vault may be organised in any way. */
@@ -38,6 +46,11 @@ export const defaultSecretWords: readonly string[] = Object.freeze([
 
 export function isVaultPage(value: unknown): value is VaultPage {
   return vaultPages.includes(value as VaultPage);
+}
+
+/** The collection holding a page's entries. */
+export function vaultCollectionName(page: VaultPage): CampaignCollectionName {
+  return campaignPages.find(({ id }) => id === page)!.collection;
 }
 
 type Properties = ReadonlyMap<string, readonly string[]>;
@@ -211,6 +224,9 @@ const kindWords: Readonly<Record<VaultPage, RegExp>> = {
   characters: /^(?:characters?|npcs?|persons?|people|postav[ay]|osob[ay]|lidé)$/u,
   locations: /^(?:locations?|places?|lokace|míst[oa]|lokality)$/u,
   factions: /^(?:factions?|organi[sz]ations?|guilds?|frakce|organizace)$/u,
+  artifacts: /^(?:artifacts?|items?|relics?|artefakty?|předměty?)$/u,
+  pantheon: /^(?:pantheon|deity|deities|gods?|božstv[oa]|bůh|bohové)$/u,
+  history: /^(?:history|historical events?|historie|dějiny)$/u,
 };
 
 function pageWord(word: string): VaultPage | undefined {
@@ -242,8 +258,12 @@ export function suggestReading(index: VaultIndex): Pick<VaultReading, "by" | "ki
 /** Templates carry the same properties as the notes made from them. */
 const templateFolder = /(?:^|\/)(?:templates?|šablony)(?:\/|$)/iu;
 
+export function isTemplate(note: VaultNote): boolean {
+  return templateFolder.test(note.folder);
+}
+
 export function notePage(note: VaultNote, reading: VaultReading): VaultPage | undefined {
-  if (templateFolder.test(note.folder)) return undefined;
+  if (isTemplate(note)) return undefined;
   if (reading.by !== "") {
     for (const value of note.properties.get(reading.by) ?? []) {
       const page = reading.kinds[value.toLocaleLowerCase()];
@@ -285,7 +305,7 @@ interface NoteLink {
   readonly label: string;
 }
 
-function noteLink(value: string): NoteLink | undefined {
+export function noteLink(value: string): NoteLink | undefined {
   const match = /^\[\[([^\]|]+?)(?:\\?\|([^\]]*))?\]\]$/u.exec(value.trim());
   return match === null ? undefined : linkParts(match[1]!, match[2]);
 }
@@ -534,7 +554,9 @@ export function knownFacts(piece: NotePiece): readonly string[] | undefined {
 }
 
 /** The names a property may have in someone's vault, for each entry field. */
-const propertyNames: Readonly<Record<VaultPage, Readonly<Record<string, readonly string[]>>>> = {
+export const propertyNames: Readonly<
+  Record<VaultPage, Readonly<Record<string, readonly string[]>>>
+> = {
   characters: {
     title: ["title", "role", "occupation", "profession", "titul", "povolání"],
     species: ["species", "race", "ancestry", "druh", "rasa"],
@@ -552,6 +574,23 @@ const propertyNames: Readonly<Record<VaultPage, Readonly<Record<string, readonly
     tags: ["tags"],
   },
   factions: {},
+  artifacts: {
+    ownerCharacterId: ["holder", "owner", "carried by", "carried_by", "držitel", "vlastník"],
+    locationId: ["location", "place", "lokace", "místo"],
+    tags: ["tags"],
+  },
+  pantheon: {
+    domain: ["domain", "domains", "doména", "domény"],
+    symbol: ["symbol"],
+    alignment: ["alignment", "přesvědčení"],
+  },
+  history: {
+    start: ["start", "date", "year", "začátek", "datum", "rok"],
+    end: ["end", "konec"],
+    characters: ["characters", "people", "postavy"],
+    locations: ["locations", "location", "place", "lokace", "místo"],
+    tags: ["tags"],
+  },
 };
 
 export interface ProposedField {
@@ -573,24 +612,26 @@ export function proposedFields(
   page: VaultPage,
   reading: VaultReading,
 ): readonly ProposedField[] {
-  return editorFieldsFor(page, true).flatMap((field): readonly ProposedField[] => {
-    const property = propertyNames[page][field.key]?.find(
-      (name) => name !== reading.by && (note.properties.get(name)?.length ?? 0) > 0,
-    );
-    if (property === undefined) return [];
-    const values = note.properties.get(property)!;
-    const value = fieldValue(campaign, index, field, values);
-    return [
-      {
-        key: field.key,
-        label: field.label,
-        shown: values.map((item) => noteLink(item)?.label ?? item).join(", "),
-        value,
-        // Tags often sort notes rather than describe the entry to players.
-        suggested: value !== undefined && field.kind !== "tags",
-      },
-    ];
-  });
+  return editorFieldsFor(vaultCollectionName(page), true).flatMap(
+    (field): readonly ProposedField[] => {
+      const property = propertyNames[page][field.key]?.find(
+        (name) => name !== reading.by && (note.properties.get(name)?.length ?? 0) > 0,
+      );
+      if (property === undefined) return [];
+      const values = note.properties.get(property)!;
+      const value = fieldValue(campaign, index, field, values);
+      return [
+        {
+          key: field.key,
+          label: field.label,
+          shown: values.map((item) => noteLink(item)?.label ?? item).join(", "),
+          value,
+          // Tags often sort notes rather than describe the entry to players.
+          suggested: value !== undefined && field.kind !== "tags",
+        },
+      ];
+    },
+  );
 }
 
 function fieldValue(
@@ -605,6 +646,13 @@ function fieldValue(
     return editorOptionsFor(campaign, field, "").find(({ value, label }) =>
       [value, label].some((option) => sameName(option, words[0]!)),
     )?.value;
+  if (field.kind === "references" && field.referenceCollection !== undefined) {
+    const keys = values.map((item) =>
+      referencedKey(campaign, index, field.referenceCollection!, item),
+    );
+    // Part of a list would look complete in the form.
+    return keys.every((key) => key !== undefined) ? [...new Set(keys)] : undefined;
+  }
   if (field.kind === "reference" && field.referenceCollection !== undefined) {
     for (const value of values) {
       const key = referencedKey(campaign, index, field.referenceCollection, value);

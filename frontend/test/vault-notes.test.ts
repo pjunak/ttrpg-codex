@@ -14,11 +14,22 @@ import {
   VaultIndex,
   type VaultReading,
 } from "../src/app/vault-notes.js";
+import { collectionFacetChoices, queryCollection } from "../src/app/collection-model.js";
+import { collectionTree, type CollectionBranch } from "../src/app/collection-tree.js";
+import { defaultCollectionView } from "../src/app/collection-view.js";
+import { vaultCollection } from "../src/app/vault-collection.js";
 
 function campaign(
   records: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {},
 ): CampaignDataset {
-  const names = ["characters", "locations", "factions", "settings"] as const;
+  const names = [
+    "characters",
+    "locations",
+    "factions",
+    "artifacts",
+    "historicalEvents",
+    "settings",
+  ] as const;
   return {
     contractVersion: "campaign-data.v1",
     collections: names.map((name) => ({
@@ -319,4 +330,116 @@ it("says why the server's vault cannot be read", async () => {
   await expect(answer(404, "NOT_FOUND").read("Gone.md", signal)).rejects.toMatchObject({
     kind: "missing",
   });
+});
+
+describe("browsing a vault's notes", () => {
+  const files = [
+    note(
+      "World/People/Ada.md",
+      'type: character\nrole: Smith\nimportance: major\nlocation: "[[Inn]]"\nage: 30',
+    ),
+    note(
+      "World/People/Radov/Bo.md",
+      'type: character\nimportance: minor\nlocation: "[[Radov]]"\nage: 30',
+    ),
+    note(
+      "World/People/Radov/Čeněk.md",
+      "type: character\nimportance: minor\nsite: characters/cenek",
+    ),
+    note("World/Places/Radov.md", 'type: location\npart_of: "[[Kingdom]]"'),
+    note("World/Places/Inn.md", 'type: location\npart_of: "[[Radov]]"'),
+    note("World/Places/Kingdom.md", 'type: location\npart_of: "[[Radov]]"'),
+    note("Scenes/One.md", 'type: scene\ncharacters:\n  - "[[Ada]]"\n  - "[[Bo]]"'),
+    note("Scenes/Two.md", 'type: scene\ncharacters:\n  - "[[Ada]]"'),
+    note("Templates/Scene.md", 'type: scene\ncharacters: "[[Bo]]"'),
+  ];
+  const dataset = campaign({ "characters/cenek": { name: "Čeněk" } });
+  const people = vaultCollection(dataset, new VaultIndex(files), reading, "characters");
+  const outline = (branches: readonly CollectionBranch[]): readonly unknown[] =>
+    branches.map(({ label, count, entries, branches: below }) => [
+      label,
+      count,
+      ...entries.map(({ name }) => name),
+      ...outline(below),
+    ]);
+  const tree = (
+    model: typeof people,
+    group: string,
+    filters: typeof defaultCollectionView.filters = [],
+  ) =>
+    outline(
+      collectionTree(
+        queryCollection(model, { ...defaultCollectionView, group, filters }).groups,
+        model.facets.find(({ key }) => key === group)!,
+      ),
+    );
+
+  it("offers the vault's own shared properties as groups and filters", () => {
+    expect(people.facets.map(({ key }) => key)).toEqual([
+      "folder",
+      "property:importance",
+      "links",
+      "entry",
+    ]);
+    const counts = (key: string) =>
+      Object.fromEntries(
+        collectionFacetChoices(people, defaultCollectionView, key).map(({ label, count }) => [
+          label,
+          count,
+        ]),
+      );
+    expect(counts("property:importance")).toEqual({ major: 1, minor: 2 });
+    // Templates do not count as appearances.
+    expect(counts("links")).toEqual({ "0": 1, "1": 1, "2–4": 1 });
+  });
+
+  it("nests folders, joins empty ones and lets a filter take what lies below", () => {
+    expect(tree(people, "folder")).toEqual([
+      ["World / People", 3, "Ada", ["Radov", 2, "Bo", "Čeněk"]],
+    ]);
+    const filters = [{ field: "folder", value: "World" }];
+    expect(queryCollection(people, { ...defaultCollectionView, filters }).count).toBe(3);
+  });
+
+  it("nests places in places, even when two contain each other", () => {
+    const places = vaultCollection(dataset, new VaultIndex(files), reading, "locations");
+    expect(tree(places, "property:part_of")).toEqual([
+      ["Radov", 3, "Radov", "Inn", ["Kingdom", 1, "Kingdom"]],
+    ]);
+  });
+
+  it("finds notes by any property, without accents, and sorts by appearances", () => {
+    const names = (query: string, sort = "name", direction: "asc" | "desc" = "asc") =>
+      queryCollection(people, { ...defaultCollectionView, query, sort, direction }).groups.flatMap(
+        ({ entries }) => entries.map(({ name }) => name),
+      );
+    expect(names("cenek")).toEqual(["Čeněk"]);
+    expect(names("inn smith")).toEqual(["Ada"]);
+    expect(names("", "links", "desc")).toEqual(["Ada", "Bo", "Čeněk"]);
+  });
+});
+
+it("fills items and history from their notes", () => {
+  const index = new VaultIndex([
+    note("Mask.md", 'type: item\nlocation: "[[Radov]]"'),
+    note("War.md", 'type: history\nyear: 1200\npeople:\n  - "[[Ada]]"\n  - "[[Nobody]]"'),
+    note("Radov.md", "site: locations/radov"),
+    note("Ada.md", "site: characters/ada"),
+    note("Nobody.md"),
+  ]);
+  const dataset = campaign({
+    "locations/radov": { name: "Radov" },
+    "characters/ada": { name: "Ada" },
+  });
+  const values = (name: string, page: "artifacts" | "history") =>
+    proposedFields(dataset, index, index.note(name)!, page, reading).map(({ key, value }) => [
+      key,
+      value,
+    ]);
+  expect(values("Mask", "artifacts")).toEqual([["locationId", "radov"]]);
+  // A list with a person the site does not have is left for the DM.
+  expect(values("War", "history")).toEqual([
+    ["start", "1200"],
+    ["characters", undefined],
+  ]);
 });

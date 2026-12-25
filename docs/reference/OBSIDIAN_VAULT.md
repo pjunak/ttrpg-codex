@@ -21,8 +21,8 @@ Open **Settings → DM preparation** as the DM and choose where the vault is:
 Then check what the site suggests:
 
 - **Recognise notes by** a property such as `type`, or by folder, and say which
-  values or folders are characters, locations and factions. Notes in a
-  `Templates` folder are never suggested.
+  values or folders are characters, locations, factions, artifacts, deities and
+  history. Notes in a `Templates` folder are never suggested.
 - **Headings to leave out**, one per line. A part of a note whose heading
   contains one of them starts unticked, with everything under it.
 
@@ -31,15 +31,30 @@ an entry's note in the app.
 
 ## Start an entry from a note
 
-In **Add character**, **Add location** or **Add faction**, choose **Fill from an
-Obsidian note**, pick the note and tick what players may know. The form opens
-with only that, and the entry starts hidden. Read it once more before you
-reveal it.
+When adding an entry of one of those kinds, choose **Fill from an Obsidian
+note**, pick the note and tick what players may know. The form opens with only
+that, and the entry starts hidden. Read it once more before you reveal it.
+Companions cannot start from a note, because the site cannot hide them.
+
+The notes are listed as a tree you can open and close:
+
+- **Group** nests them by folder or by any property that at least two notes
+  share, such as `location`, `faction`, `tags` or one of your own like
+  `importance: major`. Places nest in the places they are part of.
+- **Filters** take the same groups, whether a note is already on the site, and
+  how many other notes link to it. A folder or place includes what is below it.
+- **Sort** by **Linked from notes** in descending order puts the people who keep
+  coming back first. Only links in properties count, such as a scene's
+  `characters`.
+- The search looks at names, folders and properties; accents are optional.
+
+The grouping and sorting are remembered in the browser for each kind of entry.
 
 | In the note | On the site |
 | --- | --- |
 | File name | Name |
 | Properties such as `role`, `species`, `age`, `status`, `location`, `faction`, `kind`, `part_of`, `region` | The matching field; a linked place or faction must already have an entry |
+| An artifact's `holder` and `location`; a deity's `domain`, `symbol` and `alignment`; an event's `start`, `end`, `characters` and `locations` | The matching field; a list is offered only when all of it is on the site |
 | `tags` | Tags, unticked at first |
 | Text under each heading | A part to tick, joined into the description |
 | A **Known** section that is a plain list | Known facts of a character |

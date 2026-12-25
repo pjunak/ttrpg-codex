@@ -1,14 +1,16 @@
-import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { UIControlsController } from "../ui/controller.js";
 import { uiIcon } from "../ui/icons/index.js";
 import { repeat } from "lit/directives/repeat.js";
-import type { EntitySummary } from "./campaign-projection.js";
 import {
   collectionFacetChoices,
   queryCollection,
+  type CollectionGroup,
+  type CollectionItem,
   type CollectionModel,
 } from "./collection-model.js";
+import { collectionTree, type CollectionBranch } from "./collection-tree.js";
 import {
   defaultCollectionView,
   type CollectionFilter,
@@ -17,6 +19,10 @@ import {
 import { uiText, UiLocalizationController } from "./ui-localization.js";
 import { selectOptions } from "./select-options.js";
 let browserId = 0;
+/** Rows a tree shows of one group before the rest is asked for. */
+const branchRows = 100;
+/** A result this small opens by itself. */
+const openedRows = 60;
 
 /** One-line browse toolbar: every change applies immediately, as in the original codex. */
 export class CodexCollectionBrowser extends LitElement {
@@ -26,13 +32,21 @@ export class CodexCollectionBrowser extends LitElement {
     quickFacet: { attribute: false },
     renderEntry: { attribute: false },
     storageUnavailable: { type: Boolean },
+    tree: { type: Boolean },
+    opened: { state: true },
+    rows: { state: true },
     facetKey: { state: true },
   };
-  declare model: CollectionModel;
+  declare model: CollectionModel<CollectionItem>;
   declare view: CollectionView;
   declare quickFacet: string;
-  declare renderEntry: (entity: EntitySummary) => TemplateResult;
+  declare renderEntry: (entity: CollectionItem) => TemplateResult;
   declare storageUnavailable: boolean;
+  /** Groups fold and nest, for lists that are explored rather than read. */
+  declare tree: boolean;
+  /** Branches the user opened or closed, against their usual state. */
+  declare private opened: ReadonlyMap<string, boolean>;
+  declare private rows: ReadonlyMap<string, number>;
   declare private facetKey: string;
   readonly #ui = new UiLocalizationController(this);
   readonly #id = `collection-browser-${++browserId}`;
@@ -43,6 +57,9 @@ export class CodexCollectionBrowser extends LitElement {
     this.quickFacet = "";
     this.facetKey = "";
     this.storageUnavailable = false;
+    this.tree = false;
+    this.opened = new Map();
+    this.rows = new Map();
   }
   protected override createRenderRoot() {
     return this;
@@ -55,8 +72,16 @@ export class CodexCollectionBrowser extends LitElement {
     document.removeEventListener("pointerdown", this.#closeFilterMenu);
     super.disconnectedCallback();
   }
-  protected override willUpdate(): void {
+  protected override willUpdate(changed: PropertyValues): void {
     if (!this.model) return;
+    const before = changed.get("view") as CollectionView | undefined;
+    if (before !== undefined) {
+      if (before.group !== this.view.group) this.opened = new Map();
+      // A branch closed earlier must not hide what a new search finds.
+      else if (before.query !== this.view.query || before.filters !== this.view.filters)
+        this.opened = new Map([...this.opened].filter(([, open]) => open));
+      this.rows = new Map();
+    }
     if (!this.model.facets.some((facet) => facet.key === this.facetKey))
       this.facetKey = this.model.facets[0]?.key ?? "";
   }
@@ -187,10 +212,12 @@ export class CodexCollectionBrowser extends LitElement {
     ${
       result.count === 0
         ? html`<p class="empty-state">${uiText("browse.noMatches")}</p>`
-        : html`<div class=${`collection-results${result.groups.length > 1 ? " is-grouped" : ""}`}>${repeat(
-            result.groups,
-            (group) => group.key,
-            (group) => html`<section class="collection-result-group">
+        : this.tree
+          ? this.#tree(result.groups, result.count)
+          : html`<div class=${`collection-results${result.groups.length > 1 ? " is-grouped" : ""}`}>${repeat(
+              result.groups,
+              (group) => group.key,
+              (group) => html`<section class="collection-result-group">
         ${group.label && result.groups.length > 1 ? html`<h2 class="collection-group-title">${group.label} <span>${group.entries.length}</span></h2>` : nothing}
         <div class="record-ledger">${repeat(
           group.entries,
@@ -198,9 +225,69 @@ export class CodexCollectionBrowser extends LitElement {
           (entity) => this.renderEntry(entity),
         )}</div>
       </section>`,
-          )}</div>`
+            )}</div>`
     }
     `;
+  }
+  #tree(groups: readonly CollectionGroup<CollectionItem>[], count: number) {
+    const facet = this.model.facets.find((facet) => facet.key === this.view.group);
+    if (facet === undefined)
+      return html`<div class="collection-tree">${this.#rows("", groups[0]?.entries ?? [])}</div>`;
+    const branches = collectionTree(groups, facet);
+    const narrowed = this.view.query !== "" || this.view.filters.length > 0;
+    const usual =
+      branches.length === 1 || count <= (narrowed ? openedRows : Math.floor(openedRows / 5));
+    const keys = (items: readonly CollectionBranch[]): readonly string[] =>
+      items.flatMap((item) => [item.key, ...keys(item.branches)]);
+    const setAll = (open: boolean) => () => {
+      this.opened = new Map(keys(branches).map((key) => [key, open]));
+    };
+    return html`<div class="collection-tree-tools">
+        <button type="button" class="collection-clear" @click=${setAll(true)}>${uiText("browse.expandAll")}</button>
+        <button type="button" class="collection-clear" @click=${setAll(false)}>${uiText("browse.collapseAll")}</button>
+      </div>
+      <div class="collection-tree">${repeat(
+        branches,
+        ({ key }) => key,
+        (branch) => this.#branch(branch, usual),
+      )}</div>`;
+  }
+  #branch(branch: CollectionBranch, usual: boolean): TemplateResult {
+    const open = this.opened.get(branch.key) ?? usual;
+    return html`<details class="collection-branch" .open=${live(open)}>
+      <summary @click=${(event: Event) => {
+        event.preventDefault();
+        this.opened = new Map(this.opened).set(branch.key, !open);
+      }}>${branch.label} <span>${branch.count}</span></summary>
+      ${
+        open
+          ? html`<div class="collection-branch-content">${this.#rows(branch.key, branch.entries)}
+        ${repeat(
+          branch.branches,
+          ({ key }) => key,
+          (below) => this.#branch(below, usual),
+        )}</div>`
+          : nothing
+      }
+    </details>`;
+  }
+  #rows(key: string, entries: readonly CollectionItem[]) {
+    const shown = this.rows.get(key) ?? branchRows;
+    return html`${
+      entries.length === 0
+        ? nothing
+        : html`<ul class="collection-rows">${repeat(
+            entries.slice(0, shown),
+            (entry) => entry.key,
+            (entry) => html`<li>${this.renderEntry(entry)}</li>`,
+          )}</ul>`
+    }${
+      entries.length > shown
+        ? html`<button type="button" class="collection-clear" @click=${() => {
+            this.rows = new Map(this.rows).set(key, shown + branchRows);
+          }}>${uiText("browse.more", { count: entries.length - shown })}</button>`
+        : nothing
+    }`;
   }
   #quickChips() {
     const facet = this.model.facets.find((facet) => facet.key === this.quickFacet);

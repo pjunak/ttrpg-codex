@@ -34,7 +34,7 @@ const pageQuickFacets: Readonly<Record<string, string>> = Object.freeze({
 });
 
 export function defaultCollectionViewFor(page: string): CollectionView {
-  const group = pageGroups[page];
+  const group = page.startsWith("vault-") ? "folder" : pageGroups[page];
   return group ? Object.freeze({ ...defaultCollectionView, group }) : defaultCollectionView;
 }
 

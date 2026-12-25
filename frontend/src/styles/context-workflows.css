@@ -149,7 +149,6 @@ codex-vault-note {
   min-width: 0;
 }
 .vault-gate-actions,
-.vault-picker-search,
 .vault-site-line,
 .vault-picker > header {
   display: flex;
@@ -178,7 +177,6 @@ codex-vault-note {
   overflow-wrap: anywhere;
 }
 .vault-kinds small,
-.vault-notes small,
 .vault-fields small,
 .vault-piece small,
 .vault-note-path {
@@ -202,27 +200,24 @@ codex-vault-note {
 .vault-picker > header h3 {
   margin: 0;
 }
-.vault-picker-search input[type="search"] {
-  flex: 1 1 14rem;
-  min-width: 0;
+.vault-list[hidden] {
+  display: none;
 }
-.vault-notes,
+.vault-everything {
+  display: block;
+  margin-block: var(--space-3);
+}
 .vault-fields {
   display: grid;
   margin: var(--space-3) 0;
   padding: 0;
   list-style: none;
 }
-.vault-notes {
-  max-height: 24rem;
-  overflow-y: auto;
+.vault-list .collection-rows small {
+  font: var(--text-xs) / 1.5 var(--font-ui);
+  color: var(--text-muted);
 }
-.vault-notes > li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.vault-notes button {
+.vault-list .collection-rows .ui-action {
   flex: 1;
   flex-wrap: wrap;
   justify-content: flex-start;

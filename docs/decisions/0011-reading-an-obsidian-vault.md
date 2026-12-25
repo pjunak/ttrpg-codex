@@ -18,9 +18,9 @@ and anyone running this project should be able to use their own vault.
   own computer, read by the browser, or a folder on the server
   (`CODEX_VAULT_DIR`), read by the host. Everything after that is the same.
 - The site only reads the vault, and only for a signed-in DM.
-- The DM says which notes describe characters, locations and factions, by a
-  property or by folder. The site suggests an answer; no vault layout is
-  built in.
+- The DM says which notes describe characters, locations and other entries, by
+  a property or by folder. The site suggests an answer; no vault layout is
+  built in, and notes are browsed by the vault's own folders and properties.
 - A new entry can start from a note. The DM ticks the parts players may know,
   the usual form opens with those, and the entry is saved hidden. Parts under
   a secret heading start unticked; Obsidian comments are never offered.
