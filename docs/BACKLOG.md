@@ -24,6 +24,19 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 ## Next
 
+- **Split the rules into an open and a private add-on** `addon-dnd-5.5e-srd`,
+  `addon-dnd-2024-compendium`, `addon-dnd-engine`, `ttrpg-codex` — The open
+  Compendium (SRD 5.2.1 and the browser) is built and keeps the add-on ID
+  `dnd-2024-compendium`, so it must not replace the private one on a site yet.
+  In this order: (1) turn the private repository into a content-only add-on
+  with its own ID, holding just what the SRD lacks; it needs a way to put SRD
+  spells on the Artificer's list and, if wanted, the books' names for spells
+  and items; (2) browse open rules, books and Homebrew in one Compendium list;
+  (3) switch the installed smoke test to the new pair, since seven of its cases
+  look for Player's Handbook records; (4) rehearse the change on a copy of a
+  site and compare every saved character; (5) compare the data with a pinned
+  release of Foundry's D&D system and list differences for review.
+  **Done when** a site runs both add-ons with unchanged characters.
 - **Source-text book spot-check** `addon-dnd-2024-compendium` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
