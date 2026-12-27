@@ -19,7 +19,7 @@ import {
   type RealHost,
   type RealHostBuild,
 } from "./real-host.mts";
-import { editWiki } from "./record-actions.mts";
+import { editWiki, editEntry } from "./record-actions.mts";
 import { openInPlace } from "./app-address.mts";
 
 // Every test runs the real app against its own real host and campaign, so a
@@ -246,10 +246,8 @@ async function reviewLocalDraft(page: Page) {
   await page.getByRole("button", { name: "Use this draft", exact: true }).waitFor();
 }
 async function editRecordOrDefinition(page: Page) {
-  if (await page.locator("codex-character-profile").count()) {
-    await page.getByLabel("More actions", { exact: true }).click();
-    await page.getByRole("menuitem", { name: "Edit all fields", exact: true }).click();
-  } else await page.getByRole("button", { name: "Edit", exact: true }).click();
+  if (await page.locator("codex-character-profile").count()) await editEntry(page);
+  else await page.getByRole("button", { name: "Edit", exact: true }).click();
 }
 async function sourceView(page: Page) {
   await page.getByLabel("Editor view", { exact: true }).selectOption("markdown");
@@ -633,12 +631,9 @@ void test("a deleted record's draft remains downloadable from its collection wit
 void test("an empty mysteries page shows its empty states without search tools", async (t) => {
   const host = await campaign(t);
   const { page } = await open(t, host, "/mysteries");
-  await page.getByText("No unanswered questions.", { exact: true }).waitFor();
+  await page.getByText("No open questions.", { exact: true }).waitFor();
   await page.getByText("There are no entries in this collection yet.", { exact: true }).waitFor();
-  assert.equal(
-    await page.locator(".collection-controls, .investigation-jump, .investigation-toolbar").count(),
-    0,
-  );
+  assert.equal(await page.locator(".collection-controls, .open-questions input").count(), 0);
 });
 
 void test("direct character edits confirm with Enter, cancel with Escape and preserve the article", async (t) => {
@@ -759,60 +754,6 @@ void test("circumstances autosave while wiki text remains an explicit draft, and
   assert.equal(writes.length, 3);
   assert.equal(required(writes.at(-1)).mutations[0]?.expectedRevision, 3);
   assert.equal((await saved(host, "characters", "ryn")).description, "## An unsaved wiki draft");
-});
-
-void test("known facts and open questions edit in place, each list saving as a whole", async (t) => {
-  const host = await campaign(t, { characters: [character()] });
-  const { page, writes } = await open(t, host, "/characters/ryn");
-  await page.getByRole("button", { name: "+ Add fact", exact: true }).click();
-  const fact = page.getByRole("textbox", { name: "Known facts", exact: true });
-  await fact.fill("Owes the guild a debt");
-  await fact.press("Enter");
-  await page
-    .getByRole("button", { name: /^Edit Known facts(, |$)/ })
-    .filter({ hasText: "Owes the guild a debt" })
-    .waitFor();
-  await page.waitForFunction(
-    () => document.activeElement?.getAttribute("data-edit-field") === "known:0",
-  );
-  assert.deepEqual((await saved(host, "characters", "ryn")).known, ["Owes the guild a debt"]);
-
-  await page.getByRole("button", { name: "+ Add question", exact: true }).click();
-  const question = page.getByRole("textbox", { name: "Question", exact: true });
-  await question.fill("Who hired Ryn?");
-  await question.press("Enter");
-  await page
-    .getByRole("button", { name: /^Edit Question, / })
-    .filter({ hasText: "Who hired Ryn?" })
-    .waitFor();
-  await page.getByRole("button", { name: /^Edit Answer, / }).click();
-  const answer = page.getByRole("textbox", { name: "Answer", exact: true });
-  await answer.fill("The harbour master");
-  await until(() => writes.length === 3, "the answer saves after a pause");
-  await page
-    .locator(".character-save-status")
-    .getByText("Open questions saved", { exact: true })
-    .waitFor();
-  await answer.press("Escape");
-  await page
-    .getByRole("button", { name: /^Edit Answer, / })
-    .filter({ hasText: "The harbour master" })
-    .waitFor();
-  const questions = (await saved(host, "characters", "ryn")).unknown as {
-    text: string;
-    answer: string;
-  }[];
-  assert.deepEqual(
-    questions.map(({ text, answer }) => ({ text, answer })),
-    [{ text: "Who hired Ryn?", answer: "The harbour master" }],
-  );
-
-  await page.getByRole("button", { name: /^Edit Known facts(, |$)/ }).click();
-  await page.getByRole("button", { name: "Remove", exact: true }).click();
-  await page.locator(".character-fact-list li").waitFor({ state: "detached" });
-  await until(() => writes.length === 4, "removing the fact saves the list");
-  await page.locator(".character-save-status").getByText("Known facts saved").waitFor();
-  assert.deepEqual((await saved(host, "characters", "ryn")).known ?? [], []);
 });
 
 void test("failed saves retain values for retry, and edits typed during a pending save are retained", async (t) => {
@@ -1016,8 +957,6 @@ void test("authored record and relationship values stay intact in either interfa
   await language(page, "cs");
   const form = page.locator("form.record-editor");
   await form.locator('[name="name"]').fill("Name {0} $&");
-  await page.getByRole("button", { name: "Přidat otázku", exact: true }).click();
-  await page.locator('[data-part="text"]').fill("Untranslated authored question");
   await page.getByRole("button", { name: "Přidat vztah", exact: true }).click();
   await page.locator('[data-part="target"]').selectOption("peer");
   assert.equal(await page.locator('[data-part="target"]').inputValue(), "peer");
@@ -1025,10 +964,6 @@ void test("authored record and relationship values stay intact in either interfa
   await page.locator(".record-save-confirmation").waitFor();
   const stored = await saved(host, "characters", "ryn");
   assert.equal(stored.name, "Name {0} $&");
-  assert.deepEqual(
-    (stored.unknown as { text: string }[]).map(({ text }) => text),
-    ["Untranslated authored question"],
-  );
   const relationships = await jsonResponse(await host.admin.get("/api/campaign"));
   assert.ok(
     JSON.stringify(relationships).includes('"target":"peer"'),
@@ -1100,7 +1035,6 @@ void test("the character form shows every section, follows the faction and saves
     "Basics",
     "Connections",
     "Story",
-    "Facts and questions",
   ]);
   await page.locator('[name="title"]').fill("");
   await page.getByLabel("Name", { exact: true }).fill("");
@@ -1114,15 +1048,11 @@ void test("the character form shows every section, follows the faction and saves
   await page.locator('[name="faction"]').selectOption("party");
   await page.getByText(/party members have no attitudes toward it/u).waitFor();
   assert.equal(await attitudes.isVisible(), false, "a party member has no attitudes to edit");
-  await sections.getByRole("button", { name: "Facts and questions", exact: true }).click();
-  await page.getByRole("button", { name: "Add question", exact: true }).click();
-  await page.locator('[data-part="text"]').fill("Who sent the letter?");
   await page.keyboard.press("Control+s");
   await page.locator(".record-save-confirmation").waitFor();
   const stored = await saved(host, "characters", "ryn");
   assert.equal(stored.name, "New name");
   assert.equal(stored.faction, "party");
-  assert.equal((stored.unknown as { text: string }[])[0]?.text, "Who sent the letter?");
 });
 
 for (const mobile of [false, true])

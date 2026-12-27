@@ -6,7 +6,8 @@ import {
 } from "../core/campaign-data.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
 import { projectEntity, recordValue, stringList, text } from "./campaign-projection.js";
-import { campaignPages } from "./routes.js";
+import { mysteriesAbout } from "./campaign-notebook.js";
+import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 import { uiText } from "./ui-localization.js";
 import { storedIconName } from "../ui/icons/index.js";
 
@@ -210,5 +211,16 @@ export function articleContext(
     if (groups.length)
       sections.unshift({ id: "members", title: uiText("context.members"), groups });
   }
+  add(
+    "mysteries",
+    uiText("context.mysteries"),
+    references(
+      "mysteries",
+      mysteriesAbout(campaign, {
+        collection: collection as CampaignPageDefinition["collection"],
+        key,
+      }),
+    ),
+  );
   return sections;
 }

@@ -192,6 +192,8 @@ export function enhanceControls(
       }
       for (const node of root.querySelectorAll<HTMLElement>("input, select, textarea, button")) {
         if (!owned(node) || node.closest("[data-ui-generated]")) continue;
+        // A card's round menu button has its own look.
+        if (node.classList.contains("ui-card-action")) continue;
         node.classList.add(node instanceof HTMLButtonElement ? "ui-button" : "ui-control");
         nativeClasses.add(node);
         if (

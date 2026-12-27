@@ -18,6 +18,7 @@ var identityCollections = []campaign.Collection{
 	campaign.Pantheon,
 	campaign.Artifacts,
 	campaign.HistoricalEvents,
+	campaign.Companions,
 }
 
 func projectPublic(snapshot campaign.Snapshot) (campaign.Snapshot, error) {
@@ -151,6 +152,7 @@ func closeRecord(
 
 	value, err := transformObject(record.Value, func(value map[string]any) {
 		closeReferences(record.Collection, value, ids)
+		hideClues(value, ids)
 		authoredText(value, func(_, text string) string { return hidden.unlink(text) })
 		projectActivity(value, ViewPublic)
 	})

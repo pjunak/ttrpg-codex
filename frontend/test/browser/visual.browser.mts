@@ -1,3 +1,4 @@
+import { editEntry } from "./record-actions.mts";
 import { required } from "./fixture-types.mts";
 import type { Browser, Page, Locator } from "playwright";
 import type { TestContext } from "node:test";
@@ -297,21 +298,20 @@ void test("mobile drawer stays accessible and preserves dirty record edits", asy
   await page.locator(".record-row").first().waitFor();
   assert.equal(await page.locator("[data-menu-toggle]").getAttribute("aria-expanded"), "false");
   await page.locator('.record-row[href="/characters/ryn"]').click();
-  await page.getByLabel("More actions", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Edit all fields", exact: true }).click();
+  await editEntry(page);
   await page.locator('[name="name"]').fill("Keep this draft");
   await page.locator("[data-menu-toggle]").click();
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.locator('.core-navigation a[href="/"]').click();
-  await page.waitForURL(/\/characters\/ryn$/);
-  assert.match(page.url(), /\/characters\/ryn$/);
+  await page.waitForURL(/\/characters\/ryn\/edit$/);
+  assert.match(page.url(), /\/characters\/ryn\/edit$/);
   assert.equal(await page.locator('[name="name"]').inputValue(), "Keep this draft");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog", { name: "Quick search" }).waitFor();
   await page.keyboard.press("Escape");
-  await page.waitForURL(/\/characters\/ryn$/);
-  assert.match(page.url(), /\/characters\/ryn$/);
+  await page.waitForURL(/\/characters\/ryn\/edit$/);
+  assert.match(page.url(), /\/characters\/ryn\/edit$/);
   assert.equal(await page.locator('[name="name"]').inputValue(), "Keep this draft");
   await fits(page);
   await page.screenshot({
@@ -324,8 +324,7 @@ void test("mobile drawer stays accessible and preserves dirty record edits", asy
 void test("quick search preserves the mounted editor and guards destination navigation", async (t) => {
   const page = await fixture(t, { width: 1440, height: 1000 }, "dm");
   await page.goto(`${origin}/characters/ryn`);
-  await page.getByLabel("More actions", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Edit all fields", exact: true }).click();
+  await editEntry(page);
   const name = page.locator('[name="name"]');
   await name.fill("Unsaved Ryn");
   await name.evaluate((element) => {
@@ -334,13 +333,13 @@ void test("quick search preserves the mounted editor and guards destination navi
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Quick search" });
   await dialog.waitFor();
-  assert.match(page.url(), /\/characters\/ryn$/);
+  assert.match(page.url(), /\/characters\/ryn\/edit$/);
   await dialog.locator("input").fill("Kael");
   await page.keyboard.press("ArrowDown");
   assert.match(await page.evaluate(() => document.activeElement?.textContent ?? ""), /Kael/);
   page.once("dialog", (prompt) => prompt.dismiss());
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/characters\/ryn$/);
+  await page.waitForURL(/\/characters\/ryn\/edit$/);
   assert.equal(await dialog.isVisible(), true);
   assert.equal(await name.inputValue(), "Unsaved Ryn");
   await page.keyboard.press("Escape");
@@ -465,10 +464,7 @@ void test("record pages centre their frame and keep the trail and actions on one
         }),
       ),
     );
-    await page
-      .locator(".record-toolbar")
-      .getByRole("button", { name: "More actions", exact: true })
-      .waitFor();
+    await page.locator(".record-toolbar [data-record-menu]").waitFor();
     const box = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const main = document.querySelector<HTMLElement>(".campaign-content")!,
@@ -543,34 +539,33 @@ async function assertCardAction(card: Locator, page: Page) {
     edit = card.locator(".ui-card-action");
   const bounds = required(await primary.boundingBox()),
     action = required(await edit.boundingBox());
-  assert.ok(action.width >= 44 && action.height >= 44, "pencil keeps a full touch target");
-  assert.ok(action.y >= bounds.y && action.y - bounds.y <= 10, "edit stays at the card top");
+  assert.ok(action.width >= 44 && action.height >= 44, "the menu button keeps a full touch target");
+  assert.ok(action.y >= bounds.y && action.y - bounds.y <= 10, "the menu stays at the card top");
   assert.ok(
     Math.abs(bounds.x + bounds.width - action.x - action.width) <= 10,
-    "edit stays at the card right edge",
+    "the menu stays at the card right edge",
   );
-  assert.equal((await edit.textContent())?.trim(), "", "the pencil replaces the visible Edit text");
+  assert.equal((await edit.textContent())?.trim(), "", "the menu button needs no visible text");
   assert.equal(await edit.locator('svg[aria-hidden="true"]').count(), 1);
   assert.equal(
     await primary.locator("a, button").count(),
     0,
-    "card navigation and editing are sibling links",
+    "card navigation and its menu are siblings",
   );
-  assert.match(required(await edit.getAttribute("aria-label")), /^(Edit|Upravit)/);
-  assert.equal(await edit.getAttribute("title"), await edit.getAttribute("aria-label"));
+  assert.match(required(await edit.getAttribute("aria-label")), /^(Actions for|Akce pro)/);
   const badge = card.locator(".dm-badge");
   if (await badge.count()) {
     const b = required(await badge.boundingBox());
     assert.ok(
       b.x + b.width <= action.x || b.y >= action.y + action.height,
-      `visibility never overlaps edit: ${JSON.stringify({ badge: b, action })}`,
+      `visibility never overlaps the menu: ${JSON.stringify({ badge: b, action })}`,
     );
   }
   await primary.focus();
   await page.keyboard.press("Tab");
   assert.ok(
     await edit.evaluate((node) => node === document.activeElement),
-    "native tab order reaches the pencil",
+    "native tab order reaches the menu",
   );
   assert.notEqual(await edit.evaluate((node) => getComputedStyle(node).outlineStyle), "none");
 }
@@ -668,6 +663,7 @@ for (const scenario of [
         });
       const edit = cards.nth(1).locator(".ui-card-action");
       await edit.press("Enter");
+      await page.getByRole("menuitem", { name: /^(Edit|Upravit)$/ }).press("Enter");
       await page.locator(".record-editor").waitFor();
       assert.match(page.url(), /edit/);
     }

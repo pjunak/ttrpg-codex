@@ -22,6 +22,7 @@ const hostTable = table as unknown as Readonly<
 const editedElsewhere = new Set([
   "locations.characters", // older saved data only; kept consistent by the host
   "events.mapParentId", // set by placing the event on a map
+  "mysteries.related", // linked from the mystery's menu
 ]);
 
 const editorKinds: Readonly<Record<string, string>> = {

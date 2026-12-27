@@ -23,6 +23,8 @@ import {
   type GraphPoint,
 } from "./campaign-graph.js";
 import { UiLocalizationController } from "./ui-localization.js";
+import { contextMenuRequestEvent, isContextMenuRequest } from "./context-menu-request.js";
+import { requestNavigation } from "./address.js";
 import { graphModes, graphPreferenceKeys, projectCampaignGraph } from "./campaign-graph-modes.js";
 import { GraphMotion } from "./campaign-graph-motion.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
@@ -56,7 +58,6 @@ export class CodexCampaignGraph extends LitElement {
     hiddenFactions: { state: true },
     query: { state: true },
     focusId: { state: true },
-    contextMenu: { state: true },
     storageError: { state: true },
     storageChanged: { state: true },
     registry: { attribute: false },
@@ -81,8 +82,6 @@ export class CodexCampaignGraph extends LitElement {
   declare private hiddenFactions: ReadonlySet<string>;
   declare private query: string;
   declare private focusId: string | undefined;
-  declare private contextMenu:
-    { readonly key: string; readonly x: number; readonly y: number } | undefined;
   declare private storageError: boolean;
   declare private storageChanged: boolean;
   #graph: CampaignGraph = { nodes: [], edges: [] };
@@ -120,7 +119,6 @@ export class CodexCampaignGraph extends LitElement {
     this.hiddenFactions = new Set();
     this.query = "";
     this.focusId = undefined;
-    this.contextMenu = undefined;
     this.storageError = false;
     this.storageChanged = false;
     this.registry = undefined;
@@ -128,6 +126,7 @@ export class CodexCampaignGraph extends LitElement {
     this.addonRevision = 0;
     this.addonLoading = false;
     this.addonFailures = [];
+    this.addEventListener(contextMenuRequestEvent, this.#menuRequest);
   }
   protected override createRenderRoot() {
     return this;
@@ -142,7 +141,6 @@ export class CodexCampaignGraph extends LitElement {
     document.addEventListener("visibilitychange", this.#onVisibility);
     this.#reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.#reducedMotion.addEventListener("change", this.#onMotionPreference);
-    document.addEventListener("pointerdown", this.#dismissMenu);
     this.#textMeasure = document.createElement("canvas").getContext("2d");
     void document.fonts.ready.then(() => {
       if (this.isConnected) {
@@ -163,7 +161,6 @@ export class CodexCampaignGraph extends LitElement {
     window.removeEventListener("pagehide", this.#onBlur);
     document.removeEventListener("visibilitychange", this.#onVisibility);
     this.#reducedMotion?.removeEventListener("change", this.#onMotionPreference);
-    document.removeEventListener("pointerdown", this.#dismissMenu);
     super.disconnectedCallback();
   }
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
@@ -188,7 +185,6 @@ export class CodexCampaignGraph extends LitElement {
         this.#wheelDelta = 0;
         this.#suppressClickUntil = 0;
         this.focusId = undefined;
-        this.contextMenu = undefined;
         this.query = "";
         this.storageError = false;
         this.storageChanged = false;
@@ -197,8 +193,6 @@ export class CodexCampaignGraph extends LitElement {
       }
       this.#place(this.positions);
       if (!this.#graph.nodes.some((node) => node.key === this.focusId)) this.focusId = undefined;
-      if (!this.#graph.nodes.some((node) => node.key === this.contextMenu?.key))
-        this.contextMenu = undefined;
       this.#loadAddons();
     }
     if (changed.has("hiddenFactions")) this.#interruptMotion();
@@ -338,6 +332,7 @@ export class CodexCampaignGraph extends LitElement {
       member: this.#ui.t("graph.member"),
       located_at: this.#ui.t("graph.locatedAt"),
       mysteryLink: this.#ui.t("graph.involved"),
+      relatedMystery: this.#ui.t("notebook.related"),
     };
     if (this.mode !== "relationships")
       for (const [key, label] of Object.entries(intrinsicLabels)) {
@@ -377,10 +372,9 @@ export class CodexCampaignGraph extends LitElement {
           ) => html`<a class=${`map-mode-btn${this.mode === addonGraphId(view) ? " active" : ""}`} href=${addonGraphHref(addonGraphId(view))}
           aria-current=${this.mode === addonGraphId(view) ? "page" : nothing}>${view.descriptor.label}</a>`,
         )}
-        <span class="map-hint">${this.#ui.t("graph.hint")}</span>
+        ${this.#renderSearch()}
+        ${this.#renderFilters(types, factions)}
         <span class="cm-view-actions">
-          <span class="cm-canvas-purpose">${uiIcon("eye")} ${this.#ui.t("graph.readOnly")}</span>
-          ${detail === "full" ? nothing : html`<span class="cm-visibility-indicator" role="status">${uiIcon("appearance")} ${this.#ui.t("graph.hiddenDetails")}</span>`}
           <span class="cm-zoom-controls" role="group" aria-label=${this.#ui.t("graph.zoomControls")}>
             <button ?disabled=${this.zoom <= 0.25} aria-label=${this.#ui.t("graph.zoomOut")} @click=${() => this.#setZoom(stepGraphZoom(this.zoom, -1))}>−</button>
             <button class="cm-zoom-level" aria-label=${this.#ui.t("graph.zoomReset")} @click=${() => this.#setZoom(1)}>${Math.round(this.zoom * 100)}%</button>
@@ -389,55 +383,6 @@ export class CodexCampaignGraph extends LitElement {
           </span>
         </span>
       </header>
-      <div class="map-filterbar">
-        <div class="cm-filter-mount">
-          ${this.filters.values.map(
-            (
-              value,
-              index,
-            ) => html`<button class="cm-chip" aria-label=${this.#ui.t("graph.removeFilter", { value })}
-            @click=${() => this.#setFilters({ ...this.filters, values: this.filters.values.filter((_, i) => i !== index) })}>${value} ×</button>`,
-          )}
-          <input class="cm-query" aria-label=${this.#ui.t("graph.filter")} placeholder=${this.#ui.t("graph.filterPlaceholder")} .value=${this.query}
-            @input=${(event: Event) => {
-              this.query = (event.target as HTMLInputElement).value.slice(0, 200);
-            }}
-            @keydown=${(event: KeyboardEvent) => {
-              if (event.key === "Enter" || event.key === ",") {
-                event.preventDefault();
-                this.#addQuery();
-              }
-            }} @change=${this.#addQuery} />
-        </div>
-        <div class="cm-chip-group" role="group" aria-label=${this.#ui.t("graph.edgeTypes")}>
-          ${
-            this.mode === "mysteries"
-              ? nothing
-              : [...types].map(
-                  ([
-                    type,
-                    value,
-                  ]) => html`<button class=${`cm-chip cm-chip-edge${this.filters.hiddenEdgeTypes.includes(type) ? " is-off" : ""}`}
-            style=${`--chip-color:${value.color}`} aria-pressed=${!this.filters.hiddenEdgeTypes.includes(type)}
-            @click=${() =>
-              this.#setFilters({
-                ...this.filters,
-                hiddenEdgeTypes: this.filters.hiddenEdgeTypes.includes(type)
-                  ? this.filters.hiddenEdgeTypes.filter((id) => id !== type)
-                  : [...this.filters.hiddenEdgeTypes, type],
-              })}>${value.label}</button>`,
-                )
-          }
-        </div>
-        <button class=${`cm-focus-toggle${this.filters.focusMode ? " is-on" : ""}`} aria-pressed=${this.filters.focusMode}
-          @click=${() => {
-            this.focusId = undefined;
-            this.#setFilters({ ...this.filters, focusMode: !this.filters.focusMode });
-          }}>${uiIcon("target")} ${this.#ui.t("graph.focus")}</button>
-        <span class="cm-focus-hops" ?hidden=${!this.filters.focusMode}><input type="range" min="1" max="4" step="1" .value=${String(this.filters.focusHops)} aria-label=${this.#ui.t("graph.focusHops")}
-          @input=${(event: Event) => this.#setFilters({ ...this.filters, focusHops: Number((event.target as HTMLInputElement).value) })} />${this.filters.focusHops}</span>
-        <button class="cm-clear-filters" aria-label=${this.#ui.t("graph.clearFilters")} @click=${this.#clearFilters}>×</button>
-      </div>
       ${this.storageError ? html`<p class="cm-message" role="alert">${this.#ui.t("graph.storageFailed")} <button @click=${this.#savePreferences}>${this.#ui.t("graph.retry")}</button></p>` : nothing}
       ${this.storageChanged ? html`<p class="cm-message" role="status">${this.#ui.t("graph.storageChanged")}</p>` : nothing}
       ${this.addonLoading ? html`<p class="cm-message" role="status">${this.#ui.t("graph.addonLoading")}</p>` : nothing}
@@ -482,7 +427,7 @@ export class CodexCampaignGraph extends LitElement {
             return html`<a class="cm-node" data-key=${node.key} data-kind=${node.kind} href=${node.route || nothing} role=${node.route ? nothing : "button"} tabindex="0"
             draggable="false" aria-label=${node.kind === "addon" ? `${node.name}. ${node.hint}` : node.name} aria-describedby="cm-keyboard-help"
             style=${`left:${Math.round(box.x - box.width / 2)}px;top:${Math.round(box.y - box.height / 2)}px;--cc:${node.color};--cw:${graphCardSize(node).width}px`}
-            @click=${(event: MouseEvent) => this.#nodeClick(event, node)} @contextmenu=${(event: MouseEvent) => this.#openMenu(event, node.key)}>
+            @click=${(event: MouseEvent) => this.#nodeClick(event, node)}>
             <div class=${`cm-cloud${node.kind === "faction" ? " cm-faction-hub" : ` cm-${node.kind}`}${node.status === "dead" ? " cm-dead" : ""}${state.dim ? " cm-vfilter-dim" : ""}${this.focusId === node.key ? " cm-highlighted" : ""}`}>
               <div class="cm-strip">${
                 node.kind === "addon"
@@ -504,46 +449,122 @@ export class CodexCampaignGraph extends LitElement {
         )}
         ${visible.length ? nothing : html`<div class="cm-empty-state"><div class="cm-empty-icon">${uiArt("empty-graph", { className: "ui-art-empty" })}</div><strong>${this.#ui.t(this.mode === "relationships" ? "graph.empty" : "graph.emptyCards")}</strong><span>${this.#ui.t(this.mode === "relationships" ? "graph.emptyHint" : "graph.emptyCardsHint")}</span></div>`}
       </div>
-      <details class="map-legend-shell"><summary>${this.#ui.t("graph.legend")}</summary><div class="map-legend">
-        <strong class="legend-title">${this.#ui.t("graph.edgeTypes")}</strong>
-        ${[...types.values()].map((value) => html`<div class="legend-item"><span class="legend-line" style=${`border-color:${value.color};border-top-style:${value.style ?? "solid"}`}></span>${value.label}</div>`)}
-        <strong class="legend-title">${this.#ui.t("graph.factions")}</strong>
-        ${[...factions].map(
-          ([
-            key,
-            faction,
-          ]) => html`<label class="legend-item legend-filter"><input type="checkbox" .checked=${!this.hiddenFactions.has(key)}
-          @change=${() => {
-            const hidden = new Set(this.hiddenFactions);
-            if (!hidden.delete(key)) hidden.add(key);
-            this.hiddenFactions = hidden;
-            this.#savePreferences();
-          }} />
-          <span style=${`color:${faction.color}`}>${renderStoredIcon(faction.badge)}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
-        )}
-      </div></details>
-      ${
-        this.contextMenu === undefined
-          ? nothing
-          : html`<div class="cm-ctx-menu" role="menu" style=${`left:${this.contextMenu.x}px;top:${this.contextMenu.y}px`}
-        @keydown=${this.#menuKeyDown}>
-        ${!this.#nodeByKey.get(this.contextMenu.key)?.route ? nothing : html`<a class="cm-ctx-item" role="menuitem" href=${this.#nodeByKey.get(this.contextMenu.key)!.route}>${uiIcon("external")} ${this.#ui.t("graph.openDetail")}</a>`}
-        <button class="cm-ctx-item" role="menuitem" @click=${() => {
-          this.focusId = this.contextMenu?.key;
-          this.#setFilters({ ...this.filters, focusMode: true });
-          this.#closeMenu(true);
-        }}>${uiIcon("target")} ${this.#ui.t("graph.focusNeighborhood")}</button>
-      </div>`
-      }
     </section>`;
   }
+  #renderSearch() {
+    return html`<div class="cm-filter-mount">
+      ${this.filters.values.map(
+        (
+          value,
+          index,
+        ) => html`<button class="cm-chip" aria-label=${this.#ui.t("graph.removeFilter", { value })}
+        @click=${() => this.#setFilters({ ...this.filters, values: this.filters.values.filter((_, i) => i !== index) })}>${value} ×</button>`,
+      )}
+      <input class="cm-query" type="search" aria-label=${this.#ui.t("graph.filter")} placeholder=${this.#ui.t("graph.filterPlaceholder")} .value=${this.query}
+        @input=${(event: Event) => {
+          this.query = (event.target as HTMLInputElement).value.slice(0, 200);
+        }}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === "Enter" || event.key === ",") {
+            event.preventDefault();
+            this.#addQuery();
+          }
+        }} />
+    </div>`;
+  }
+  /** Everything besides search and zoom, so the bar stays short. */
+  #renderFilters(
+    types: ReadonlyMap<string, { label: string; color: string; style: string | undefined }>,
+    factions: ReadonlyMap<string, { name: string; color: string; badge: string }>,
+  ) {
+    const active =
+      this.filters.hiddenEdgeTypes.filter((type) => types.has(type)).length +
+      [...this.hiddenFactions].filter((key) => factions.has(key)).length +
+      Number(this.filters.focusMode);
+    return html`<details class="cm-filters">
+      <summary class="ui-action">${uiIcon("filter")} ${this.#ui.t("graph.filters")}${active ? html` <span class="cm-filter-count">${active}</span>` : nothing}</summary>
+      <div class="cm-filter-panel">
+        <label class="legend-item legend-filter"><input type="checkbox" .checked=${this.filters.focusMode} @change=${() => {
+          this.focusId = undefined;
+          this.#setFilters({ ...this.filters, focusMode: !this.filters.focusMode });
+        }} /> ${this.#ui.t("graph.focus")}</label>
+        ${
+          this.filters.focusMode
+            ? html`<label class="cm-focus-hops">${this.#ui.t("graph.focusHops")} <input type="range" min="1" max="4" step="1" .value=${String(this.filters.focusHops)}
+          @input=${(event: Event) => this.#setFilters({ ...this.filters, focusHops: Number((event.target as HTMLInputElement).value) })} />${this.filters.focusHops}</label>`
+            : nothing
+        }
+        ${
+          types.size
+            ? html`<div role="group" aria-label=${this.#ui.t("graph.edgeTypes")}><strong class="legend-title">${this.#ui.t("graph.edgeTypes")}</strong>
+          ${[...types].map(
+            ([
+              type,
+              value,
+            ]) => html`<label class="legend-item legend-filter"><input type="checkbox" .checked=${!this.filters.hiddenEdgeTypes.includes(type)}
+            @change=${() =>
+              this.#setFilters({
+                ...this.filters,
+                hiddenEdgeTypes: this.filters.hiddenEdgeTypes.includes(type)
+                  ? this.filters.hiddenEdgeTypes.filter((id) => id !== type)
+                  : [...this.filters.hiddenEdgeTypes, type],
+              })} /><span class="legend-line" style=${`border-color:${value.color};border-top-style:${value.style ?? "solid"}`}></span> ${value.label}</label>`,
+          )}</div>`
+            : nothing
+        }
+        ${
+          factions.size
+            ? html`<div role="group" aria-label=${this.#ui.t("graph.factions")}><strong class="legend-title">${this.#ui.t("graph.factions")}</strong>
+          ${[...factions].map(
+            ([
+              key,
+              faction,
+            ]) => html`<label class="legend-item legend-filter"><input type="checkbox" .checked=${!this.hiddenFactions.has(key)}
+            @change=${() => {
+              const hidden = new Set(this.hiddenFactions);
+              if (!hidden.delete(key)) hidden.add(key);
+              this.hiddenFactions = hidden;
+              this.#savePreferences();
+            }} />
+            <span style=${`color:${faction.color}`}>${renderStoredIcon(faction.badge)}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
+          )}</div>`
+            : nothing
+        }
+        ${active || this.filters.values.length ? html`<button class="ui-action" type="button" @click=${this.#clearFilters}>${this.#ui.t("graph.clearFilters")}</button>` : nothing}
+        <p class="cm-filter-hint">${this.#ui.t("graph.hint")}</p>
+      </div>
+    </details>`;
+  }
+  /** What the shared entry menu offers besides the entry's own actions. */
+  readonly #menuRequest = (event: Event): void => {
+    if (!isContextMenuRequest(event)) return;
+    const key = (event.target as Element).closest<HTMLElement>(".cm-node")?.dataset["key"];
+    const node = key === undefined ? undefined : this.#nodeByKey.get(key);
+    if (!node) return;
+    event.detail.title ??= node.name;
+    // A click only highlights a card while the focus filter is on.
+    if (this.filters.focusMode && node.route)
+      event.detail.items.push({
+        label: this.#ui.t("menu.open"),
+        icon: "external",
+        run: () => requestNavigation(node.route),
+      });
+    event.detail.items.push({
+      label: this.#ui.t("graph.focusNeighborhood"),
+      icon: "target",
+      run: () => {
+        this.focusId = node.key;
+        this.#setFilters({ ...this.filters, focusMode: true });
+      },
+    });
+  };
   #renderFacts(node: GraphNode) {
     if (node.kind === "addon") return html`<div class="cm-fact cm-hint">${node.hint}</div>`;
     if (node.kind === "location") return nothing;
     if (node.kind === "faction")
       return html`<div class="cm-fact">${this.#ui.plural("graph.memberCount", node.count)}</div>`;
     if (node.kind === "mystery")
-      return html`<div class="cm-fact cm-fact-priority" style=${`color:${node.priorityColor}`}>${uiIcon("flag")} ${node.priority || this.#ui.t("graph.priorityMedium")}</div>
+      return html`<div class="cm-fact cm-dim">${this.#ui.t(node.solved ? "notebook.solved" : "notebook.unsolved")}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
     if (this.mode === "factions")
       return html`${node.title && !node.titleFirst ? html`<div class="cm-fact">${node.title}</div>` : nothing}
@@ -789,7 +810,6 @@ export class CodexCampaignGraph extends LitElement {
       this.#cancelGesture();
       this.#cancelMotion();
       this.focusId = undefined;
-      this.#closeMenu(true);
       return;
     }
     const node = (event.target as Element).closest<HTMLElement>(".cm-node"),
@@ -800,9 +820,9 @@ export class CodexCampaignGraph extends LitElement {
       return;
     }
     if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && key && node) {
+      // The app opens the menu below the card, as for any focused link.
       event.preventDefault();
-      const rect = node.getBoundingClientRect();
-      this.#showMenu(key, rect.left, rect.bottom);
+      node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
       return;
     }
     const direction: Readonly<Record<string, GraphPoint>> = {
@@ -824,56 +844,8 @@ export class CodexCampaignGraph extends LitElement {
       this.#savePreferences();
     } else this.pan = { x: this.pan.x - delta.x * 30, y: this.pan.y - delta.y * 30 };
   };
-  #openMenu(event: MouseEvent, key: string): void {
-    event.preventDefault();
-    this.#showMenu(key, event.clientX, event.clientY);
-  }
-  #showMenu(key: string, x: number, y: number): void {
-    this.contextMenu = {
-      key,
-      x: Math.max(4, Math.min(innerWidth - 240, x)),
-      y: Math.max(4, Math.min(innerHeight - 130, y)),
-    };
-    void this.updateComplete.then(() =>
-      this.querySelector<HTMLElement>('.cm-ctx-menu [role="menuitem"]')?.focus(),
-    );
-  }
-  #closeMenu(restoreFocus = false): void {
-    const key = this.contextMenu?.key;
-    this.contextMenu = undefined;
-    if (restoreFocus && key)
-      [...this.querySelectorAll<HTMLElement>(".cm-node")]
-        .find((node) => node.dataset["key"] === key)
-        ?.focus();
-  }
-  readonly #menuKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" || event.key === "Tab") {
-      if (event.key === "Escape") event.preventDefault();
-      this.#closeMenu(true);
-      return;
-    }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const items = [...this.querySelectorAll<HTMLElement>('.cm-ctx-menu [role="menuitem"]')];
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? items.length - 1
-          : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-    items[next]?.focus();
-  };
-  readonly #dismissMenu = (event: PointerEvent): void => {
-    if (
-      this.contextMenu &&
-      !(event.target instanceof Element && event.target.closest(".cm-ctx-menu"))
-    )
-      this.#closeMenu();
-  };
   readonly #onBlur = (): void => {
     this.#interruptMotion();
-    this.#closeMenu();
   };
   readonly #onVisibility = (): void => {
     if (document.hidden) this.#onBlur();

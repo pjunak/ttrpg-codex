@@ -258,7 +258,9 @@ func (history *History) restoreDeleted(
 	}
 	restore := func(version campaign.Version) error {
 		body, err := transformObject(version.Value, func(value map[string]any) {
-			closeReferences(version.Collection, value, planner.identityIDs(false))
+			ids := planner.identityIDs(false)
+			closeReferences(version.Collection, value, ids)
+			detachMissingClues(value, ids)
 		})
 		if err != nil {
 			return err
@@ -383,6 +385,9 @@ func (reader *versionReader) project(version campaign.Version) (json.RawMessage,
 				delete(value, field)
 			}
 			authoredText(value, func(_, text string) string { return reader.hidden.unlink(text) })
+			hideClues(value, reader.ids)
+		} else {
+			detachMissingClues(value, reader.ids)
 		}
 		closeReferences(version.Collection, value, reader.ids)
 		delete(value, "lastChange")

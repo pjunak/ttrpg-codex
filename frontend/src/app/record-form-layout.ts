@@ -40,7 +40,6 @@ const layouts: Readonly<Partial<Record<CampaignCollectionName, RecordFormLayout>
         fields: ["faction", "rankAssignment", "attitudes", "location", "locationRoles"],
       },
       { ...story, fields: ["description"] },
-      { id: "facts", label: "form.facts", fields: ["known", "unknown"] },
     ],
     settings: ["tags"],
   },
@@ -74,9 +73,7 @@ const layouts: Readonly<Partial<Record<CampaignCollectionName, RecordFormLayout>
   },
   mysteries: {
     sections: [
-      { id: "basics", label: "form.basics", fields: ["name", "priority", "solved"] },
-      { id: "investigation", label: "form.investigation", fields: ["questions", "clues"] },
-      involved,
+      { id: "basics", label: "form.basics", fields: ["name"] },
       { ...story, fields: ["description"] },
     ],
     settings: [],

@@ -13,6 +13,17 @@ import {
   relationshipTypeOptionsFor,
   type CampaignCharacterPatch,
 } from "./campaign-record-editor.js";
+import {
+  addClue,
+  addQuestion,
+  createMystery,
+  mysterySolved,
+  notebookTheories,
+  relatedMysteries,
+  setRelated,
+  type EntryIdentity,
+  type NotebookWrite,
+} from "./campaign-notebook.js";
 import { audienceMenuItem } from "./codex-record-audience.js";
 import { vaultHref } from "./campaign-preparation.js";
 import { factionRankChains } from "./campaign-structured-editors.js";
@@ -34,13 +45,21 @@ export interface RecordMenuActions {
   readonly canEdit: boolean;
   /** The DM may also see and keep DM-only relationship visibility. */
   readonly canManageVisibility?: boolean;
-  /** The menu is for the record already on screen, so "Open" is redundant. */
-  readonly current?: boolean;
+  /** The menu belongs to something a click opens, or to the page itself. */
+  readonly opens?: boolean;
+  /** Where the full form returns to; the entry's own page without it. */
+  readonly returnTo?: string | undefined;
   /** Why writes are unavailable right now (an open editor or a save in progress). */
   readonly writeBlocked: string;
   navigate(href: string): void;
   openInNewTab(href: string): void;
   copy(text: string, done: string): void;
+  /** Shows how the entry changed. */
+  history(entry: EntryIdentity): void;
+  /** Asks for one line and saves the note it makes. */
+  note(request: MenuNote): void;
+  /** Saves a note that needs no text. */
+  notebook(write: NotebookWrite, done: string): void;
   patch(
     collection: CampaignCollectionName,
     record: CampaignRecord,
@@ -50,13 +69,22 @@ export interface RecordMenuActions {
   ): void;
 }
 
+export interface MenuNote {
+  readonly title: string;
+  readonly label: string;
+  readonly optional?: boolean;
+  readonly done: string;
+  readonly write: (text: string) => NotebookWrite;
+}
+
 export interface RecordMenu {
   readonly title: string;
   readonly items: readonly ContextMenuItem[];
 }
 
 /**
- * Actions for one record, built from the current authorized dataset and the
+ * Actions for one record: what players do often on the first level, the rest
+ * grouped under Set, Link and More. Built from the current authorized dataset and the
  * editor's field definitions so every write is one the editor also allows.
  */
 export function recordContextMenu(
@@ -73,10 +101,8 @@ export function recordContextMenu(
   const value = recordValue(record);
   const route = recordHref(page, key);
   const blocked = actions.writeBlocked || false;
-  const items: ContextMenuItem[] = [
-    ...(actions.current
-      ? []
-      : [{ label: uiText("menu.open"), icon: "external", run: () => actions.navigate(route) }]),
+  const identity: EntryIdentity = { collection: page.collection, key };
+  const rare: ContextMenuItem[] = [
     { label: uiText("menu.openTab"), icon: "copy", run: () => actions.openInNewTab(route) },
     {
       label: uiText("menu.copyLink"),
@@ -89,27 +115,17 @@ export function recordContextMenu(
       run: () => actions.copy(`[[${entity.name}]]`, uiText("menu.copied")),
     },
   ];
-  if (!actions.canEdit) return { title: entity.name, items };
+  const open: ContextMenuItem[] = actions.opens
+    ? []
+    : [{ label: uiText("menu.open"), icon: "external", run: () => actions.navigate(route) }];
+  if (!actions.canEdit) return { title: entity.name, items: [...open, ...rare] };
   const vault = actions.canManageVisibility ? vaultHref(campaign, page.collection, key) : undefined;
-  if (vault !== undefined)
-    items.push({
-      label: uiText("preparation.openVault"),
-      icon: "external",
-      run: () => window.location.assign(vault),
-    });
-  items.push({
-    label: uiText("Edit"),
-    icon: "edit",
-    separator: true,
-    run: () => actions.navigate(recordEditHref(page, key)),
-  });
   const audience =
     actions.canManageVisibility === true
       ? audienceMenuItem(page.collection, record, (visibility, done) =>
           actions.patch(page.collection, record, {}, done, { visibility }),
         )
       : undefined;
-  if (audience) items.push({ ...audience, disabled: blocked || (audience.disabled ?? false) });
   const field = (name: string) =>
     editorFieldsFor(page.collection).find((candidate) => candidate.key === name);
   const save = (fields: Readonly<Record<string, unknown>>, done: string) =>
@@ -213,12 +229,14 @@ export function recordContextMenu(
     };
   };
 
-  const more: (ContextMenuItem | undefined)[] = [];
+  const set: (ContextMenuItem | undefined)[] = [];
+  const link: (ContextMenuItem | undefined)[] = [];
   switch (page.collection) {
     case "characters":
-      more.push(
+      set.push(
         choose("status", "shield"),
         choose("faction", "factions"),
+        rankItem(campaign, record, actions),
         choose("location", "locations"),
         value["faction"] === "party"
           ? {
@@ -227,48 +245,41 @@ export function recordContextMenu(
               disabled: uiText("menu.partyAttitudes"),
             }
           : toggle("attitudes", "heart"),
-        rankItem(campaign, record, actions),
+      );
+      link.push(
         relationshipItem(campaign, key, actions),
         addTo("events", "characters", uiText("menu.addToEvent"), "events"),
-        addTo("mysteries", "characters", uiText("menu.linkMystery"), "mysteries"),
       );
       break;
     case "locations": {
       const placed = mapCoordinate(value["x"]) && mapCoordinate(value["y"]);
-      more.push(
-        {
-          label: uiText("menu.addHere"),
-          icon: "add",
-          children: [
-            {
-              label: uiText("creation.character"),
-              run: () => actions.navigate(contextualCreateHref("character-here", key)),
-            },
-            {
-              label: uiText("creation.event"),
-              run: () => actions.navigate(contextualCreateHref("event-here", key)),
-            },
-            {
-              label: uiText("creation.child"),
-              run: () => actions.navigate(contextualCreateHref("sub-location", key)),
-            },
-          ],
-        },
-        {
-          label: uiText(placed ? "menu.showOnMap" : "menu.placeOnMap"),
-          icon: "target",
-          run: () =>
-            actions.navigate(locationMapHref(mapParent(value), key, placed ? "show" : "place")),
-        },
-        choose("parentId", "locations"),
+      rare.unshift({
+        label: uiText(placed ? "menu.showOnMap" : "menu.placeOnMap"),
+        icon: "target",
+        run: () =>
+          actions.navigate(locationMapHref(mapParent(value), key, placed ? "show" : "place")),
+      });
+      set.push(choose("parentId", "locations"), toggle("attitudes", "heart"));
+      link.push(
         toggle("connections", "swap"),
-        toggle("attitudes", "heart"),
         addTo("events", "locations", uiText("menu.addToEvent"), "events"),
+        ...(
+          [
+            ["character-here", "creation.character"],
+            ["event-here", "creation.event"],
+            ["sub-location", "creation.child"],
+          ] as const
+        ).map(([action, label], index) => ({
+          label: uiText(label),
+          icon: "add",
+          separator: index === 0,
+          run: () => actions.navigate(contextualCreateHref(action, key)),
+        })),
       );
       break;
     }
     case "factions":
-      more.push({
+      link.push({
         label: uiText("menu.members"),
         icon: "characters",
         disabled: blocked,
@@ -297,14 +308,16 @@ export function recordContextMenu(
             });
         },
       });
-      more.push({
+      link.push({
         label: uiText("creation.member"),
         icon: "add",
         run: () => actions.navigate(contextualCreateHref("faction-member", key)),
       });
       break;
     case "events":
-      more.push(toggle("characters", "characters"), toggle("locations", "locations"), {
+      set.push(choose("priority", "flag"), choose("consequence", "events"));
+      link.push(toggle("characters", "characters"), toggle("locations", "locations"));
+      rare.unshift({
         label: uiText(hasEventPin(value) ? "menu.showOnMap" : "menu.placeOnMap"),
         icon: "target",
         run: () =>
@@ -314,12 +327,14 @@ export function recordContextMenu(
       });
       break;
     case "mysteries":
-      more.push(toggle("characters", "characters"), toggle("locations", "locations"));
+      link.push(relatedItem(campaign, key, actions));
       break;
     case "historicalEvents":
-      more.push(toggle("characters", "characters"), toggle("locations", "locations"));
+      link.push(toggle("characters", "characters"), toggle("locations", "locations"));
       break;
     case "artifacts":
+      set.push(choose("ownerCharacterId", "characters"), choose("locationId", "locations"));
+      break;
     case "campaign":
     case "companions":
     case "pantheon":
@@ -327,9 +342,159 @@ export function recordContextMenu(
     case "settings":
       break;
   }
-  const defined = more.filter((item): item is ContextMenuItem => item !== undefined);
-  if (defined.length) items.push({ ...defined[0]!, separator: true }, ...defined.slice(1));
-  return { title: entity.name, items };
+  rare.push({
+    label: uiText("history.title"),
+    icon: "clock",
+    run: () => actions.history(identity),
+  });
+  const group = (
+    label: string,
+    icon: string,
+    members: readonly (ContextMenuItem | undefined)[],
+  ): readonly ContextMenuItem[] => {
+    const children = members.filter((item): item is ContextMenuItem => item !== undefined);
+    return children.length ? [{ label, icon, disabled: blocked, children }] : [];
+  };
+  const own: ContextMenuItem[] = [
+    ...(audience ? [{ ...audience, disabled: blocked || (audience.disabled ?? false) }] : []),
+    ...(vault === undefined
+      ? []
+      : [
+          {
+            label: uiText("preparation.openVault"),
+            icon: "external",
+            run: () => window.location.assign(vault),
+          },
+        ]),
+  ];
+  return {
+    title: entity.name,
+    items: [
+      ...open,
+      {
+        label: uiText("Edit"),
+        icon: "edit",
+        run: () => actions.navigate(recordEditHref(page, key, actions.returnTo)),
+      },
+      {
+        label: uiText("menu.ask"),
+        icon: "?",
+        disabled: blocked,
+        run: () =>
+          actions.note({
+            title: entity.name,
+            label: uiText("notebook.ask"),
+            done: uiText("menu.saved", { "0": uiText("Question") }),
+            write: (words) => addQuestion(identity, words),
+          }),
+      },
+      ...(page.collection === "mysteries"
+        ? []
+        : [clueItem(campaign, identity, entity.name, actions)]),
+      ...group(uiText("menu.set"), "swap", set),
+      ...group(uiText("menu.link"), "link", link),
+      { label: uiText("menu.more"), icon: "more", children: rare },
+      ...own.map((item, index) => ({ ...item, separator: index === 0 })),
+    ],
+  };
+}
+
+/** Makes an entry a clue of a mystery or of one of its open theories, or starts a mystery with it. */
+function clueItem(
+  campaign: CampaignDataset,
+  about: EntryIdentity,
+  name: string,
+  actions: RecordMenuActions,
+): ContextMenuItem {
+  const page = campaignPages.find((item) => item.collection === "mysteries")!;
+  const mysteries = campaignCollection(campaign, "mysteries")
+    .records.map((record) => ({
+      record,
+      name: projectEntity(campaign, record, page).name,
+      value: recordValue(record),
+    }))
+    .sort(
+      (a, b) =>
+        Number(mysterySolved(a.value)) - Number(mysterySolved(b.value)) ||
+        a.name.localeCompare(b.name),
+    );
+  const add = (mystery: string, target: string, theory = "") =>
+    actions.note({
+      title: uiText("menu.clueFor", { "0": target }),
+      label: uiText("menu.clueText", { "0": name }),
+      optional: true,
+      done: uiText("menu.saved", { "0": uiText("notebook.clue") }),
+      write: (words) => addClue(mystery, { text: words, theory, about }),
+    });
+  return {
+    label: uiText("menu.useAsClue"),
+    icon: "mysteries",
+    disabled: actions.writeBlocked || false,
+    searchable: mysteries.length > 8,
+    children: () => [
+      ...mysteries.map(({ record, name: mystery, value }) => {
+        const theories = notebookTheories(value).filter(({ state }) => state === "");
+        return theories.length === 0
+          ? { label: mystery, run: () => add(record.key, mystery) }
+          : {
+              label: mystery,
+              children: [
+                { label: uiText("notebook.wholeMystery"), run: () => add(record.key, mystery) },
+                ...theories.map((theory) => ({
+                  label: theory.text,
+                  run: () => add(record.key, theory.text, theory.id),
+                })),
+              ],
+            };
+      }),
+      {
+        label: uiText("menu.newMystery"),
+        icon: "add",
+        separator: mysteries.length > 0,
+        run: () =>
+          actions.note({
+            title: uiText("menu.newMystery"),
+            label: uiText("menu.mysteryName"),
+            done: uiText("menu.saved", { "0": page.singular }),
+            write: (words) => createMystery(words, { text: "", about }),
+          }),
+      },
+    ],
+  };
+}
+
+/** Links between mysteries, shown on both sides whichever one holds them. */
+function relatedItem(
+  campaign: CampaignDataset,
+  key: string,
+  actions: RecordMenuActions,
+): ContextMenuItem | undefined {
+  const others = campaignCollection(campaign, "mysteries").records.filter(
+    (record) => record.key !== key,
+  );
+  if (others.length === 0) return undefined;
+  const page = campaignPages.find((item) => item.collection === "mysteries")!;
+  const related = new Set(relatedMysteries(campaign, key).map((record) => record.key));
+  return {
+    label: uiText("notebook.related"),
+    icon: "mysteries",
+    detail: related.size ? String(related.size) : "",
+    disabled: actions.writeBlocked || false,
+    searchable: others.length > 8,
+    children: () =>
+      others
+        .map((record) => ({ key: record.key, name: projectEntity(campaign, record, page).name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((other) => ({
+          label: other.name,
+          checked: related.has(other.key),
+          run: () =>
+            actions.notebook(
+              setRelated(key, other.key, !related.has(other.key)),
+              uiText("menu.saved", { "0": uiText("notebook.related") }),
+            ),
+        })),
+  };
 }
 
 /** The character's rank in its faction's rank chains, chosen in place. */

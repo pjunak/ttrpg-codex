@@ -18,7 +18,7 @@ import { chromium, request as playwrightRequest } from "playwright";
 import { jsonResponse } from "./installed-graph-fixture.mts";
 import { holdCoreWrite } from "./core-write-lifetime-fixture.mts";
 import { trackBrowserContext } from "./browser-diagnostics.mts";
-import { changeAudience, editWiki, menuEntry } from "./record-actions.mts";
+import { changeAudience, editEntry, editWiki, menuEntry } from "./record-actions.mts";
 import { openInPlace, pageAddress } from "./app-address.mts";
 type LifetimeApp = HTMLElement & {
   busy: boolean;
@@ -555,6 +555,7 @@ void test("the DM's new entries start hidden and open their Obsidian note", asyn
 
   // Joining the party settles visibility, so the form stops offering it.
   await dm.page.goto("/create/characters");
+  await dm.page.getByText("More details", { exact: true }).click();
   await dm.page.locator('select[name="faction"]').selectOption("party");
   await dm.page.getByText("Party characters are always visible", { exact: true }).waitFor();
   assert.equal(await dm.page.locator('input[name="visibility"]').count(), 0);
@@ -677,10 +678,10 @@ void test("the DM starts entries from notes in the server's vault, without their
   assert.equal(value.title, "Ferry keeper");
   assert.equal(value.location, place);
   assert.equal(value.visibility, "dm");
-  assert.deepEqual(value.known, [
-    "She lost two fingers to a mooring rope.",
-    "She has not left the river in twenty years.",
-  ]);
+  assert.match(
+    String(value.description),
+    /She lost two fingers to a mooring rope\.[^]*She has not left the river in twenty years\./u,
+  );
   assert.match(String(value.portrait), /^\/api\/media\//u);
   assert.doesNotMatch(
     JSON.stringify(value),
@@ -1374,7 +1375,9 @@ void test("direct card editing keeps collection views, party return paths and st
   const dm = await open(t, "dm");
   const view = "/locations?q=Direct&sort=name";
   await dm.page.goto(view);
-  await dm.page.getByRole("link", { name: /^Edit Direct editing town(, |$)/ }).waitFor();
+  await dm.page
+    .getByRole("button", { name: "Actions for Direct editing town", exact: true })
+    .waitFor();
   if (process.env["CODEX_UI_SCREENSHOTS"] === "1") {
     await dm.page.setViewportSize({ width: 390, height: 844 });
     await dm.page.screenshot({
@@ -1387,9 +1390,13 @@ void test("direct card editing keeps collection views, party return paths and st
     );
     await dm.page.setViewportSize({ width: 1440, height: 1000 });
   }
-  const edit = dm.page.getByRole("link", { name: /^Edit Direct editing town(, |$)/ });
+  const edit = dm.page.getByRole("button", {
+    name: "Actions for Direct editing town",
+    exact: true,
+  });
   await edit.focus();
   await edit.press("Enter");
+  await menuEntry(dm.page, "Edit").press("Enter");
   const name = dm.page.locator('form.record-editor input[name="name"]');
   await name.fill("Direct renamed town");
   await dm.page
@@ -1398,7 +1405,7 @@ void test("direct card editing keeps collection views, party return paths and st
     .click();
   await dm.page.getByRole("heading", { name: "Locations", exact: true }).waitFor();
   assert.equal(pageAddress(dm.page.url()), view);
-  await dm.page.getByRole("link", { name: /^Edit Direct renamed town(, |$)/ }).click();
+  await editEntry(dm.page, "/locations/direct-edit");
   await name.fill("Stale direct draft");
   const current = await record("direct-edit");
   await put(
@@ -1420,7 +1427,7 @@ void test("direct card editing keeps collection views, party return paths and st
     .getByRole("button", { name: "Cancel", exact: true })
     .click();
   await dm.page.goto("/party");
-  await dm.page.getByRole("link", { name: /^Edit Direct party member(, |$)/ }).click();
+  await editEntry(dm.page, "/characters/direct-party");
   await dm.page
     .locator("form.record-editor")
     .getByRole("button", { name: "Cancel", exact: true })
@@ -1434,131 +1441,6 @@ void test("direct card editing keeps collection views, party return paths and st
   if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
     await dm.page.screenshot({ path: resolve(output, "direct-card-edit.png"), fullPage: true });
 });
-
-for (const mobile of [false, true])
-  void test(`investigations share effective status and a role-safe question queue (${mobile ? "phone" : "desktop"})`, async (t) => {
-    const suffix = mobile ? "phone" : "desktop",
-      key = "investigation-" + suffix;
-    await put(
-      admin,
-      csrf,
-      key,
-      {
-        name: "Žár " + suffix,
-        solved: false,
-        questions: [{ text: "Proč zvoní věž?", answer: "Strážce se vrátil." }],
-      },
-      0,
-      "mysteries",
-    );
-    await put(
-      admin,
-      csrf,
-      key + "-open",
-      {
-        name: "Open " + suffix,
-        questions: [{ text: "Where is the bell " + suffix + "?", answer: "   " }],
-      },
-      0,
-      "mysteries",
-    );
-    await put(
-      admin,
-      csrf,
-      key + "-manual",
-      {
-        name: "Manual " + suffix,
-        solved: true,
-        questions: [{ text: "Manual unanswered " + suffix + "?", answer: "" }],
-      },
-      0,
-      "mysteries",
-    );
-    await put(
-      admin,
-      csrf,
-      key + "-character",
-      {
-        name: "Žofie " + suffix,
-        unknown: [
-          { text: "Character question " + suffix + "?", answer: "" },
-          { text: "Old question " + suffix + "?", answer: "Answer preserved " + suffix },
-        ],
-      },
-      0,
-      "characters",
-    );
-    await put(
-      admin,
-      csrf,
-      key + "-hidden",
-      {
-        name: "Private source " + suffix,
-        visibility: "dm",
-        questions: [{ text: "Private question " + suffix + "?", answer: "" }],
-      },
-      0,
-      "mysteries",
-    );
-    const dm = await open(t, "dm", mobile),
-      player = await open(t, "player", mobile);
-    await dm.page.goto("/mysteries/" + key);
-    const reading = dm.page.locator(".investigation-reading");
-    assert.equal(await reading.locator(".investigation-badge").textContent(), "Solved");
-    assert.match((await reading.textContent()) ?? "", /0 open \/ 1 questions/);
-    await reading.locator("summary").click();
-    await reading.getByText("Strážce se vrátil.", { exact: true }).waitFor();
-    assert.equal((await record(key, "mysteries")).value.solved, false);
-    await dm.page.goto("/mysteries");
-    const solvedCard = dm.page.locator('a.record-row[href="/mysteries/' + key + '"]');
-    await solvedCard.locator(".is-solved").waitFor();
-    const queue = dm.page.locator("codex-investigation-queue");
-    await queue.getByRole("searchbox").fill("character question " + suffix);
-    await queue.getByText("Character question " + suffix + "?", { exact: true }).waitFor();
-    const source = queue.getByRole("link", { name: "Žofie " + suffix, exact: true });
-    assert.equal(await source.getAttribute("href"), "/characters/" + key + "-character");
-    await queue.getByRole("link", { name: "Edit Žofie " + suffix, exact: true }).click();
-    await dm.page.getByLabel("Name", { exact: true }).waitFor();
-    await dm.page.getByRole("button", { name: "Cancel", exact: true }).last().click();
-    await queue.getByRole("searchbox").fill("manual unanswered " + suffix);
-    await queue.getByText("Manual unanswered " + suffix + "?", { exact: true }).waitFor();
-    await queue.getByRole("searchbox").fill("strazce");
-    await queue.locator("summary").click();
-    assert.ok((await queue.getByText("Strážce se vrátil.", { exact: true }).count()) >= 1);
-    if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
-      await queue.screenshot({ path: resolve(output, "investigation-queue-" + suffix + ".png") });
-    await player.page.goto("/mysteries");
-    const playerQueue = player.page.locator("codex-investigation-queue");
-    await playerQueue.getByRole("searchbox").waitFor();
-    assert.ok(!(await playerQueue.textContent())?.includes("Private question " + suffix));
-    const filters = player.page.locator(".collection-filter-picker");
-    await filters.locator("summary").click();
-    await filters.getByRole("combobox", { name: "Filter by", exact: true }).selectOption("solved");
-    const value = filters.getByRole("combobox", { name: "Value", exact: true });
-    await value.fill("Yes");
-    await value.press("ArrowDown");
-    await value.press("Enter");
-    assert.equal(
-      await player.page.locator('a.record-row[href="/mysteries/' + key + '-open"]').count(),
-      0,
-    );
-    await player.page.locator('a.record-row[href="/mysteries/' + key + '"]').waitFor();
-    await player.page.evaluate(() => localStorage.setItem("codex_lang", "cs"));
-    await player.page.reload();
-    await player.page.locator("codex-investigation-queue").getByRole("searchbox").fill("STRAZCE");
-    await player.page.locator("codex-investigation-queue summary").click();
-    assert.match(
-      (await player.page.locator("codex-investigation-queue summary").textContent()) ?? "",
-      /Zodpovězené otázky/,
-    );
-    assert.ok(
-      await player.page
-        .locator('a.record-row[href="/mysteries/' + key + '"]')
-        .getByText("Vyřešeno", { exact: true })
-        .count(),
-    );
-    assert.ok(await player.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  });
 
 for (const mobile of [false, true])
   for (const locale of ["en", "cs"])
@@ -1587,7 +1469,6 @@ for (const mobile of [false, true])
               age: 120,
               status: "alive",
               faction: "party",
-              known: ["Guards the northern road."],
             },
             0,
             "characters",
@@ -2042,7 +1923,6 @@ void test("a full-form edit rewrites only changed fields and names one that cann
     name: "Untouched character",
     title: "t".repeat(600),
     tags: ["Order, inner circle", "spy", "Spy"],
-    known: ["First line\nsecond line", "Another fact"],
     visibility: "public",
   };
   await put(admin, csrf, "untouched-character", stored, 0, "characters");
@@ -2057,10 +1937,7 @@ void test("a full-form edit rewrites only changed fields and names one that cann
     .waitFor();
   const saved = (await record("untouched-character", "characters")).value;
   assert.equal(saved.name, "Renamed character");
-  assert.deepEqual(
-    [saved.title, saved.tags, saved.known],
-    [stored.title, stored.tags, stored.known],
-  );
+  assert.deepEqual([saved.title, saved.tags], [stored.title, stored.tags]);
 
   await dm.page.goto("/characters/untouched-character/edit");
   await pick(dm.page, "Current location", "lost-port", "Lost port");

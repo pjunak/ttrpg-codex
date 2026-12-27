@@ -277,14 +277,10 @@ describe("the text of a note", () => {
     expect(index.noteFor("locations", "mill")?.name).toBe("Old mill");
   });
 
-  it("turns the kept parts into the entry's text and known facts", () => {
+  it("turns the kept parts into the entry's text", () => {
     const { pieces } = read("Intro\n## Known\n- One\n- Two\n## Looks\nTall\n## Secret\nNo");
     const open = pieces.filter(({ secret }) => !secret);
-    expect(keptText(open, "characters")).toEqual({
-      description: "Intro\n\n## Looks\n\nTall",
-      known: ["One", "Two"],
-    });
-    expect(keptText(open, "locations").description).toContain("## Known\n\n- One");
+    expect(keptText(open)).toBe("Intro\n\n## Known\n\n- One\n- Two\n\n## Looks\n\nTall");
   });
 });
 

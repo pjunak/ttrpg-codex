@@ -28,10 +28,6 @@ export interface CampaignRelationshipEditorElement extends HTMLElement {
   editorValue(): readonly CampaignRelationshipEditDetail[];
 }
 
-interface QuestionDraft {
-  readonly text: string;
-  readonly answer: string;
-}
 interface RankAssignmentDraft {
   readonly chainId: string;
   readonly rank: string;
@@ -122,37 +118,10 @@ export class CampaignStructuredFieldEditor
     if (field === undefined || this.campaign === undefined) return nothing;
     const help =
       field.help === undefined ? nothing : html`<small class="field-help">${field.help}</small>`;
-    if (field.kind === "questions") return this.#questions(field, help);
     if (field.kind === "rank-assignment") return this.#rankAssignment(field, help);
     if (field.kind === "location-roles") return this.#locationRoles(field, help);
     if (field.kind === "rank-chains") return this.#rankChains(field, help);
     return nothing;
-  }
-
-  #questions(field: CampaignEditorField, help: unknown) {
-    const rows = this.#draft as readonly QuestionDraft[];
-    return html`
-      <section class="structured-editor wide-field" aria-labelledby=${`structured-${field.key}`}>
-        ${sectionHeading(`structured-${field.key}`, field.label, help, uiText("Add question"), this.#addRow)}
-        ${
-          rows.length === 0
-            ? html`<p class="structured-empty">${uiText("No questions recorded.")}</p>`
-            : html`
-          <div class="structured-ledger question-ledger">
-            ${rows.map(
-              (row, index) => html`
-              <div class=${`structured-row question-row${row.answer.trim() === "" ? "" : " is-answered"}`}>
-                <span class="structured-row-index" aria-hidden="true">Q${String(index + 1).padStart(2, "0")}</span>
-                ${textInput(uiText("Question"), row.text, index, "text", field.maximumLength, uiText("What remains unclear?"), this.#updateInput)}
-                ${textInput(uiText("Answer"), row.answer, index, "answer", 100_000, uiText("Leave blank while unresolved"), this.#updateInput)}
-                ${removeButton(uiText("Remove question {0}", { "0": index + 1 }), index, this.#removeRow)}
-              </div>
-            `,
-            )}
-          </div>
-        `
-        }
-      </section>`;
   }
 
   #rankAssignment(field: CampaignEditorField, help: unknown) {
@@ -320,14 +289,6 @@ export class CampaignStructuredFieldEditor
       this.#draft = Object.freeze(rows);
       return;
     }
-    if (this.field?.kind === "questions" && (part === "text" || part === "answer")) {
-      const rows = [...(this.#draft as readonly QuestionDraft[])];
-      const row = rows[rowIndex];
-      if (row === undefined) return;
-      rows[rowIndex] = Object.freeze({ ...row, [part]: input.value });
-      this.#draft = Object.freeze(rows);
-      return;
-    }
     if (this.field?.kind === "location-roles" && (part === "locationId" || part === "role")) {
       const rows = [...(this.#draft as readonly LocationRoleDraft[])];
       const row = rows[rowIndex];
@@ -340,8 +301,7 @@ export class CampaignStructuredFieldEditor
 
   readonly #addRow = (): void => {
     const rows = [...(this.#draft as readonly unknown[])];
-    if (this.field?.kind === "questions") rows.push(Object.freeze({ text: "", answer: "" }));
-    else if (this.field?.kind === "location-roles")
+    if (this.field?.kind === "location-roles")
       rows.push(Object.freeze({ locationId: "", role: "" }));
     else if (this.field?.kind === "rank-chains")
       rows.push(
@@ -616,7 +576,6 @@ export function initialStructuredDraft(
   field: CampaignEditorField | undefined,
   value: Readonly<Record<string, unknown>>,
 ): unknown {
-  if (field?.kind === "questions") return questionDrafts(value[field.key]);
   if (field?.kind === "rank-assignment")
     return Object.freeze({
       chainId: stringValue(value["rankChain"]),
@@ -625,22 +584,6 @@ export function initialStructuredDraft(
   if (field?.kind === "rank-chains") return rankChainDrafts(value[field.key]);
   if (field?.kind === "location-roles") return locationRoleDrafts(value[field.key]);
   return Object.freeze([]);
-}
-
-function questionDrafts(value: unknown): readonly QuestionDraft[] {
-  if (!Array.isArray(value)) return Object.freeze([]);
-  return Object.freeze(
-    value.flatMap((candidate) => {
-      if (typeof candidate === "string") return [Object.freeze({ text: candidate, answer: "" })];
-      if (!plainObject(candidate)) return [];
-      return [
-        Object.freeze({
-          text: stringValue(candidate["text"]),
-          answer: stringValue(candidate["answer"]),
-        }),
-      ];
-    }),
-  );
 }
 
 export function rankChainDrafts(value: unknown): readonly RankChainDraft[] {

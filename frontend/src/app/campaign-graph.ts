@@ -31,8 +31,7 @@ export interface GraphNode {
   readonly commandCount?: number;
   readonly commander?: string;
   readonly hint?: string;
-  readonly priority?: string;
-  readonly priorityColor?: string;
+  readonly solved?: boolean;
   readonly glow?: string;
 }
 export interface GraphEdge {

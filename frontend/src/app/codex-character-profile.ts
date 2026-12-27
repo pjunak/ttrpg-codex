@@ -1,4 +1,4 @@
-import { investigationQuestions } from "./campaign-investigation.js";
+import "./codex-notebook.js";
 import { articleContext } from "./article-context.js";
 import {
   renderArticleContext,
@@ -42,14 +42,8 @@ import { renderStoredIcon, uiArt } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
 import { recordPageBar, type Crumb } from "./record-chrome.js";
 import { confirmDiscardUnsavedEdit, reportEditState, type EditState } from "./unsaved-edit.js";
-import type { CodexInlineField, InlineControl, InlineProjection } from "./codex-inline-field.js";
-import { InlineDraftController, type InlineDraft } from "./inline-draft.js";
+import { InlineDraftController } from "./inline-draft.js";
 import { recordInlineField, type RecordFieldPatch } from "./record-inline-field.js";
-
-interface Question {
-  readonly text: string;
-  readonly answer: string;
-}
 
 export class CodexCharacterProfile extends LitElement {
   static override properties = {
@@ -84,7 +78,7 @@ export class CodexCharacterProfile extends LitElement {
   declare private panel: string;
   declare private wikiOpen: boolean;
   declare private wikiSaving: boolean;
-  /** Fields edited in place; known facts and open questions each share one draft. */
+  /** Fields edited in place. */
   readonly #fields = new InlineDraftController(this);
   #reported: EditState = { dirty: false, saving: false };
   #wikiBase: CampaignRecord | undefined;
@@ -160,7 +154,7 @@ export class CodexCharacterProfile extends LitElement {
           ? html`<span class="character-save-status" data-state=${this.#feedback() === uiText("save.saved") ? "saved" : "active"}><span role="status">${this.#feedback()}</span>${this.#undo ? html`<button type="button" class="ui-action" data-ui-variant="quiet" ?disabled=${this.#saves > 0} @click=${this.#undoSave}>${uiText("Undo")}</button>` : nothing}</span>`
           : undefined,
         audience: this.headerExtras as TemplateResult | undefined,
-        menu: () => this.#moreActions(),
+        entry: { href: this.entity.route, name: entity.name },
       })}
       <div class="record-reading-layout">
         <aside class="record-side"><header class="record-masthead">
@@ -198,7 +192,12 @@ export class CodexCharacterProfile extends LitElement {
           ${connected ? nothing : this.#panelHere("rankAssignment", "attitudes")}
           ${wiki.outline.length ? html`<aside class="record-outline" aria-label=${uiText("Article contents")}><p>${uiText("In this entry")}</p><ol>${wiki.outline.map((item) => html`<li class=${`outline-depth-${item.depth}`}><button type="button" @click=${() => this.querySelector<HTMLElement>(`#${item.id}`)?.scrollIntoView({ block: "start" })}>${item.text}</button></li>`)}</ol></aside>` : nothing}
         </aside>
-        <div class="record-reading"><section class="character-wiki"><div class="character-section-heading"><h2 class="record-section-title">${uiText("Overview")}</h2></div>
+        <div class="record-reading"><section class="character-wiki"><div class="character-section-heading"><h2 class="record-section-title">${uiText("Overview")}</h2>${
+          this.canEdit && !this.wikiOpen
+            ? html`<button type="button" class="inline-edit-button" aria-label=${uiText("Edit {0}", { "0": uiText("Overview") })}
+            title=${uiText("Edit {0}", { "0": uiText("Overview") })} @click=${this.#openWiki}>${pencilIcon()}</button>`
+            : nothing
+        }</div>
           ${
             this.wikiOpen
               ? html`<codex-markdown-editor .value=${this.#wikiValue} .label=${uiText("Overview")} .identity=${`${this.record.key}:wiki`}
@@ -237,13 +236,6 @@ export class CodexCharacterProfile extends LitElement {
                 : html`<p class="empty-state">${uiText("This entry does not have article text yet.")}</p>`
           }
         </section>
-        <div class="character-knowledge-grid"><section><h2 class="record-section-title">${uiText("What is known")}</h2>
-          <ul class="character-fact-list">${this.#known().map((_item, index) => html`<li>${this.#row("known", index)}</li>`)}</ul>
-          ${this.canEdit ? html`<button class="ui-action" data-ui-variant="quiet" type="button" @click=${() => this.#addItem("known")}>+ ${uiText("Add fact")}</button>` : nothing}</section>
-          <section><h2 class="record-section-title">${uiText("Open questions")}</h2>
-          <p class="investigation-count">${uiText("investigation.count", { open: investigationQuestions(value["unknown"]).filter((question) => !question.answer).length, total: investigationQuestions(value["unknown"]).length })}</p>
-          <div class="character-questions">${this.#questions().map((_item, index) => html`<div>${this.#row("unknown", index, "text")}<div class="character-answer">${this.#row("unknown", index, "answer")}</div></div>`)}</div>
-          ${this.canEdit ? html`<button class="ui-action" data-ui-variant="quiet" type="button" @click=${() => this.#addItem("unknown")}>+ ${uiText("Add question")}</button>` : nothing}</section></div>
         ${
           hasRelationships
             ? html`<section class="record-structured-section">${this.#sectionHeading("relationships", uiText("Relationships"))}
@@ -267,6 +259,8 @@ export class CodexCharacterProfile extends LitElement {
             : nothing
         }
         ${renderArticleContext(articleContext(this.campaign, "characters", this.record.key))}
+        <codex-notebook .campaign=${this.campaign} .record=${this.record} .entry=${{ collection: "characters", key: this.record.key }}
+          .context=${this.context} .canEdit=${this.canEdit}></codex-notebook>
         ${this.extraSections?.map((section) => html`<section class="record-structured-section"><h2 class="record-section-title">${section.heading}</h2>${renderCampaignMarkdown(parseCampaignMarkdown(section.body), this.context)}</section>`)}
         </div>
       </div>
@@ -316,23 +310,8 @@ export class CodexCharacterProfile extends LitElement {
   }
   #initial(key: string, record = this.record): unknown {
     const value = recordValue(record);
-    if (key === "known") return stringList(value[key]);
-    if (key === "unknown")
-      return Array.isArray(value[key])
-        ? value[key].map((item) =>
-            isRecord(item)
-              ? { text: text(item["text"]), answer: text(item["answer"]) }
-              : { text: text(item), answer: "" },
-          )
-        : [];
     if (key === "tags") return stringList(value[key]);
     return fieldText(value[key]);
-  }
-  #known(): readonly string[] {
-    return (this.#fields.get("known")?.value ?? this.#initial("known")) as readonly string[];
-  }
-  #questions(): readonly Question[] {
-    return (this.#fields.get("unknown")?.value ?? this.#initial("unknown")) as readonly Question[];
   }
   #facts(keys: readonly string[]) {
     return repeat(
@@ -366,60 +345,6 @@ export class CodexCharacterProfile extends LitElement {
       latest: () => this.record,
       send: (patch) => this.#sendField(key, patch),
     });
-  }
-  /** One known fact, or a question or its answer; the whole list saves together. */
-  #row(key: "known" | "unknown", row: number, part?: keyof Question) {
-    const field = this.#field(key);
-    const id = part === undefined ? `${row}` : `${row}:${part}`;
-    const project: InlineProjection =
-      part === undefined
-        ? {
-            read: (value) => (value as readonly string[])[row] ?? "",
-            write: (value, input) =>
-              (value as readonly string[]).map((item, index) =>
-                index === row ? String(input) : item,
-              ),
-          }
-        : {
-            read: (value) => (value as readonly Question[])[row]?.[part] ?? "",
-            write: (value, input) =>
-              (value as readonly Question[]).map((item, index) =>
-                index === row ? { ...item, [part]: String(input) } : item,
-              ),
-          };
-    const answer = part === "answer";
-    const control: InlineControl = answer
-      ? { kind: "text", multiline: true, maxLength: 100_000 }
-      : { kind: "text", maxLength: field.maximumLength };
-    const draft = this.#fields.get(key);
-    return html`<codex-inline-field .name=${`${key}:${id}`}
-      .label=${key === "unknown" ? uiText(answer ? "Answer" : "Question") : field.label}
-      .placeholder=${answer ? uiText("Add answer") : undefined}
-      .value=${project.read(draft?.value ?? this.#initial(key))}
-      .current=${project.read(this.#initial(key))}
-      .control=${control} .commit=${answer ? "pause" : "blur"} .canEdit=${this.canEdit}
-      .draft=${draft} .draftPart=${id} .project=${project}
-      .begin=${() => this.#openRow(key, id)}
-      .onRemove=${() => this.#removeRow(key, row)}></codex-inline-field>`;
-  }
-  #openRow(key: "known" | "unknown", part: string): InlineDraft {
-    return this.#fields.open(
-      key,
-      () => ({
-        value: this.#initial(key),
-        base: this.record,
-        current: () => ({ base: this.record, value: this.#initial(key) }),
-        save: (value, base) =>
-          this.#sendField(key, { base: base as CampaignRecord, fields: { [key]: value } }),
-      }),
-      part,
-    );
-  }
-  #removeRow(key: "known" | "unknown", row: number): void {
-    const draft = this.#fields.get(key);
-    if (draft === undefined) return;
-    draft.input((draft.value as readonly unknown[]).filter((_item, index) => index !== row));
-    void draft.commit(true);
   }
   /** Saves one field edited in place and offers to undo it. */
   async #sendField(key: string, patch: RecordFieldPatch): Promise<CampaignWriteResult> {
@@ -496,18 +421,6 @@ export class CodexCharacterProfile extends LitElement {
     }
     this.requestUpdate();
   };
-  #addItem(key: "known" | "unknown"): void {
-    const rows = (this.#fields.get(key)?.value ?? this.#initial(key)) as readonly unknown[];
-    const part = key === "unknown" ? `${rows.length}:text` : `${rows.length}`;
-    const draft = this.#openRow(key, part);
-    draft.input([...rows, key === "known" ? "" : { text: "", answer: "" }]);
-    void this.updateComplete.then(() =>
-      [...this.querySelectorAll<CodexInlineField>("codex-inline-field")]
-        .find((field) => field.name === `${key}:${part}`)
-        ?.open(),
-    );
-  }
-
   readonly #openWiki = (): void => {
     if (!this.#wikiBase) {
       this.#wikiBase = this.record;
@@ -668,29 +581,6 @@ export class CodexCharacterProfile extends LitElement {
     );
     return chain ? `${chain.name} — ${text(value["rank"])}` : text(value["rank"]);
   }
-  /** The edits besides the sheet itself. */
-  #moreActions() {
-    if (!this.canEdit) return [];
-    return [
-      ...(this.wikiOpen ? [] : [{ label: uiText("Edit wiki"), run: this.#openWiki }]),
-      { label: uiText("Edit all fields"), run: this.#editAll },
-      { label: uiText("Portrait"), run: () => this.#openPanel("portrait") },
-    ];
-  }
-  readonly #editAll = (): void => {
-    if (
-      this.#saves > 0 ||
-      this.#fields.dirty ||
-      (this.#wikiBase && this.#wikiValue !== text(recordValue(this.#wikiBase)["description"])) ||
-      this.#panelDirty
-    ) {
-      this.status = uiText("Finish or cancel the open edits first.");
-      return;
-    }
-    this.dispatchEvent(
-      new CustomEvent("campaign-character-edit-all", { bubbles: true, composed: true }),
-    );
-  };
 }
 customElements.define("codex-character-profile", CodexCharacterProfile);
 

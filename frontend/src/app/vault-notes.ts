@@ -521,36 +521,15 @@ function decodePath(target: string): string {
   }
 }
 
-/** What the DM's chosen pieces put into an entry's fields. */
-export function keptText(
-  pieces: readonly NotePiece[],
-  page: VaultPage,
-): { readonly description: string; readonly known: readonly string[] } {
-  const known: string[] = [];
-  const description: string[] = [];
-  for (const piece of pieces) {
-    const facts = page === "characters" ? knownFacts(piece) : undefined;
-    if (facts !== undefined) known.push(...facts);
-    else
-      description.push(
-        [piece.level === 0 ? "" : `${"#".repeat(piece.level)} ${piece.heading}`, piece.body]
-          .filter((part) => part !== "")
-          .join("\n\n"),
-      );
-  }
-  return { description: description.join("\n\n"), known };
-}
-
-/** A section such as "Known" that only lists facts fills the entry's own list. */
-export function knownFacts(piece: NotePiece): readonly string[] | undefined {
-  if (
-    piece.secret ||
-    !/^(?:known(?: facts)?|what is known|známé|co je známo)$/iu.test(piece.heading)
-  )
-    return undefined;
-  const lines = piece.body.split("\n").filter((line) => line.trim() !== "");
-  const facts = lines.map((line) => /^[-*+]\s+(?!\[[ x]\])(.+)$/u.exec(line)?.[1]);
-  return facts.length > 0 && facts.every((fact) => fact !== undefined) ? facts : undefined;
+/** What the DM's chosen pieces put into an entry's description. */
+export function keptText(pieces: readonly NotePiece[]): string {
+  return pieces
+    .map((piece) =>
+      [piece.level === 0 ? "" : `${"#".repeat(piece.level)} ${piece.heading}`, piece.body]
+        .filter((part) => part !== "")
+        .join("\n\n"),
+    )
+    .join("\n\n");
 }
 
 /** The names a property may have in someone's vault, for each entry field. */

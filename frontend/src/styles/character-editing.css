@@ -49,7 +49,8 @@ codex-character-profile {
   margin-top: var(--space-4);
   font: var(--text-md)/1.65 var(--font-body);
 }
-.character-connections {
+.character-connections,
+.character-wiki + .record-structured-section {
   margin-top: var(--space-6);
 }
 .character-section-heading {
@@ -72,34 +73,6 @@ codex-character-profile {
 .direct-character button:disabled {
   cursor: default;
   opacity: 0.5;
-}
-.character-knowledge-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
-  margin: var(--space-7) 0;
-}
-.character-knowledge-grid > section {
-  min-width: 0;
-  border-top: 1px solid var(--chrome-field-border);
-  padding-top: var(--space-4);
-}
-.character-fact-list {
-  margin: 0 0 0.7rem;
-  padding-left: 1.15rem;
-}
-.character-fact-list li {
-  padding: 0.4rem 0;
-}
-.character-questions > div {
-  padding: 0.4rem 0 0.85rem;
-}
-.character-answer {
-  margin: 0.55rem 0 0 0.65rem;
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--chrome-field-border);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 .character-section-editor {
   border: 1px solid var(--chrome-field-border);
@@ -159,9 +132,6 @@ codex-character-profile {
   font: var(--text-sm) var(--font-ui);
 }
 @media (max-width: 700px) {
-  .character-knowledge-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .character-save-status {
     flex-wrap: wrap;
   }
@@ -242,12 +212,10 @@ codex-character-profile {
   justify-content: flex-start;
   gap: var(--space-1);
 }
-.direct-character .character-wiki .character-section-heading {
-  justify-content: space-between;
+.direct-character .character-wiki .record-section-title {
+  flex: 1;
 }
-.direct-character
-  :is(.character-knowledge-grid, .character-connections, .character-circumstances)
-  .record-section-title {
+.direct-character :is(.character-connections, .character-circumstances) .record-section-title {
   margin: 0 0 0.6rem;
   padding: 0;
   border: 0;
@@ -255,19 +223,6 @@ codex-character-profile {
   font: 500 var(--text-xs)/1.4 var(--font-title);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-}
-.character-knowledge-grid {
-  gap: var(--space-5) var(--space-7);
-  margin: var(--space-6) 0;
-}
-.character-fact-list li {
-  padding: 0.2rem 0;
-}
-.character-questions > div {
-  padding: var(--space-1) 0 var(--space-2);
-}
-.character-answer {
-  margin-top: var(--space-1);
 }
 .character-structured-add {
   display: flex;

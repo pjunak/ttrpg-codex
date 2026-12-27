@@ -7,6 +7,7 @@ import { isCampaignCollectionName, type CampaignCollectionName } from "./campaig
 
 const boundary = "POST /api/campaign/transactions";
 const enumBoundary = "POST /api/campaign/enums/delete";
+const restoreBoundary = "POST /api/campaign/history/restore";
 const maximumReceiptBytes = 1024 * 1024;
 const receiptKeys = new Set([
   "contractVersion",
@@ -39,6 +40,14 @@ export type CampaignMutation =
       readonly key: string;
       readonly expectedRevision: number;
     };
+
+/** A version to put back; for a deleted entry both revisions are its deletion. */
+export interface CampaignRestore {
+  readonly collection: CampaignCollectionName;
+  readonly key: string;
+  readonly revision: number;
+  readonly expectedRevision: number;
+}
 
 export interface CampaignMutationResult {
   readonly collection: CampaignCollectionName;
@@ -122,6 +131,24 @@ export class CampaignMutationClient {
     return this.#enqueue(signal, () => this.#deleteEnumItem(mutation, csrfToken, signal));
   }
 
+  restore(
+    restore: CampaignRestore,
+    csrfToken: string,
+    signal: AbortSignal,
+  ): Promise<CampaignCommitReceipt> {
+    return this.#enqueue(signal, async () =>
+      parseCampaignCommitReceipt(
+        await this.#post(
+          "/api/campaign/history/restore",
+          restoreBoundary,
+          { contractVersion: "campaign-restore.v1", ...restore },
+          csrfToken,
+          signal,
+        ),
+      ),
+    );
+  }
+
   #enqueue<T>(signal: AbortSignal, action: () => Promise<T>): Promise<T> {
     const execution = this.#tail.then(() => {
       signal.throwIfAborted();
@@ -146,25 +173,15 @@ export class CampaignMutationClient {
     if (mutations.length === 0 || mutations.length > 500 || csrfToken.length < 32) {
       throw new BoundaryValidationError(boundary, "mutation request is invalid");
     }
-    const response = await this.#fetchMutation("/api/campaign/transactions", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-Codex-CSRF": csrfToken,
-      },
-      credentials: "same-origin",
-      cache: "no-store",
-      body: JSON.stringify({ contractVersion: "campaign-mutation.v1", mutations }),
-      signal,
-    });
-    const value = await readJSONResponse(response, {
-      boundary: boundary,
-      maxBytes: maximumReceiptBytes,
-      signal,
-      httpError: (status) => new CampaignMutationHTTPError(status),
-    });
-    return parseCampaignCommitReceipt(value);
+    return parseCampaignCommitReceipt(
+      await this.#post(
+        "/api/campaign/transactions",
+        boundary,
+        { contractVersion: "campaign-mutation.v1", mutations },
+        csrfToken,
+        signal,
+      ),
+    );
   }
 
   async #deleteEnumItem(
@@ -182,7 +199,25 @@ export class CampaignMutationClient {
     ) {
       throw new BoundaryValidationError(enumBoundary, "enum deletion request is invalid");
     }
-    const response = await this.#fetchMutation("/api/campaign/enums/delete", {
+    return parseCampaignEnumDeleteResult(
+      await this.#post(
+        "/api/campaign/enums/delete",
+        enumBoundary,
+        { contractVersion: "campaign-enum-delete.v1", ...mutation },
+        csrfToken,
+        signal,
+      ),
+    );
+  }
+
+  async #post(
+    path: string,
+    endpoint: string,
+    body: unknown,
+    csrfToken: string,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    const response = await this.#fetchMutation(path, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -191,16 +226,15 @@ export class CampaignMutationClient {
       },
       credentials: "same-origin",
       cache: "no-store",
-      body: JSON.stringify({ contractVersion: "campaign-enum-delete.v1", ...mutation }),
+      body: JSON.stringify(body),
       signal,
     });
-    const value = await readJSONResponse(response, {
-      boundary: enumBoundary,
+    return readJSONResponse(response, {
+      boundary: endpoint,
       maxBytes: maximumReceiptBytes,
       signal,
-      httpError: (status) => new CampaignMutationHTTPError(status, enumBoundary),
+      httpError: (status) => new CampaignMutationHTTPError(status, endpoint),
     });
-    return parseCampaignEnumDeleteResult(value);
   }
 }
 

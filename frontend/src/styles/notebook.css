@@ -1,0 +1,230 @@
+/* The players' notebook: questions, theories and clues, and the one line that adds them. */
+.notebook-part {
+  margin-block: 1.6rem;
+}
+.notebook-part > codex-note-line {
+  margin-top: var(--space-2);
+}
+.notebook-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notebook-note {
+  display: flex;
+  align-items: start;
+  gap: var(--space-1);
+  padding-block: 0.3rem;
+}
+.notebook-list > li + li {
+  border-top: 1px solid var(--border-faint);
+}
+.notebook-body {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.15rem;
+  overflow-wrap: anywhere;
+}
+.notebook-text > :first-child,
+.notebook-answer > :first-child {
+  margin-top: 0;
+}
+.notebook-text > :last-child,
+.notebook-answer > :last-child {
+  margin-bottom: 0;
+}
+.notebook-answer {
+  margin-top: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-success);
+  color: var(--text-light);
+}
+.notebook-source {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font: var(--text-xs)/1.5 var(--font-ui);
+}
+.notebook-note.is-settled .notebook-text,
+.notebook-theory.is-ruled-out .notebook-text {
+  color: var(--text-muted);
+}
+.notebook-theory.is-ruled-out > .notebook-note .notebook-text {
+  text-decoration: line-through;
+}
+.notebook-theory {
+  padding-block: var(--space-2);
+}
+.notebook-theory > .notebook-note .notebook-text {
+  font-weight: 600;
+}
+.notebook-theory > .notebook-clues,
+.notebook-theory > codex-note-line,
+.notebook-theory > .notebook-add {
+  margin-inline-start: var(--space-4);
+}
+.notebook-theory > .notebook-clues {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border-subtle);
+}
+.notebook-clues .article-chip {
+  vertical-align: middle;
+}
+.notebook-state {
+  color: var(--text-muted);
+  font: 600 var(--text-xs)/1.5 var(--font-ui);
+}
+.is-accepted > .notebook-note .notebook-state {
+  color: var(--color-success);
+}
+.is-against > .notebook-body > .notebook-state {
+  color: var(--color-danger-bright);
+}
+.mystery-badge {
+  display: inline-block;
+  justify-self: start;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  color: var(--color-mystery);
+  font: var(--text-xs)/1.6 var(--font-ui);
+}
+.mystery-badge.is-solved {
+  color: var(--color-success);
+}
+
+codex-note-line,
+codex-notebook,
+codex-question-list,
+codex-open-questions {
+  display: block;
+}
+.note-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2);
+}
+.note-line > textarea {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: var(--ui-target);
+  max-height: 16rem;
+  resize: none;
+  field-sizing: content;
+}
+.note-line > [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.open-questions {
+  margin-block: var(--space-7) var(--space-6);
+}
+.open-questions > input {
+  margin-bottom: var(--space-3);
+}
+.collection-links {
+  margin-block: var(--space-3);
+}
+
+.note-dialog,
+.history-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 4rem);
+  overflow: auto;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--chrome-field-border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-parchment);
+}
+.note-dialog::backdrop,
+.history-dialog::backdrop {
+  background: var(--scrim);
+}
+.note-dialog h2,
+.history-dialog h2 {
+  margin: 0 0 var(--space-3);
+  color: var(--accent-gold);
+  font: 600 var(--text-lg) var(--font-title);
+  overflow-wrap: anywhere;
+}
+.history-dialog {
+  width: min(46rem, calc(100vw - 2rem));
+}
+.history-dialog > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-sm)/1.5 var(--font-ui);
+}
+.history-list > li {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border-faint);
+}
+.history-list > li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.history-list summary {
+  cursor: pointer;
+}
+.history-when {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.history-by {
+  color: var(--text-light);
+}
+.history-by[data-role="dm"] {
+  color: var(--color-mystery);
+}
+.history-change {
+  margin-block: var(--space-2);
+}
+.history-change h3 {
+  margin: 0;
+  color: var(--text-muted);
+  font: 600 var(--text-xs) var(--font-ui);
+}
+.history-change p {
+  margin: 0.2rem 0;
+  padding: 0.15rem var(--space-2);
+  border-inline-start: 2px solid var(--color-success);
+  overflow-wrap: anywhere;
+}
+.history-change p.is-removed {
+  border-color: var(--color-danger);
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* A new entry's form: what it is called and what it is, the rest folded away. */
+.record-form-body.is-short {
+  grid-template-columns: minmax(0, 1fr);
+}
+.record-form-body.is-short .record-editor-fields + * {
+  margin-top: var(--space-4);
+}
+.record-form-more > summary {
+  padding-block: var(--space-2);
+  color: var(--accent-gold);
+  cursor: pointer;
+  font: 600 var(--text-sm) var(--font-ui);
+}
+.record-form-more > :is(section, div) {
+  margin-top: var(--space-4);
+}

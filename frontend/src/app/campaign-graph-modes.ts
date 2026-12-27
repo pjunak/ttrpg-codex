@@ -8,16 +8,25 @@ import {
   type GraphEdge,
   type GraphNode,
 } from "./campaign-graph.js";
+import {
+  mysterySolved,
+  notebookClues,
+  notebookQuestions,
+  notebookText,
+  notebookTheories,
+  relatedMysteries,
+} from "./campaign-notebook.js";
 import { recordValue, stringList, text } from "./campaign-projection.js";
 
 export type GraphMode = "factions" | "relationships" | "mysteries";
 export const graphModes: readonly GraphMode[] = ["factions", "relationships", "mysteries"];
 export const graphNodeKey = (kind: GraphNode["kind"], key: string): string =>
   JSON.stringify([kind, key]);
-const firstQuestion = (value: Record<string, unknown>): string => {
-  const question: unknown = Array.isArray(value["questions"]) ? value["questions"][0] : undefined;
-  return text(isRecord(question) ? question["text"] : question);
-};
+/** What a mystery's card says: its accepted theory, or else its first open question. */
+const mysteryHint = (value: Record<string, unknown>): string =>
+  notebookTheories(value).find(({ state }) => state === "accepted")?.text ??
+  notebookQuestions(value).find(({ answer }) => answer === "")?.text ??
+  "";
 const card = (
   kind: GraphNode["kind"],
   key: string,
@@ -44,8 +53,7 @@ const card = (
     [
       text(value["name"]),
       text(value["description"]),
-      text(value["priority"]),
-      firstQuestion(value),
+      notebookText(value),
       ...stringList(value["tags"]),
     ].join(" "),
   ),
@@ -82,16 +90,16 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
       involved = new Map<string, GraphNode>();
     const mysteries = campaignCollection(campaign, "mysteries").records.map((record) => {
       const value = recordValue(record),
-        hint = firstQuestion(value),
-        priority = text(value["priority"]);
+        hint = mysteryHint(value);
       const mystery = {
         ...card("mystery", record.key, value, "mysteries", "#6A1B9A"),
         hint,
-        priority,
-        priorityColor:
-          priority === "kritická" ? "#C62828" : priority === "vysoká" ? "#E65100" : "#8A5CC8",
+        solved: mysterySolved(value),
       };
-      for (const id of new Set(stringList(value["characters"]))) {
+      const people = notebookClues(value).flatMap((clue) =>
+        clue.collection === "characters" ? [clue.key] : [],
+      );
+      for (const id of new Set(people)) {
         const character = characterById.get(id);
         if (!character) continue;
         edges.push(link("mysteryLink", mystery.key, character.key, "#7B2FA0", "dotted", 1.5));
@@ -102,6 +110,19 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
           hint: previous?.hint ?? (hint || mystery.name),
         });
       }
+      for (const other of relatedMysteries(campaign, record.key))
+        // Each pair is drawn once, whichever side holds the link.
+        if (record.key < other.key)
+          edges.push(
+            link(
+              "relatedMystery",
+              mystery.key,
+              graphNodeKey("mystery", other.key),
+              "#8A5CC8",
+              "dashed",
+              1.5,
+            ),
+          );
       return mystery;
     });
     return {

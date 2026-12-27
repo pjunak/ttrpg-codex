@@ -117,13 +117,8 @@
   "mysteries": {
     "references": [
       {
-        "field": "characters",
-        "target": "characters",
-        "kind": "many"
-      },
-      {
-        "field": "locations",
-        "target": "locations",
+        "field": "related",
+        "target": "mysteries",
         "kind": "many"
       }
     ],

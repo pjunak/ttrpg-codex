@@ -135,7 +135,7 @@ export class CodexVaultNote extends LitElement {
         campaign: this.campaign,
         secret: [],
       });
-      this.text = keptText(pieces, "locations").description;
+      this.text = keptText(pieces);
     } catch (cause: unknown) {
       if (this.isConnected && this.#site === site) this.error = uiText(vaultErrorKey(cause));
     }

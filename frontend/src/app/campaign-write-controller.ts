@@ -184,6 +184,11 @@ export class CampaignWriteController implements ReactiveController {
       csrfToken,
       signal,
       commit: async (changes) => (await mutations.commit(changes, csrfToken, signal)).results,
+      refresh: async () => {
+        await this.#options.campaign.load(signal, true);
+        return this.#options.campaign.campaign ?? campaign;
+      },
+      restore: async (version) => (await mutations.restore(version, csrfToken, signal)).results,
       deleteEnumItem: async (mutation) =>
         (await mutations.deleteEnumItem(mutation, csrfToken, signal)).results,
       upload: async (kind, target, file) =>

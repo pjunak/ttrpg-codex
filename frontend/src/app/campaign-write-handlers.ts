@@ -8,6 +8,7 @@ import {
   type CampaignEnumDeleteMutation,
   type CampaignMutation,
   type CampaignMutationResult,
+  type CampaignRestore,
 } from "../core/campaign-mutations.js";
 import type { MediaKind } from "../core/media.js";
 import {
@@ -24,6 +25,7 @@ import {
   prepareLocalMapImage,
   prepareMapSave,
 } from "./campaign-map.js";
+import { NotebookError } from "./campaign-notebook.js";
 import { CampaignPartyEditError, prepareCampaignPartySave } from "./campaign-party.js";
 import {
   CampaignPreparationEditError,
@@ -63,6 +65,9 @@ export interface CampaignWriteContext {
   readonly csrfToken: string;
   readonly signal: AbortSignal;
   commit(mutations: readonly CampaignMutation[]): Promise<readonly CampaignMutationResult[]>;
+  /** Reads the campaign again, after another author's change. */
+  refresh(): Promise<CampaignDataset>;
+  restore(version: CampaignRestore): Promise<readonly CampaignMutationResult[]>;
   deleteEnumItem(mutation: CampaignEnumDeleteMutation): Promise<readonly CampaignMutationResult[]>;
   /** Uploads a media file and returns its URL. */
   upload(kind: MediaKind, target: string, file: File): Promise<string>;
@@ -98,6 +103,8 @@ export interface CampaignWriteHandler<D> {
 type CampaignWriteHandlers = {
   readonly [K in CampaignWriteKind]: CampaignWriteHandler<CampaignWrites[K]>;
 };
+
+const maximumNoteAttempts = 4;
 
 const recordSaveConflict =
   "The entry or its relationships changed. Your draft is kept; copy any notes you need, then cancel and reopen to review the current version.";
@@ -231,6 +238,41 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
             true,
           )
         : failed(uiText("The entry could not be saved: {0}", { "0": uiRequestError(cause) }));
+    },
+  },
+  notebook: {
+    manage: () => false,
+    async write(context, note) {
+      let campaign = context.campaign;
+      for (let attempt = 1; ; attempt++) {
+        const mutations = note.mutations(campaign, context);
+        if (mutations.length === 0) return undefined;
+        try {
+          return { results: await context.commit(mutations), target: note.entry };
+        } catch (cause: unknown) {
+          // Someone else saved first: the note goes into the newest version instead.
+          if (!conflictResponse(cause) || attempt === maximumNoteAttempts) throw cause;
+          campaign = await context.refresh();
+        }
+      }
+    },
+    failure(cause) {
+      if (cause instanceof NotebookError) return failed(uiText(`notebook.${cause.kind}`));
+      return failed(uiText("The entry could not be saved: {0}", { "0": uiRequestError(cause) }));
+    },
+  },
+  restore: {
+    manage: () => false,
+    async write(context, version) {
+      return {
+        results: await context.restore(version),
+        target: { collection: version.collection, key: version.key },
+      };
+    },
+    failure(cause) {
+      return conflictResponse(cause)
+        ? failed(uiText("history.conflict"), true)
+        : failed(uiText("history.restoreFailed", { "0": uiRequestError(cause) }));
     },
   },
   enum: {

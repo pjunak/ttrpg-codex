@@ -40,6 +40,11 @@ import "./codex-campaign-graph.js";
 import type { CodexAccountMenu } from "./codex-account-menu.js";
 import "./codex-account-menu.js";
 import type { CodexQuickSearch } from "./codex-quick-search.js";
+import { historyRequestEvent, type CodexEntryHistory } from "./codex-entry-history.js";
+import "./codex-entry-history.js";
+import { openNoteDialog } from "./note-dialog.js";
+import { recordMenuAttribute } from "./record-menu-button.js";
+import type { EntryIdentity } from "./campaign-notebook.js";
 import "./codex-quick-search.js";
 import { coreRouteActive, mobileNavigation } from "./codex-shell-navigation.js";
 import { NavigationGuard } from "./navigation-guard.js";
@@ -191,6 +196,12 @@ export class CodexApp extends LitElement {
       signal: listening.signal,
     });
     this.addEventListener("contextmenu", this.#onContextMenu, { signal: listening.signal });
+    this.addEventListener("click", this.#onMenuButton, { signal: listening.signal });
+    this.addEventListener(
+      historyRequestEvent,
+      (event) => this.#showHistory((event as CustomEvent<EntryIdentity | undefined>).detail),
+      { signal: listening.signal },
+    );
     bindLongPress(
       this,
       (target, point) => {
@@ -319,6 +330,7 @@ export class CodexApp extends LitElement {
       <codex-quick-search .campaign=${campaign} .registry=${this.#addons.contributions}
         .actorRole=${session.role} .currentHref=${this.#guard.href}
         .fallbackFocus=${this.#searchFallbackFocus}></codex-quick-search>
+      <codex-entry-history .campaign=${campaign} .canEdit=${session.authenticated}></codex-entry-history>
     `;
   }
 
@@ -517,6 +529,19 @@ export class CodexApp extends LitElement {
       event.preventDefault();
   };
 
+  /** The visible "⋮" of a card or a page opens the menu a right click would. */
+  readonly #onMenuButton = (event: MouseEvent): void => {
+    const button = (event.target as Element).closest<HTMLElement>(`[${recordMenuAttribute}]`);
+    if (!button) return;
+    event.preventDefault();
+    const box = button.getBoundingClientRect();
+    this.#openRecordMenu(button, { x: box.left, y: box.bottom + 4 });
+  };
+
+  #showHistory(entry?: EntryIdentity): void {
+    this.querySelector<CodexEntryHistory>("codex-entry-history")?.show(entry);
+  }
+
   /**
    * Opens the menu for a record link, the current record's header, or an
    * element whose view answers a context-menu request (map pins, timeline
@@ -530,8 +555,10 @@ export class CodexApp extends LitElement {
     const canEdit = this.#session.authenticated;
     const writeBlocked = this.busy || this.#guard.editing ? uiText("menu.blocked") : "";
     const request = requestViewMenu(target, { point, canEdit, writeBlocked });
+    const button = target.closest<HTMLElement>(`[${recordMenuAttribute}]`);
     const link = target.closest<HTMLAnchorElement>("a[href^='/']");
-    let route = link ? parseAppRoute(link.getAttribute("href") ?? "") : undefined;
+    const href = button?.getAttribute(recordMenuAttribute) ?? link?.getAttribute("href");
+    let route = href ? parseAppRoute(href) : undefined;
     if (request.record)
       route = { kind: "record", page: request.record.page, key: request.record.key };
     if (
@@ -573,10 +600,14 @@ export class CodexApp extends LitElement {
     }
     const menu = recordContextMenu(campaign, route.page, route.key, {
       ...this.#menuActions(canEdit, writeBlocked),
-      current:
-        this.route.kind === "record" &&
-        this.route.page.id === route.page.id &&
-        this.route.key === route.key,
+      opens:
+        button !== null ||
+        link !== null ||
+        (this.route.kind === "record" &&
+          this.route.page.id === route.page.id &&
+          this.route.key === route.key),
+      // A list keeps its place: the form opened from a card returns to it.
+      returnTo: this.route.kind === "record" ? undefined : this.#guard.href,
     });
     if (!menu) return false;
     const extra = request.items;
@@ -588,7 +619,7 @@ export class CodexApp extends LitElement {
         : menu.items,
       {
         title: menu.title,
-        returnFocus: link ?? target.closest<HTMLElement>("[tabindex], button, a"),
+        returnFocus: button ?? link ?? target.closest<HTMLElement>("[tabindex], button, a"),
       },
     );
     return true;
@@ -612,6 +643,23 @@ export class CodexApp extends LitElement {
           () => this.#notify(done),
           () => this.#notify(uiText("menu.copyFailed")),
         );
+      },
+      history: (entry) => this.#showHistory(entry),
+      note: ({ title, label, optional, done, write }) =>
+        openNoteDialog(document, {
+          title,
+          label,
+          ...(optional === undefined ? {} : { optional }),
+          save: async (words) => {
+            const result = await this.#writes.save("notebook", write(words));
+            if (result.ok) this.#notify(done);
+            return result;
+          },
+        }),
+      notebook: (write, done) => {
+        void this.#writes
+          .save("notebook", write)
+          .then((result) => this.#notify(result.ok ? done : result.message));
       },
       patch: (collection, record, fields, done, extra) => {
         void this.#writes

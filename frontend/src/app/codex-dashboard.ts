@@ -1,6 +1,6 @@
 import { previewResourceURL } from "../core/player-preview.js";
 import { requestNavigation } from "./address.js";
-import { cardEditLink } from "../ui/card-actions.js";
+import { recordMenuButton } from "./record-menu-button.js";
 import { artwork } from "../ui/artwork.js";
 import { renderStoredIcon, storedIconName, uiArt, uiIcon } from "../ui/icons/index.js";
 import { LitElement, html, nothing } from "lit";
@@ -12,9 +12,9 @@ import {
   type DashboardModel,
   type EntitySummary,
 } from "./campaign-projection.js";
-import { campaignPages, parseAppRoute, recordEditHref } from "./routes.js";
+import { campaignPages } from "./routes.js";
 import { describeActivity } from "./campaign-activity.js";
-import { uiText, UiLocalizationController } from "./ui-localization.js";
+import { UiLocalizationController } from "./ui-localization.js";
 import { campaignIdentityRecord, type CampaignIdentityField } from "./campaign-identity.js";
 import { reportEditState } from "./unsaved-edit.js";
 import { pencilIcon } from "./edit-icon.js";
@@ -172,7 +172,7 @@ export class CodexDashboard extends LitElement {
         <div class="section-heading">
           <h2 id="party-heading"><span aria-hidden="true">${renderStoredIcon(model.partyIdentity.badge, { fallback: "party" })}</span> ${model.partyIdentity.name}</h2>
           <div class="party-section-actions">
-            ${compact ? html`<a href="/party">${this.#ui.t("dashboard.openRoster")}</a>` : nothing}
+            ${compact ? html`<a href="/party">${this.#ui.t("dashboard.openRoster")}</a>` : html`<a href="/companions">${this.#ui.t("dashboard.openCompanions")}</a>`}
             <button class="ui-action" type="button" title=${this.#ui.t("dashboard.addPartyMember")}
               @click=${this.#addPartyMember} ?disabled=${this.busy}>${uiIcon("add")} ${this.#ui.t("dashboard.add")}</button>
           </div>
@@ -191,14 +191,8 @@ export class CodexDashboard extends LitElement {
     `;
   }
 
-  #cardEdit(entity: EntitySummary) {
-    const route = parseAppRoute(entity.route);
-    return this.canEdit && route.kind === "record"
-      ? cardEditLink(
-          recordEditHref(route.page, route.key, this.partyOnly ? "/party" : "/"),
-          uiText("Edit {0}", { "0": entity.name }),
-        )
-      : nothing;
+  #cardMenu(entity: EntitySummary) {
+    return this.canEdit ? recordMenuButton(entity.route, entity.name) : nothing;
   }
 
   #partyMember(member: EntitySummary) {
@@ -209,7 +203,7 @@ export class CodexDashboard extends LitElement {
           <strong>${member.status === "" ? nothing : html`<i class=${`status-mark status-${safeToken(member.status)}`} title=${member.statusLabel}></i>`}${member.name}</strong>
           ${member.title === "" ? nothing : html`<span>${member.title}</span>`}
         </span>
-      </a>${this.#cardEdit(member)}
+      </a>${this.#cardMenu(member)}
     </div>`;
   }
 
@@ -227,7 +221,7 @@ export class CodexDashboard extends LitElement {
         ${artwork({ source: previewResourceURL(companion.portrait), className: "companion-mark", fallback, loading: "lazy" })}
         <strong>${companion.name}</strong>
         ${companion.title === "" ? nothing : html`<span>${companion.title}</span>`}
-      </a>${this.#cardEdit(companion)}
+      </a>${this.#cardMenu(companion)}
     </div>`;
   }
 

@@ -134,15 +134,20 @@ export function defaultSidebarLayout(): SidebarLayout {
       section("campaign", uiText("shell.campaign"), ["/timeline", "/mysteries"]),
       section("world", uiText("shell.world"), [
         "/map/world",
-        "/graph/factions",
         "/locations",
         "/characters",
         "/factions",
-        "/companions",
       ]),
       section("compendium", uiText("shell.compendium"), ["/pantheon", "/artifacts", "/history"]),
     ],
-    hidden: ["/events", "/graph/relationships", "/graph/mysteries"],
+    // Companions open from the party, the Mind Palace from the mysteries.
+    hidden: [
+      "/events",
+      "/companions",
+      "/graph/factions",
+      "/graph/relationships",
+      "/graph/mysteries",
+    ],
   };
 }
 function section(id: string, label: string, pages: readonly string[]): SidebarSection {

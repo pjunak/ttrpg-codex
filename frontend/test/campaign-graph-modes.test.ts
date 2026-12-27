@@ -11,6 +11,8 @@ import {
   projectCampaignGraph,
 } from "../src/app/campaign-graph-modes.js";
 
+const clues = (...people: string[]) =>
+  people.map((id, index) => ({ id: `clue-${index}`, text: "", collection: "characters", key: id }));
 const row = (key: string, value: unknown): CampaignRecord => ({ key, value, revision: 1 });
 function dataset(
   extra: Partial<Record<CampaignCollectionName, CampaignRecord[]>> = {},
@@ -54,14 +56,18 @@ function dataset(
     mysteries: [
       row("gate", {
         name: "Disappearance",
-        priority: "kritická",
-        characters: ["captain", "captain", "outsider", "secret"],
-        questions: [{ text: "Who opened the gate?", answer: "An answer is not a preview" }],
+        clues: clues("captain", "captain", "outsider", "secret"),
+        related: ["second"],
+        questions: [
+          { text: "Where was he?", answer: "An answer is not a preview" },
+          { text: "Who opened the gate?", answer: "" },
+        ],
       }),
-      row("empty", { name: "Unresolved", characters: ["secret"] }),
+      row("empty", { name: "Unresolved", clues: clues("secret") }),
       row("second", {
         name: "Tracks",
-        characters: ["captain"],
+        clues: clues("captain"),
+        theories: [{ id: "t", text: "To the mill", state: "accepted" }],
         questions: ["Where do they lead?"],
       }),
     ],
@@ -115,7 +121,7 @@ describe("faction and mystery graph modes", () => {
   it("uses only involved visible characters, preserves question shapes and avoids identity collisions", () => {
     const data = dataset({
       characters: [row("gate", { name: "Gatekeeper" })],
-      mysteries: [row("collision", { name: "Collision", characters: ["gate"] })],
+      mysteries: [row("collision", { name: "Collision", clues: clues("gate") })],
     });
     const graph = projectCampaignGraph(data, "mysteries");
     expect(new Set(graph.nodes.map((node) => node.key)).size).toBe(graph.nodes.length);
@@ -125,7 +131,11 @@ describe("faction and mystery graph modes", () => {
     });
     expect(graph.nodes.find((node) => node.key === key("mystery", "gate"))).toMatchObject({
       hint: "Who opened the gate?",
-      priorityColor: "#C62828",
+      solved: false,
+    });
+    expect(graph.nodes.find((node) => node.key === key("mystery", "second"))).toMatchObject({
+      hint: "To the mill",
+      solved: true,
     });
     expect(graph.nodes.find((node) => node.key === key("character", "gate"))?.route).toBe(
       "/characters/gate",
@@ -133,7 +143,8 @@ describe("faction and mystery graph modes", () => {
     expect(graph.nodes.find((node) => node.key === key("mystery", "gate"))?.route).toBe(
       "/mysteries/gate",
     );
-    expect(graph.edges).toHaveLength(4);
+    expect(graph.edges.filter((edge) => edge.type === "relatedMystery")).toHaveLength(1);
+    expect(graph.edges.filter((edge) => edge.type === "mysteryLink")).toHaveLength(4);
     expect(graph.nodes.some((node) => node.recordKey === "scout")).toBe(false);
     expect(JSON.stringify(graph)).not.toMatch(
       /secret|An answer is not a preview|\[object Object\]/,

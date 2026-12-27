@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { openContextMenu, type ContextMenuItem } from "../ui/context-menu.js";
 import { isUiIconName, uiIcon, type UiIconName } from "../ui/icons/index.js";
 import { pencilIcon } from "./edit-icon.js";
+import { recordMenuButton } from "./record-menu-button.js";
 import { uiText } from "./ui-localization.js";
 
 /** One step of a page's trail; the last step without a link is the page itself. */
@@ -34,8 +34,8 @@ export interface RecordToolbar {
   readonly audience?: TemplateResult | typeof nothing | undefined;
   readonly edit?:
     { readonly label: string; readonly disabled?: boolean; readonly run: () => void } | undefined;
-  /** Rarer actions, built when the menu opens; no menu without items. */
-  readonly menu?: (() => readonly ContextMenuItem[]) | undefined;
+  /** The entry whose menu the "⋮" opens. */
+  readonly entry?: { readonly href: string; readonly name: string } | undefined;
 }
 
 /**
@@ -44,7 +44,6 @@ export interface RecordToolbar {
  * neither pushes the article down. Panels the actions open float below them.
  */
 export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
-  const menu = tools.menu;
   return html`<div class="record-page-bar">${breadcrumbs(crumbs)}
     <div class="record-toolbar" role="group" aria-label=${uiText("Page actions")}>
       ${tools.status ? html`<span class="record-toolbar-status">${tools.status}</span>` : nothing}
@@ -55,19 +54,6 @@ export function recordPageBar(crumbs: readonly Crumb[], tools: RecordToolbar) {
           @click=${tools.edit.run}>${pencilIcon()}<span class="record-toolbar-label">${tools.edit.label}</span></button>`
           : nothing
       }
-      ${
-        menu && menu().length
-          ? html`<button type="button" class="ui-action record-toolbar-button" aria-haspopup="menu"
-          aria-label=${uiText("More actions")} title=${uiText("More actions")} @click=${(
-            event: MouseEvent,
-          ) => {
-            const button = event.currentTarget as HTMLButtonElement,
-              box = button.getBoundingClientRect();
-            openContextMenu(button.ownerDocument, { x: box.left, y: box.bottom + 4 }, menu(), {
-              returnFocus: button,
-            });
-          }}>${uiIcon("more")}</button>`
-          : nothing
-      }
+      ${tools.entry ? recordMenuButton(tools.entry.href, tools.entry.name, "ui-action record-toolbar-button") : nothing}
     </div></div>`;
 }

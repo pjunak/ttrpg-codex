@@ -217,7 +217,7 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 		{Collection: campaign.Locations, Key: "hidden-place", Revision: 4, Visibility: campaign.VisibilityDM, Value: raw(`{"id":"hidden-place","visibility":"dm"}`)},
 		{Collection: campaign.Factions, Key: "hidden-faction", Revision: 5, Visibility: campaign.VisibilityDM, Value: raw(`{"name":"Hidden","visibility":"dm"}`)},
 		{Collection: campaign.Events, Key: "arrival", Revision: 6, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"arrival","characters":["alice","secret"],"locations":["town","hidden-place"],"mapParentId":"hidden-place"}`)},
-		{Collection: campaign.Mysteries, Key: "riddle", Revision: 7, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"riddle","characters":["secret"],"locations":["hidden-place"]}`)},
+		{Collection: campaign.Mysteries, Key: "riddle", Revision: 7, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"riddle","clues":[{"id":"a","text":"Seen","collection":"characters","key":"secret"},{"id":"b","text":"Note"}]}`)},
 		{Collection: campaign.HistoricalEvents, Key: "war", Revision: 8, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"war","characters":["secret"],"locations":["hidden-place"]}`)},
 		{Collection: campaign.Artifacts, Key: "crown", Revision: 9, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"crown","ownerCharacterId":"secret","locationId":"hidden-place"}`)},
 		{Collection: campaign.Companions, Key: "owl", Revision: 10, Visibility: campaign.VisibilityPublic, Value: raw(`{"id":"owl","ownerType":"character","ownerId":"secret"}`)},
@@ -229,7 +229,7 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 		{Kind: campaign.Put, Collection: campaign.Characters, Key: "alice", ExpectedRevision: 1, Value: raw(`{"id":"alice","name":"Alice","faction":"guessed","location":"guessed","locationRoles":[{"locationId":"town","role":"visitor"},{"locationId":"guessed"}]}`)},
 		{Kind: campaign.Put, Collection: campaign.Locations, Key: "town", ExpectedRevision: 3, Value: raw(`{"id":"town","name":"Town","parentId":"guessed","characters":["alice","guessed"]}`)},
 		{Kind: campaign.Put, Collection: campaign.Events, Key: "arrival", ExpectedRevision: 6, Value: raw(`{"id":"arrival","name":"Arrival","characters":["alice","guessed"],"locations":["town","guessed"],"mapParentId":"guessed"}`)},
-		{Kind: campaign.Put, Collection: campaign.Mysteries, Key: "riddle", ExpectedRevision: 7, Value: raw(`{"id":"riddle","name":"Riddle","characters":["guessed"],"locations":["guessed"]}`)},
+		{Kind: campaign.Put, Collection: campaign.Mysteries, Key: "riddle", ExpectedRevision: 7, Value: raw(`{"id":"riddle","name":"Riddle","clues":[{"id":"b","text":"Changed"},{"id":"c","text":"Here","collection":"locations","key":"town"}]}`)},
 		{Kind: campaign.Put, Collection: campaign.HistoricalEvents, Key: "war", ExpectedRevision: 8, Value: raw(`{"id":"war","name":"War","characters":["guessed"],"locations":["guessed"]}`)},
 		{Kind: campaign.Put, Collection: campaign.Artifacts, Key: "crown", ExpectedRevision: 9, Value: raw(`{"id":"crown","name":"Crown","ownerCharacterId":"guessed","locationId":"guessed"}`)},
 	})
@@ -256,7 +256,6 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 		key        string
 	}{
 		{campaign.Events, "arrival"},
-		{campaign.Mysteries, "riddle"},
 		{campaign.HistoricalEvents, "war"},
 	} {
 		value := mutationObject(t, writes, target.collection, target.key)
@@ -270,6 +269,9 @@ func TestPlayerSavePreservesRoleFilteredReferencesAcrossCollections(t *testing.T
 			assertStringValues(t, value["characters"], "secret")
 			assertStringValues(t, value["locations"], "hidden-place")
 		}
+	}
+	if clues := clueTexts(mutationObject(t, writes, campaign.Mysteries, "riddle")); clues != "Changed|Here>town|Seen>secret" {
+		t.Fatalf("clues = %s", clues)
 	}
 	artifact := mutationObject(t, writes, campaign.Artifacts, "crown")
 	if artifact["ownerCharacterId"] != "secret" || artifact["locationId"] != "hidden-place" {

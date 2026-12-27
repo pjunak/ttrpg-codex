@@ -611,7 +611,7 @@ describe("campaign record editing", () => {
     ).toMatchObject({ sitting: 3, order: 8 });
   });
 
-  it("normalizes structured references, tags, facts, and attitudes without changing their stored shapes", () => {
+  it("normalizes structured references, tags, and attitudes without changing their stored shapes", () => {
     const campaign = dataset({
       characters: [{ key: "ryn", revision: 1, value: { id: "ryn", name: "Ryn" } }],
       locations: [{ key: "gate", revision: 1, value: { id: "gate", name: "Gate" } }],
@@ -639,7 +639,6 @@ describe("campaign record editing", () => {
           faction: "watch",
           location: "gate",
           tags: ["Scout", " scout ", "Guide"],
-          known: ["Found the pass", "  Knows the old road  "],
           attitudes: ["ally", "wary"],
         }),
       },
@@ -652,12 +651,11 @@ describe("campaign record editing", () => {
       faction: "watch",
       location: "gate",
       tags: ["Scout", "Guide"],
-      known: ["Found the pass", "Knows the old road"],
       attitudes: [{ id: "ally" }, { id: "wary" }],
     });
   });
 
-  it("round-trips questions, location roles, faction ranks, and nested extension data", () => {
+  it("round-trips location roles, faction ranks, and nested extension data", () => {
     const campaign = dataset({
       characters: [
         {
@@ -670,7 +668,6 @@ describe("campaign record editing", () => {
             rankChain: "guard",
             rank: "Captain",
             locationRoles: [{ locationId: "gate", role: "Warden", addonNote: "keep" }],
-            unknown: [{ text: "Who opened the vault?", answer: "", unknownMark: true }],
           },
         },
       ],
@@ -706,10 +703,6 @@ describe("campaign record editing", () => {
             { locationId: "gate", role: "Former warden" },
             { locationId: "harbor", role: "Envoy" },
           ],
-          unknown: [
-            { text: " Who opened the vault? ", answer: " The archivist " },
-            { text: "Where is the key?", answer: "" },
-          ],
         }),
       },
       false,
@@ -721,10 +714,6 @@ describe("campaign record editing", () => {
         locationRoles: [
           { locationId: "gate", role: "Former warden", addonNote: "keep" },
           { locationId: "harbor", role: "Envoy" },
-        ],
-        unknown: [
-          { text: "Who opened the vault?", answer: "The archivist" },
-          { text: "Where is the key?", answer: "" },
         ],
       },
     });
@@ -1097,19 +1086,8 @@ describe("campaign record editing", () => {
       "attitudes",
       "tags",
       "description",
-      "known",
-      "unknown",
     ]);
-    expect(editorFieldsFor("mysteries").map(({ key }) => key)).toEqual([
-      "name",
-      "priority",
-      "solved",
-      "description",
-      "clues",
-      "characters",
-      "locations",
-      "questions",
-    ]);
+    expect(editorFieldsFor("mysteries").map(({ key }) => key)).toEqual(["name", "description"]);
     expect(editorFieldsFor("factions").map(({ key }) => key)).toEqual([
       "name",
       "badge",
@@ -1257,7 +1235,6 @@ describe("campaign record editing", () => {
       name: "Ryn",
       title: "t".repeat(600),
       tags: ["Order, inner circle", "spy", "Spy"],
-      known: ["First line\nsecond line"],
       location: "port",
     };
     const campaign = dataset({
@@ -1297,23 +1274,13 @@ function formFields(
     editorFieldsFor(collection).map((field) => [
       field.key,
       values[field.key] ??
-        (field.kind === "boolean"
-          ? false
-          : [
-                "tags",
-                "string-list",
-                "references",
-                "attitudes",
-                "questions",
-                "rank-chains",
-                "location-roles",
-              ].includes(field.kind)
-            ? []
-            : field.kind === "rank-assignment"
-              ? { chainId: "", rank: "" }
-              : field.kind === "owner"
-                ? "none:"
-                : ""),
+        (["tags", "references", "attitudes", "rank-chains", "location-roles"].includes(field.kind)
+          ? []
+          : field.kind === "rank-assignment"
+            ? { chainId: "", rank: "" }
+            : field.kind === "owner"
+              ? "none:"
+              : ""),
     ]),
   );
 }

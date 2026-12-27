@@ -1,3 +1,4 @@
+import { editEntry } from "./record-actions.mts";
 import { answerNextDialog, required, fixtureCollection, fixtureRecord } from "./fixture-types.mts";
 import type { Browser, Page } from "playwright";
 import type { TestContext } from "node:test";
@@ -265,8 +266,7 @@ for (const mobile of [false, true])
       return (light! + 0.05) / (dark! + 0.05);
     });
     assert.ok(contrast >= 4.5, `chip text contrast ${contrast.toFixed(2)}`);
-    await page.getByLabel("More actions", { exact: true }).click();
-    await page.getByRole("menuitem", { name: "Edit all fields", exact: true }).click();
+    await editEntry(page);
     await page.locator('[name="faction"]').waitFor();
     assert.equal(
       await page.locator('[name="faction"] option[value="party"]').textContent().then(required),

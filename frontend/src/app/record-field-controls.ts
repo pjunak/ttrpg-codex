@@ -16,7 +16,7 @@ import { uiText } from "./ui-localization.js";
 import { createUiIcon, renderStoredIcon, storedIconName } from "../ui/icons/index.js";
 
 /** A control's value in the shape its form data submits. */
-export type FieldFormValue = string | readonly string[] | boolean;
+export type FieldFormValue = string | readonly string[];
 
 /**
  * What a field's control shows for a stored value. An untouched control
@@ -29,8 +29,6 @@ export function fieldFormValue(
   currentKey: string,
 ): FieldFormValue {
   switch (field.kind) {
-    case "string-list":
-      return editorStringList(value[field.key]).join("\n");
     case "tags":
       return editorStringList(value[field.key]).join(", ");
     case "owner":
@@ -51,15 +49,12 @@ export function fieldFormValue(
         .filter((option) => selected.has(option.value))
         .map((option) => option.value);
     }
-    case "boolean":
-      return value[field.key] === true;
     case "line":
     case "text":
     case "markdown":
     case "number":
       return editorValue(value[field.key]);
     // Structured fields have their own editors (see initialStructuredDraft).
-    case "questions":
     case "rank-assignment":
     case "rank-chains":
     case "location-roles":
@@ -74,7 +69,6 @@ export function submittedFieldFormValue(
 ): FieldFormValue | undefined {
   if (field.kind === "references" || field.kind === "attitudes")
     return formTextValues(data, field.key);
-  if (field.kind === "boolean") return data.has(field.key);
   // A disabled or missing control submits nothing.
   return data.has(field.key) ? formText(data, field.key) : undefined;
 }
@@ -91,7 +85,6 @@ export function sameFieldFormValue(left: FieldFormValue, right: FieldFormValue):
 export function formFieldValue(field: CampaignEditorField, submitted: FieldFormValue): unknown {
   if (typeof submitted !== "string") return submitted;
   if (field.kind === "tags") return submitted.split(",");
-  if (field.kind === "string-list") return submitted.split(/\r?\n/u);
   return field.kind === "line" ? submitted.trim() : submitted;
 }
 
@@ -116,18 +109,18 @@ export function recordFieldControl(
 ) {
   const shown = fieldFormValue(campaign, field, value, currentKey);
   const shownText = typeof shown === "string" ? shown : "";
-  const wide = ["text", "string-list", "references", "attitudes"].includes(field.kind);
+  const wide = ["text", "references", "attitudes"].includes(field.kind);
   const help =
     field.help === undefined
       ? nothing
       : html`<small data-ui-help class="field-help">${field.help}</small>`;
-  if (field.kind === "text" || field.kind === "string-list") {
+  if (field.kind === "text") {
     return html`
         <label data-ui-field class=${wide ? "wide-field" : ""}>
           <span>${field.label}</span>
           <textarea
             name=${field.key}
-            maxlength=${field.kind === "text" ? field.maximumLength : nothing}
+            maxlength=${field.maximumLength}
             .value=${shownText}
             ?required=${field.required === true}
           ></textarea>
@@ -175,15 +168,6 @@ export function recordFieldControl(
             `,
             )}
           </select>
-          ${help}
-        </label>
-      `;
-  }
-  if (field.kind === "boolean") {
-    return html`
-        <label data-ui-field class="boolean-field">
-          <input name=${field.key} type="checkbox" .checked=${shown === true} />
-          <span>${field.label}</span>
           ${help}
         </label>
       `;

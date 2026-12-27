@@ -92,8 +92,7 @@ target and type.
 | `faction` | Key of an existing faction; `party` marks a party member |
 | `status`, `gender` | IDs from the campaign's character statuses and genders |
 | `attitudes` | Attitudes toward the party: `[{"id": "attitude-id"}]` |
-| `known` | Known facts, as an array of strings |
-| `unknown` | Open questions: `[{"text": "question", "answer": ""}]`; an answer closes the question |
+| `questions` | Questions: `[{"text": "question", "answer": ""}]`; an answer closes the question |
 | `tags` | Array of strings |
 
 Leave out `portrait`, `rank` and `rankChain`: portraits are uploaded media,

@@ -170,7 +170,7 @@ for (const scenario of [
           .locator(`.record-row[href="/${route}/missing"]`)
           .locator("..")
           .locator(".ui-card-action");
-        assert.ok(await edit.isVisible(), "the failed image keeps the edit action reachable");
+        assert.ok(await edit.isVisible(), "the failed image keeps the menu reachable");
         if (route === "characters")
           await page.screenshot({
             path: output + `collection-${scenario.width}-${scenario.theme}.png`,
@@ -344,6 +344,7 @@ void test(
       .locator("..")
       .locator(".ui-card-action")
       .click();
+    await page.getByRole("menuitem", { name: /^(Edit|Upravit)$/ }).click();
     await page.getByRole("img", { name: "Náhled portrétu není dostupný", exact: true }).waitFor();
     let writes = 0;
     page.on("request", (request) => {
@@ -383,6 +384,7 @@ void test(
       .locator("..")
       .locator(".ui-card-action")
       .click();
+    await page.getByRole("menuitem", { name: /^(Edit|Upravit)$/ }).click();
     await page.getByRole("img", { name: "Portrait preview unavailable", exact: true }).waitFor();
     let writes = 0;
     page.on("request", (request) => {

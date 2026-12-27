@@ -419,12 +419,6 @@ codex-record-audience {
   gap: var(--space-2);
 }
 
-.record-row-meta .investigation-badge,
-.record-row-meta .investigation-count {
-  margin: 0;
-  font-size: var(--text-xs);
-}
-
 .dm-badge,
 .record-badges > span:not(.faction-chip) {
   padding: 0.15em 0.55em;
@@ -1263,7 +1257,7 @@ a.faction-chip:hover {
   margin-top: 2.2rem;
 }
 
-.record-prose .record-section-title {
+:is(.record-prose, .character-wiki, codex-notebook) .record-section-title {
   margin: 0 0 0.6rem;
   padding-bottom: 0.35rem;
   color: var(--accent-gold);
@@ -1577,9 +1571,6 @@ a.faction-chip:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
 }
-.character-profile .record-prose > section:not(.character-knowledge-section) {
-  grid-column: 1 / -1;
-}
 .character-profile .record-prose > section {
   min-width: 0;
 }
@@ -1830,89 +1821,6 @@ a.faction-chip:hover {
   font: var(--text-sm)/1.5 var(--font-ui);
 }
 
-.investigation-queue,
-.investigation-reading {
-  margin-block: var(--space-6);
-}
-.investigation-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  font: var(--text-xs)/1.5 var(--font-ui);
-  color: var(--text-muted);
-}
-.investigation-toolbar p {
-  margin: 0;
-}
-.investigation-search {
-  display: flex;
-  flex: 1 1 18rem;
-  max-width: 32rem;
-  font-family: var(--font-ui);
-}
-.investigation-search input {
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 0;
-  min-height: 2.1rem;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid rgba(var(--gold-muted), 0.22);
-  border-radius: var(--radius);
-  color: var(--text-parchment);
-  background: var(--bg-raised);
-  font: var(--text-sm) var(--font-ui);
-}
-.investigation-questions {
-  list-style: none;
-  padding: 0;
-  margin: 0.6rem 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised);
-}
-.investigation-questions > li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  padding: var(--space-2) 0.85rem;
-  border-inline-start: 2px solid rgba(var(--accent-gold-rgb), 0.35);
-  overflow-wrap: anywhere;
-}
-.investigation-questions > li + li {
-  border-top: 1px solid var(--border-faint);
-}
-.investigation-question {
-  min-width: 0;
-  flex: 1 1 20rem;
-}
-.investigation-questions p {
-  margin: 0;
-  white-space: pre-wrap;
-  font-size: var(--text-md);
-  line-height: 1.5;
-}
-.investigation-source {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  font: var(--text-xs)/1.5 var(--font-ui);
-}
-.investigation-kind {
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: var(--text-xs);
-}
-.investigation-source .article-reference {
-  padding: 0;
-  color: var(--color-mystery);
-  text-decoration: none;
-}
 .inline-edit-link {
   display: inline-flex;
   align-items: center;
@@ -1958,40 +1866,6 @@ a.faction-chip:hover {
     width: var(--ui-target);
     height: var(--ui-target);
   }
-}
-.investigation-history > summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2rem;
-  cursor: pointer;
-  color: var(--text-muted);
-  font: var(--text-sm) var(--font-ui);
-}
-.investigation-answer {
-  margin-top: 0.3rem;
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--accent-gold);
-  color: var(--text-light);
-  font-size: var(--text-sm);
-}
-.investigation-answer strong {
-  font: 600 var(--text-xs) var(--font-ui);
-  color: var(--text-muted);
-}
-.investigation-badge,
-.investigation-count {
-  display: inline-block;
-  font: var(--text-sm)/1.5 var(--font-ui);
-}
-.investigation-badge {
-  border: 1px solid currentColor;
-  padding: 0 0.4rem;
-  border-radius: var(--radius-pill);
-  margin-right: 0.4rem;
-  color: var(--color-mystery);
-}
-.investigation-badge.is-solved {
-  color: var(--color-success);
 }
 
 .record-article.no-artwork .record-masthead {
@@ -2049,9 +1923,6 @@ a.faction-chip:hover {
     inset-inline: 1rem;
     inset-block-end: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 0.75rem);
   }
-}
-.investigation-jump {
-  margin-bottom: var(--space-4);
 }
 @media (max-width: 700px) {
   .record-ledger {
@@ -2160,7 +2031,7 @@ a.article-chip:hover {
   min-height: 2rem;
   color: var(--accent-gold);
 }
-.record-prose .record-section-title {
+:is(.record-prose, .character-wiki, codex-notebook) .record-section-title {
   font-size: var(--text-lg);
 }
 .record-prose section + section {

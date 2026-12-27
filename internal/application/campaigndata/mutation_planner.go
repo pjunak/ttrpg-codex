@@ -136,6 +136,9 @@ func (planner *mutationPlanner) applyDerivedPolicies() error {
 		if err := planner.deleteReferences(deleted.Collection, deleted.Key); err != nil {
 			return err
 		}
+		if err := planner.removeClues(deleted); err != nil {
+			return err
+		}
 	}
 	for _, target := range planner.requestedOrder {
 		change := planner.changes[target]
@@ -178,6 +181,8 @@ func (planner *mutationPlanner) validatePlayerReferences() error {
 				preservedIDs(ids[reference.Target], originalValue[reference.Field], reference))
 		}
 		switch record.Collection {
+		case campaign.Mysteries:
+			valid = valid && validClues(value, originalValue, ids)
 		case campaign.Companions:
 			ownerType, _ := value["ownerType"].(string)
 			originalOwnerType, _ := originalValue["ownerType"].(string)
@@ -246,6 +251,9 @@ func (planner *mutationPlanner) preserveUnavailablePlayerReferences(
 	if existing.Collection == campaign.Companions {
 		preserveUnavailableOwner(incoming, current, ids)
 	}
+	if existing.Collection == campaign.Mysteries {
+		preserveHiddenClues(incoming, current, ids)
+	}
 	planner.hidden().restoreHiddenLinks(incoming, current)
 
 	body, err := json.Marshal(incoming)
@@ -271,10 +279,14 @@ func (planner *mutationPlanner) visibleIdentityIDs() map[campaign.Collection]map
 // identityIDs lists the entries that can be referred to, or only those players see.
 func (planner *mutationPlanner) identityIDs(publicOnly bool) map[campaign.Collection]map[string]struct{} {
 	result := make(map[campaign.Collection]map[string]struct{}, len(identityCollections))
+	hidden := hiddenRecords{}
+	if publicOnly {
+		hidden = planner.hidden()
+	}
 	for _, collection := range identityCollections {
 		result[collection] = make(map[string]struct{})
 		for _, record := range planner.records(collection) {
-			if publicOnly && record.Visibility != campaign.VisibilityPublic {
+			if publicOnly && (record.Visibility != campaign.VisibilityPublic || hidden.has(collection, record.Key)) {
 				continue
 			}
 			result[collection][record.Key] = struct{}{}

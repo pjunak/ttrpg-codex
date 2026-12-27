@@ -29,7 +29,6 @@ import { vaultCollection, type VaultListItem } from "./vault-collection.js";
 import { VaultController, vaultErrorKey } from "./vault-controller.js";
 import {
   keptText,
-  knownFacts,
   proposedFields,
   readNoteText,
   siteEntries,
@@ -234,8 +233,7 @@ export class CodexVaultPicker extends LitElement {
         return html`<section class="vault-piece" data-secret=${piece.secret ? "" : nothing}>
           <label><input type="checkbox" .checked=${this.kept.has(piece.id)}
             @change=${() => this.#togglePiece(piece, pieces)} /><strong>${title}</strong>
-            ${piece.secret ? html`<small>${this.#ui.t("vault.secret")}</small>` : nothing}
-            ${this.page === "characters" && knownFacts(piece) !== undefined ? html`<small>${this.#ui.t("vault.toKnown")}</small>` : nothing}</label>
+            ${piece.secret ? html`<small>${this.#ui.t("vault.secret")}</small>` : nothing}</label>
           ${piece.body === "" ? nothing : renderCampaignMarkdown(parseCampaignMarkdown(piece.body), context)}
         </section>`;
       })}</div>
@@ -330,10 +328,7 @@ export class CodexVaultPicker extends LitElement {
   readonly #fill = (): void => {
     const opened = this.opened;
     if (opened === undefined || this.disabled) return;
-    const { description, known } = keptText(
-      opened.pieces.filter(({ id }) => this.kept.has(id)),
-      this.page,
-    );
+    const description = keptText(opened.pieces.filter(({ id }) => this.kept.has(id)));
     const fields = opened.fields.filter(
       ({ key, value }) => value !== undefined && this.kept.has(key),
     );
@@ -346,7 +341,6 @@ export class CodexVaultPicker extends LitElement {
             ...Object.fromEntries(fields.map(({ key, value }) => [key, value])),
             // The article of a historical event is a field of its own.
             [this.page === "history" ? "body" : "description"]: description,
-            ...(known.length === 0 ? {} : { known }),
             // Whatever new entries usually do, a note's text is checked before players see it.
             visibility: "dm",
           },

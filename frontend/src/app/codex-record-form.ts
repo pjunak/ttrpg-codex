@@ -72,6 +72,14 @@ export interface RecordFormClosedDetail {
   readonly reason: "cancel" | "deleted";
 }
 
+/** What a new entry asks for before "More details", as far as its kind has it. */
+const firstFields: readonly string[] = ["name", "title", "description", "summary", "note"];
+
+/** A field that stops the save must be seen, so its details open. */
+function openDetails(event: Event): void {
+  (event.currentTarget as HTMLDetailsElement).open = true;
+}
+
 /**
  * The full record form. It opens on a snapshot of the campaign and keeps that
  * snapshot, its own drafts and its dirty state while live updates arrive; a
@@ -185,11 +193,17 @@ export class CodexRecordForm extends LitElement {
     const layout = recordFormLayout(collection);
     const value = this.#openingValue(record);
     const creating = record === undefined;
-    const sections = layout.sections.filter(
-      (section) =>
-        section.fields.some((key) => byKey.has(key)) ||
-        this.#extras(section, value, record) !== nothing,
-    );
+    // A new entry asks for what it is called and what it is; the rest waits below.
+    const first = creating ? firstFields.filter((key) => byKey.has(key)) : [];
+    const sections = layout.sections
+      .map((section) => ({
+        ...section,
+        fields: section.fields.filter((key) => byKey.has(key) && !first.includes(key)),
+      }))
+      .filter(
+        (section) => section.fields.length > 0 || this.#extras(section, value, record) !== nothing,
+      );
+    const settings = layout.settings.flatMap((key) => byKey.get(key) ?? []);
     return html`
       <form class="record-editor record-form" data-ui-form data-collection=${collection} @submit=${this.#submit}
         @input=${this.#edited} @change=${this.#edited} @keydown=${this.#shortcut}>
@@ -199,7 +213,7 @@ export class CodexRecordForm extends LitElement {
             <span class="record-form-chips">${this.#chips(value)}</span>
           </div>
           ${
-            sections.length > 1
+            !creating && sections.length > 1
               ? html`<nav class="record-form-nav" aria-label=${uiText("form.sections")}>${sections.map(
                   (section) =>
                     html`<button type="button" class="ui-action" data-ui-variant="quiet"
@@ -207,38 +221,32 @@ export class CodexRecordForm extends LitElement {
                 )}</nav>`
               : nothing
           }
-          <p class="record-form-legend">
+          ${
+            creating
+              ? nothing
+              : html`<p class="record-form-legend">
             <span>${uiText("form.legendPick")}</span><span>${uiIcon("edit", { className: "ui-icon-sm" })} ${uiText("form.legendType")}</span><span>${uiText("form.legendDepends")}</span>
-          </p>
+          </p>`
+          }
         </header>
-        <fieldset class="record-editor-body record-form-body" ?disabled=${this.#locked}>
-          <div class="record-form-main">
-            ${sections.map(
-              (section) => html`<section class="record-form-section" data-form-section=${section.id}
-                aria-labelledby=${`record-form-${section.id}`}>
-                <h3 id=${`record-form-${section.id}`}>${uiText(section.label)}</h3>
-                <div class="record-editor-fields">
-                  ${section.fields.map((key) => {
-                    const field = byKey.get(key);
-                    if (field === undefined) return nothing;
-                    const alone = section.fields.filter((other) => byKey.has(other)).length === 1;
-                    return this.#sectionField(
-                      field,
-                      value,
-                      record,
-                      alone && field.label === uiText(section.label),
-                    );
-                  })}
-                  ${this.#extras(section, value, record)}
-                </div>
-              </section>`,
-            )}
-          </div>
-          ${this.#side(
-            value,
-            record,
-            layout.settings.flatMap((key) => byKey.get(key) ?? []),
-          )}
+        <fieldset class=${`record-editor-body record-form-body${creating ? " is-short" : ""}`} ?disabled=${this.#locked}>
+          ${
+            creating
+              ? html`<div class="record-form-main">
+            <section class="record-form-section" aria-labelledby="record-editor-title">
+              <div class="record-editor-fields">${first.map((key) => this.#sectionField(byKey.get(key)!, value, record))}</div>
+              ${this.#managesVisibility ? this.#visibility(value) : nothing}
+            </section>
+            <details class="record-form-more" ?open=${this.prefill !== undefined} @invalid=${{ handleEvent: openDetails, capture: true }}>
+              <summary>${uiText("form.more")}</summary>
+              ${this.#sections(sections, byKey, value, record)}
+              ${this.#picture(value)}
+              ${settings.length ? html`<div class="record-editor-fields">${settings.map((field) => this.#field(field, value, ""))}</div>` : nothing}
+            </details>
+          </div>`
+              : html`<div class="record-form-main">${this.#sections(sections, byKey, value, record)}</div>
+          ${this.#side(value, record, settings)}`
+          }
         </fieldset>
         ${saveFailure(this.saveError)}
         <footer class="record-editor-actions">
@@ -264,6 +272,32 @@ export class CodexRecordForm extends LitElement {
         </footer>
       </form>
     `;
+  }
+
+  #sections(
+    sections: readonly RecordFormSection[],
+    byKey: ReadonlyMap<string, CampaignEditorField>,
+    value: Readonly<Record<string, unknown>>,
+    record: CampaignRecord | undefined,
+  ) {
+    return sections.map(
+      (section) => html`<section class="record-form-section" data-form-section=${section.id}
+        aria-labelledby=${`record-form-${section.id}`}>
+        <h3 id=${`record-form-${section.id}`}>${uiText(section.label)}</h3>
+        <div class="record-editor-fields">
+          ${section.fields.map((key) => {
+            const field = byKey.get(key)!;
+            return this.#sectionField(
+              field,
+              value,
+              record,
+              section.fields.length === 1 && field.label === uiText(section.label),
+            );
+          })}
+          ${this.#extras(section, value, record)}
+        </div>
+      </section>`,
+    );
   }
 
   /** The status chips beside the title: unsaved changes and who sees the record. */
@@ -344,18 +378,9 @@ export class CodexRecordForm extends LitElement {
     record: CampaignRecord | undefined,
     settings: readonly CampaignEditorField[],
   ) {
-    const collection = this.page.collection;
-    const visibility = collectionManagesVisibility(collection) && this.canManageVisibility;
+    const visibility = this.#managesVisibility;
     return html`<aside class="record-form-side">
-      ${
-        recordPictureKinds[collection] === undefined
-          ? nothing
-          : html`<section class="record-form-panel record-form-picture">
-          <codex-portrait-editor .noun=${collection === "factions" ? "picture" : "portrait"}
-            .fallback=${collection === "factions" ? text(value["badge"]) : ""}
-            .portrait=${value["portrait"]} .suggested=${this.prefill?.portrait} .disabled=${this.#locked}></codex-portrait-editor>
-        </section>`
-      }
+      ${this.#picture(value)}
       ${
         visibility || settings.length
           ? html`<section class="record-form-panel record-form-settings" aria-labelledby="record-form-settings">
@@ -366,6 +391,21 @@ export class CodexRecordForm extends LitElement {
           : nothing
       }
     </aside>`;
+  }
+
+  #picture(value: Readonly<Record<string, unknown>>) {
+    const collection = this.page.collection;
+    return recordPictureKinds[collection] === undefined
+      ? nothing
+      : html`<section class="record-form-panel record-form-picture">
+          <codex-portrait-editor .noun=${collection === "factions" ? "picture" : "portrait"}
+            .fallback=${collection === "factions" ? text(value["badge"]) : ""}
+            .portrait=${value["portrait"]} .suggested=${this.prefill?.portrait} .disabled=${this.#locked}></codex-portrait-editor>
+        </section>`;
+  }
+
+  get #managesVisibility(): boolean {
+    return collectionManagesVisibility(this.page.collection) && this.canManageVisibility;
   }
 
   /** The faction's chip as characters show it, following the form as it changes. */
@@ -469,7 +509,6 @@ export class CodexRecordForm extends LitElement {
     unlabelled = false,
   ) {
     if (
-      field.kind === "questions" ||
       field.kind === "rank-assignment" ||
       field.kind === "rank-chains" ||
       field.kind === "location-roles"
@@ -626,7 +665,6 @@ export class CodexRecordForm extends LitElement {
     const fields: Record<string, unknown> = {};
     for (const field of editorFieldsFor(this.page.collection, this.canManageVisibility)) {
       if (
-        field.kind === "questions" ||
         field.kind === "rank-assignment" ||
         field.kind === "rank-chains" ||
         field.kind === "location-roles"
@@ -729,7 +767,7 @@ export class CodexRecordForm extends LitElement {
       this.#locked ||
       record === undefined ||
       !window.confirm(
-        uiText("Delete this {0}? This cannot be undone from this page.", {
+        uiText("history.confirmDelete", {
           "0": this.page.singular.toLocaleLowerCase(),
         }),
       )

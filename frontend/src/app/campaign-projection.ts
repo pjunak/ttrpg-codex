@@ -427,7 +427,7 @@ const secondaryFields: Readonly<
 > = {
   locations: ["region", "type"],
   events: ["date", "short"],
-  mysteries: ["priority"],
+  mysteries: [],
   factions: [],
   pantheon: ["domain", "title"],
   artifacts: [],
@@ -438,7 +438,7 @@ const secondaryFields: Readonly<
 const excerptFields: Readonly<
   Partial<Record<CampaignPageDefinition["collection"], readonly string[]>>
 > = {
-  characters: ["description", "known", "circumstances"],
+  characters: ["description", "circumstances"],
   locations: ["description", "history", "mapNotes"],
   events: ["short", "description"],
   mysteries: ["description", "questions"],

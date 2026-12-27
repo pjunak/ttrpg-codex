@@ -1,4 +1,4 @@
-import { investigationStatus } from "./campaign-investigation.js";
+import { mysterySolved, notebookText } from "./campaign-notebook.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -65,9 +65,7 @@ export function collectionModel(
     (field) =>
       field.browse === true ||
       (field.browse !== false &&
-        ["enum", "reference", "references", "tags", "attitudes", "boolean", "owner"].includes(
-          field.kind,
-        )),
+        ["enum", "reference", "references", "tags", "attitudes", "owner"].includes(field.kind)),
   );
   const collator = new Intl.Collator(currentUiLocale(), { numeric: true, sensitivity: "base" });
   const choices = new Map(
@@ -91,17 +89,12 @@ export function collectionModel(
     page.collection === "factions" ? factionMemberCounts(dataset) : new Map<string, number>();
   if (page.collection === "factions")
     sorts.push({ key: "members", label: uiText("browse.members") });
-  const entries = projectEntities(dataset, page).map((original) => {
-    const entity =
-      page.collection === "mysteries"
-        ? {
-            ...original,
-            raw: { ...original.raw, solved: investigationStatus(original.raw).solved },
-          }
-        : original;
+  const entries = projectEntities(dataset, page).map((entity) => {
     const facets = new Map<string, readonly string[]>();
     if (page.collection === "characters")
       facets.set("roster", [entity.partyIdentity ? "party" : "npc"]);
+    if (page.collection === "mysteries")
+      facets.set("solved", [mysterySolved(entity.raw) ? "solved" : "unsolved"]);
     const sortValues = new Map<string, string | number | undefined>([
       ["name", entity.name],
       ["updatedAt", entity.updatedAt ? Date.parse(entity.updatedAt) : undefined],
@@ -116,11 +109,9 @@ export function collectionModel(
           options.get(value) ??
           (value === ""
             ? uiText("browse.missing")
-            : field.kind === "boolean"
-              ? uiText(value === "true" ? "Yes" : "No")
-              : field.referenceCollection || field.kind === "owner"
-                ? uiText("browse.unavailable")
-                : value);
+            : field.referenceCollection || field.kind === "owner"
+              ? uiText("browse.unavailable")
+              : value);
         options.set(value, label);
         labels.push(label);
         const totals = counts.get(field.key)!;
@@ -152,18 +143,13 @@ export function collectionModel(
       entity.name,
       entity.title,
       ...(page.collection === "mysteries"
-        ? [
-            uiText(
-              investigationStatus(entity.raw).solved
-                ? "investigation.solved"
-                : "investigation.open",
-            ),
-          ]
+        ? [uiText(mysterySolved(entity.raw) ? "notebook.solved" : "notebook.unsolved")]
         : []),
       ...labels,
       ...fields.map((field) =>
         field.referenceCollection ? "" : searchText(entity.raw[field.key]),
       ),
+      notebookText(entity.raw),
     ].join(" ");
     return { entity, search: searchable(source), facets, sorts: sortValues };
   });
@@ -190,6 +176,17 @@ export function collectionModel(
         count: entries.filter((entry) => entry.facets.get("roster")?.includes(value)).length,
       })),
     });
+  if (page.collection === "mysteries")
+    result.facets.push({
+      key: "solved",
+      label: uiText("notebook.state"),
+      multiple: false,
+      choices: (["unsolved", "solved"] as const).map((value) => ({
+        value,
+        label: uiText(`notebook.${value}`),
+        count: entries.filter((entry) => entry.facets.get("solved")?.includes(value)).length,
+      })),
+    });
   const cache = models.get(dataset) ?? new Map<string, CollectionModel>();
   cache.set(key, result);
   models.set(dataset, cache);
@@ -212,7 +209,6 @@ function facetValues(field: CampaignEditorField, entity: EntitySummary): readonl
     return entity.attitudes.length ? entity.attitudes.map((item) => item.id) : [""];
   if (field.kind === "owner")
     return [`${text(entity.raw["ownerType"]) || "none"}:${text(entity.raw["ownerId"])}`];
-  if (field.kind === "boolean") return [raw === true ? "true" : "false"];
   if (Array.isArray(raw)) {
     const values = raw.filter((value): value is string => typeof value === "string");
     return values.length ? values : [""];

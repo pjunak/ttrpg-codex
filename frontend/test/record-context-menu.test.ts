@@ -4,6 +4,7 @@ import type { ContextMenuItem } from "../src/ui/context-menu.js";
 import {
   factionRankMenu,
   recordContextMenu,
+  type MenuNote,
   type RecordMenuActions,
 } from "../src/app/record-context-menu.js";
 import { campaignPages } from "../src/app/routes.js";
@@ -49,20 +50,27 @@ const characters = campaignPages.find((page) => page.id === "characters")!;
 
 function actions(overrides: Partial<RecordMenuActions> = {}) {
   const patches: unknown[] = [];
+  const notes: MenuNote[] = [];
   const value: RecordMenuActions = {
     canEdit: true,
     writeBlocked: "",
     navigate: () => {},
     openInNewTab: () => {},
     copy: () => {},
+    history: () => {},
+    note: (request) => notes.push(request),
+    notebook: () => {},
     patch: (collection, record, fields, _done, extra) =>
       patches.push({ collection, key: record.key, fields, ...(extra ? { extra } : {}) }),
     ...overrides,
   };
-  return { value, patches };
+  return { value, patches, notes };
 }
 const find = (items: readonly ContextMenuItem[], label: string) =>
   items.find((item) => item.label === label);
+/** An item of one of the menu's groups. */
+const inGroup = (items: readonly ContextMenuItem[], group: string, label: string) =>
+  find(children(find(items, group)), label);
 const children = (item: ContextMenuItem | undefined) =>
   typeof item?.children === "function" ? item.children() : (item?.children ?? []);
 
@@ -78,10 +86,70 @@ describe("record context menus", () => {
     ]);
   });
 
+  it("keeps the first level short for players and never repeats what a click does", () => {
+    const labels = (options: Partial<RecordMenuActions>) =>
+      recordContextMenu(campaign, characters, "ryn", actions(options).value)!.items.map(
+        (item) => item.label,
+      );
+    expect(labels({ opens: true })).toEqual([
+      "Edit",
+      "Ask a question",
+      "Use as clue",
+      "Set",
+      "Link",
+      "More",
+    ]);
+    expect(labels({})[0]).toBe("Open");
+    expect(labels({ opens: true, canEdit: false })).toEqual([
+      "Open in new tab",
+      "Copy link",
+      "Copy wiki link",
+    ]);
+  });
+
+  it("uses an entry as a clue of a mystery, of its open theories, or of a new one", () => {
+    const { value, notes } = actions();
+    const clued = dataset({
+      characters: [{ key: "ryn", revision: 1, value: { name: "Ryn" } }],
+      mysteries: [
+        {
+          key: "lead",
+          revision: 1,
+          value: {
+            name: "Who leads?",
+            theories: [
+              { id: "t1", text: "The mayor", state: "" },
+              { id: "t2", text: "The baker", state: "ruledOut" },
+            ],
+          },
+        },
+        { key: "goal", revision: 1, value: { name: "What do they want?" } },
+      ],
+    });
+    const items = children(
+      find(recordContextMenu(clued, characters, "ryn", value)!.items, "Use as clue"),
+    );
+    expect(items.map(({ label }) => label)).toEqual([
+      "What do they want?",
+      "Who leads?",
+      "New mystery…",
+    ]);
+    const theories = children(items[1]);
+    expect(theories.map(({ label }) => label)).toEqual(["The whole mystery", "The mayor"]);
+    theories[1]!.run!();
+    expect(notes[0]).toMatchObject({ title: "Clue for “The mayor”", optional: true });
+    expect(notes[0]!.write("").mutations(clued, { canManage: false })).toMatchObject([
+      {
+        key: "lead",
+        value: { clues: [{ theory: "t1", collection: "characters", key: "ryn", against: false }] },
+      },
+    ]);
+  });
+
   it("adds a character to another record's list and removes it again", () => {
     const { value, patches } = actions();
     const menu = recordContextMenu(campaign, characters, "ryn", value)!;
-    const events = children(find(menu.items, "Add to event"));
+    const events = children(inGroup(menu.items, "Link", "Add to event"));
     expect(events.map((item) => [item.label, item.checked])).toEqual([
       ["Feast", true],
       ["Raid", false],
@@ -113,8 +181,8 @@ describe("record context menus", () => {
       "ryn",
       actions({ writeBlocked: "Finish the edit" }).value,
     )!;
-    expect(find(menu.items, "Faction")?.disabled).toBe("Finish the edit");
-    expect(find(menu.items, "Copy link")?.disabled).toBeUndefined();
+    expect(find(menu.items, "Set")?.disabled).toBe("Finish the edit");
+    expect(inGroup(menu.items, "More", "Copy link")?.disabled).toBeUndefined();
   });
 
   it("returns nothing for a record outside the current view", () => {
@@ -163,7 +231,7 @@ describe("rank and relationship menus", () => {
   it("sets a character's rank from its faction's chain", () => {
     const { value, patches } = actions();
     const menu = recordContextMenu(ranked, characters, "ryn", value)!;
-    const rank = find(menu.items, "Rank");
+    const rank = inGroup(menu.items, "Set", "Rank");
     expect(rank?.detail).toBe("Guard");
     const options = children(rank);
     expect(options.map((item) => [item.label, item.checked])).toEqual([
@@ -190,13 +258,13 @@ describe("rank and relationship menus", () => {
 
   it("has no rank item for a faction without ranks", () => {
     const menu = recordContextMenu(ranked, characters, "bo", actions().value)!;
-    expect(find(menu.items, "Rank")).toBeUndefined();
+    expect(inGroup(menu.items, "Set", "Rank")).toBeUndefined();
   });
 
   it("adds and removes a relationship while keeping the others", () => {
     const { value, patches } = actions();
     const menu = recordContextMenu(ranked, characters, "ryn", value)!;
-    const types = children(find(menu.items, "Relationship"));
+    const types = children(inGroup(menu.items, "Link", "Relationship"));
     expect(types.map((item) => item.label)).toEqual(["Ally", "Rival"]);
     const allies = children(types[0]);
     expect(allies.map((item) => [item.label, item.checked])).toEqual([
@@ -294,8 +362,8 @@ describe("rank and relationship menus", () => {
         sent.push({ collection, base, fields, ...(extra ? { extra } : {}) }),
     };
     const menu = recordContextMenu(ranked, characters, "ryn", value)!;
-    children(find(menu.items, "Rank"))[1]!.run!();
-    children(children(find(menu.items, "Relationship"))[1])[0]!.run!();
+    children(inGroup(menu.items, "Set", "Rank"))[1]!.run!();
+    children(children(inGroup(menu.items, "Link", "Relationship"))[1])[0]!.run!();
     const rank = factionRankMenu(ranked, "watch", "c", "Guard", value)!;
     children(find(rank.items, "Members with this rank"))[0]!.run!();
     find(rank.items, "Move rank up")!.run!();

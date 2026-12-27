@@ -19,7 +19,7 @@ import { chromium, request as playwrightRequest } from "playwright";
 import { jsonResponse } from "./installed-graph-fixture.mts";
 import { holdCoreWrite } from "./core-write-lifetime-fixture.mts";
 import { trackBrowserContext } from "./browser-diagnostics.mts";
-import { editWiki } from "./record-actions.mts";
+import { editWiki, editEntry, recordAction } from "./record-actions.mts";
 
 declare global {
   interface Window {
@@ -173,8 +173,7 @@ async function picture(page: Page, color = "green") {
   return { name: "portrait.png", mimeType: "image/png", buffer };
 }
 async function edit(page: Page) {
-  await page.getByLabel("More actions", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Edit all fields", exact: true }).click();
+  await editEntry(page);
 }
 async function save(page: Page) {
   await page.getByRole("button", { name: "Save entry", exact: true }).click();
@@ -215,8 +214,7 @@ for (const mode of ["all fields", "direct portrait"] as const) {
           { capture: true },
         );
       });
-      await page.getByLabel("More actions", { exact: true }).click();
-      await page.getByRole("menuitem", { name: "Portrait", exact: true }).click();
+      await page.getByRole("button", { name: "Change portrait", exact: true }).click();
     }
     await page.getByLabel("Choose portrait", { exact: true }).setInputFiles(await picture(page));
     const upload = await holdCoreWrite(page, `/api/media/character-portrait/${key}`, "headers");
@@ -236,7 +234,7 @@ for (const mode of ["all fields", "direct portrait"] as const) {
       const connected = page.waitForRequest((request) => request.url().endsWith("/api/auth"));
       await app.evaluate((node) => document.body.append(node));
       await connected;
-      await page.locator("#record-title").waitFor();
+      await page.locator("#record-title, form.record-editor").first().waitFor();
       await upload.release();
       const current = await record(key);
       assert.equal(current.revision, 1);
@@ -436,13 +434,13 @@ void test("portrait controls localize, work on a new character and obey signed-i
   );
   await page.evaluate(() => localStorage.setItem("codex_lang", "cs"));
   await page.reload();
-  await page.getByLabel("Další akce", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Upravit všechna pole", exact: true }).click();
+  await recordAction(page, "Upravit");
   await page.getByLabel("Vybrat portrét", { exact: true }).waitFor();
   const anonymous = await open(t, "access", false, null);
   assert.equal(await anonymous.page.locator("codex-portrait-editor").count(), 0);
   assert.equal(await anonymous.page.getByRole("button", { name: "Edit", exact: true }).count(), 0);
   await page.goto("/party/new");
+  await page.getByText("Další podrobnosti", { exact: true }).click();
   await page.getByLabel("Vybrat portrét", { exact: true }).waitFor();
 });
 

@@ -1,9 +1,30 @@
-import type { CampaignDataset } from "../core/campaign-data.js";
+import type { CampaignCollectionName, CampaignDataset } from "../core/campaign-data.js";
 import { recordActivity } from "../core/campaign-activity.js";
 import { editorFieldsFor, editorOptionsFor } from "./campaign-record-editor.js";
 import { text, type EntitySummary } from "./campaign-projection.js";
 import { campaignPages } from "./routes.js";
-import { uiText } from "./ui-localization.js";
+import { uiText, type MessageKey } from "./ui-localization.js";
+
+/** The parts of an entry its page edits, which no form field names. */
+const pageParts: Readonly<Record<string, MessageKey>> = {
+  questions: "notebook.questions",
+  theories: "notebook.theories",
+  clues: "notebook.clues",
+  related: "notebook.related",
+  relationships: "Relationships",
+  visibility: "Visibility",
+  portrait: "form.picture",
+  localMap: "map.local",
+};
+const positionFields: readonly string[] = ["x", "y", "mapX", "mapY", "mapParentId"];
+
+/** The reader's name for a stored field. */
+export function fieldLabel(collection: CampaignCollectionName, key: string): string {
+  const field = editorFieldsFor(collection).find((item) => item.key === key);
+  if (field) return field.label;
+  if (positionFields.includes(key)) return uiText("activity.positionField");
+  return Object.hasOwn(pageParts, key) ? uiText(pageParts[key]!) : key;
+}
 
 /** Resolve only current authorized values; never interpolate saved historical text. */
 export function describeActivity(campaign: CampaignDataset, entity: EntitySummary): string {
@@ -23,8 +44,6 @@ export function describeActivity(campaign: CampaignDataset, entity: EntitySummar
           "references",
           "attitudes",
           "tags",
-          "string-list",
-          "questions",
           "location-roles",
           "rank-chains",
           "rank-assignment",
@@ -39,11 +58,9 @@ export function describeActivity(campaign: CampaignDataset, entity: EntitySummar
         field.kind === "reference" || field.kind === "enum"
           ? editorOptionsFor(campaign, field, entity.key).find((option) => option.value === value)
               ?.label
-          : field.kind === "boolean"
-            ? uiText(value === true ? "Yes" : "No")
-            : typeof value === "number"
-              ? String(value)
-              : text(value);
+          : typeof value === "number"
+            ? String(value)
+            : text(value);
       return label
         ? uiText("activity.value", {
             field: field.label,
@@ -51,8 +68,11 @@ export function describeActivity(campaign: CampaignDataset, entity: EntitySummar
           })
         : uiText("activity.fieldUpdated", { field: field.label });
     });
+  for (const key of ["questions", "theories", "clues", "related"])
+    if (page && change.fields.includes(key))
+      messages.push(uiText("activity.fieldUpdated", { field: fieldLabel(page.collection, key) }));
   if (change.fields.includes("relationships")) messages.push(uiText("activity.relationships"));
-  if (change.fields.some((field) => ["x", "y", "mapX", "mapY", "mapParentId"].includes(field)))
+  if (change.fields.some((field) => positionFields.includes(field)))
     messages.push(uiText("activity.position"));
   if (change.fields.includes("visibility")) messages.push(uiText("activity.visibility"));
   const unique = [...new Set(messages)];

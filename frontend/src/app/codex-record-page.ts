@@ -1,9 +1,9 @@
-import "./codex-investigation-queue.js";
 import { requestNavigation } from "./address.js";
 import { UIControlsController } from "../ui/controller.js";
-import { cardEditLink } from "../ui/card-actions.js";
-import { investigationStatus } from "./campaign-investigation.js";
-import { investigationBadge, investigationAnswers } from "./investigation-view.js";
+import { recordMenuButton } from "./record-menu-button.js";
+import { requestHistory } from "./codex-entry-history.js";
+import { mysteryBadge } from "./codex-notebook.js";
+import "./codex-open-questions.js";
 import { creationSource, creationBackHref } from "./context-creation.js";
 import { articleContext, articleOwner, articleReferences } from "./article-context.js";
 import {
@@ -52,10 +52,8 @@ import {
   cssHexColor,
 } from "./campaign-projection.js";
 import {
-  campaignPages,
   contextCreationActions,
   contextualCreateHref,
-  recordEditHref,
   recordHref,
   collectionHref,
   mapHref,
@@ -405,21 +403,20 @@ export class CodexRecordPage extends LitElement {
         </header>
         ${this.editor === "create" ? this.#creation(route) : nothing}
         ${
-          // The queue sits right under an empty list, so it needs no shortcut then.
-          route.page.collection === "mysteries" &&
-          campaignCollection(this.campaign!, "mysteries").records.length > 0
-            ? html`<button type="button" class="ui-action investigation-jump" @click=${() => {
-                const queue = this.querySelector<HTMLElement>(".investigation-queue");
-                queue?.scrollIntoView({ block: "start" });
-                queue?.focus({ preventScroll: true });
-              }}>${uiText("investigation.queue")}</button>`
+          route.page.collection === "mysteries"
+            ? html`<p class="collection-links"><a class="ui-action" data-ui-variant="quiet" href="/graph/mysteries">${uiIcon("graph")} ${uiText("graph.title")}</a></p>`
             : nothing
         }
         <codex-collection-browser .model=${collectionModel(this.campaign!, route.page)} .view=${this.collectionView} .quickFacet=${quickFacetFor(route.page.id)}
-          .renderEntry=${(entity: EntitySummary) => recordRow(this.campaign!, entity, route.page, this.canEdit ? recordEditHref(route.page, entity.key, route.view === undefined ? collectionHref(route.page) : `${collectionHref(route.page)}?${route.view}`) : undefined, members?.get(entity.key))} .storageUnavailable=${this.viewStorageUnavailable}
+          .renderEntry=${(entity: EntitySummary) => recordRow(this.campaign!, entity, route.page, this.canEdit, members?.get(entity.key))} .storageUnavailable=${this.viewStorageUnavailable}
           @collection-view-change=${this.#changeCollectionView}></codex-collection-browser>
-        ${route.page.collection === "mysteries" ? html`<codex-investigation-queue .campaign=${this.campaign} .canEdit=${this.canEdit}></codex-investigation-queue>` : nothing}
-        ${this.canEdit ? html`<codex-local-drafts .campaign=${this.campaign} .page=${route.page} .actorRole=${this.actorRole}></codex-local-drafts>` : nothing}
+        ${route.page.collection === "mysteries" ? html`<codex-open-questions .campaign=${this.campaign} .canEdit=${this.canEdit} .context=${{ dataset: this.campaign!, addonWiki: this.#links.wiki }}></codex-open-questions>` : nothing}
+        ${
+          this.canEdit
+            ? html`<codex-local-drafts .campaign=${this.campaign} .page=${route.page} .actorRole=${this.actorRole}></codex-local-drafts>
+          <p class="collection-links"><button type="button" class="ui-action" data-ui-variant="quiet" @click=${() => requestHistory(this)}>${uiIcon("delete")} ${uiText("history.deletedEntries")}</button></p>`
+            : nothing
+        }
       </article>
     `;
   }
@@ -480,13 +477,7 @@ export class CodexRecordPage extends LitElement {
         )
       : [];
     const extraFields = editable.filter((field) => !facts.some((fact) => fact[2] === field.key));
-    const sections = [
-      ...articleSections(
-        route.page.collection === "mysteries"
-          ? { ...value, questions: undefined, clues: clueLinks(dataset, value["clues"]) }
-          : value,
-      ),
-    ];
+    const sections = [...articleSections(value)];
     if (route.page.collection === "locations" && this.actorRole === "dm" && text(value["notes"])) {
       sections.push({ heading: uiText("notes.private"), body: text(value["notes"]) });
     }
@@ -504,9 +495,8 @@ export class CodexRecordPage extends LitElement {
       .campaign=${dataset} .record=${record} .entity=${entity} .context=${markdownContext} .headerExtras=${audience}
       .crumbs=${this.#crumbs(dataset, route, entity.name)}
       .actorRole=${this.actorRole}
-      .extraSections=${articleSections({ ...value, description: undefined, known: undefined, unknown: undefined })}
-      .canEdit=${this.canEdit} .canManageVisibility=${this.canManageVisibility}
-      @campaign-character-edit-all=${this.#startEdit}></codex-character-profile>${this.#vaultNote(dataset, record, route)}`;
+      .extraSections=${articleSections({ ...value, description: undefined })}
+      .canEdit=${this.canEdit} .canManageVisibility=${this.canManageVisibility}></codex-character-profile>${this.#vaultNote(dataset, record, route)}`;
     return html`
       <article class=${`record-article${entity.portrait ? "" : " no-artwork"}`} aria-labelledby="record-title">
         ${this.#linkFailure()}
@@ -515,7 +505,7 @@ export class CodexRecordPage extends LitElement {
           edit: this.canEdit
             ? { label: uiText("Edit"), disabled: this.busy, run: this.#startEdit }
             : undefined,
-          menu: () => this.#moreActions(),
+          entry: { href: recordHref(route.page, route.key), name: entity.name },
         })}
         <div class="record-reading-layout">
           <aside class="record-side">
@@ -541,6 +531,7 @@ export class CodexRecordPage extends LitElement {
                   title=${uiText("form.changePicture")} ?disabled=${this.busy} @click=${() => this.#openPanel()}>${pencilIcon()}</button>`
                   : nothing
               }</div>
+              ${route.page.collection === "mysteries" ? mysteryBadge(value) : nothing}
               ${renderRecordBadges(entity, { status: true, tags: true })}
               ${this.#mastheadActions(route, record, value)}
             </header>
@@ -603,16 +594,15 @@ export class CodexRecordPage extends LitElement {
             }
           </aside>
           <div class="record-reading">
-            ${route.page.collection === "mysteries" ? investigationAnswers(value) : nothing}
             ${
               sections.length === 0 && contextSections.length === 0
-                ? html`<p class="empty-state">${uiText("This entry does not have article text yet.")}</p>${this.#contextCreationLinks(route)}`
+                ? html`${route.page.collection === "mysteries" ? nothing : html`<p class="empty-state">${uiText("This entry does not have article text yet.")}</p>`}${this.#contextCreationLinks(route)}`
                 : html`<div class="record-prose">
                   ${renderArticleContext(contextSections)}
                   ${this.#contextCreationLinks(route)}
                   ${sections.map(
                     (section, index) => html`
-                    <section class=${section.heading === uiText("What is known") || section.heading === uiText("Open questions") ? "character-knowledge-section" : ""}>
+                    <section>
                       <h2 class="record-section-title">${section.heading}</h2>
                       ${
                         documents[index] === undefined
@@ -622,9 +612,10 @@ export class CodexRecordPage extends LitElement {
                     </section>
                   `,
                   )}
-
                 </div>`
             }
+            <codex-notebook .campaign=${dataset} .record=${record} .entry=${{ collection: route.page.collection, key: route.key }}
+              .context=${markdownContext} .canEdit=${this.canEdit}></codex-notebook>
           </div>
         </div>
         ${this.#vaultNote(dataset, record, route)}
@@ -721,15 +712,6 @@ export class CodexRecordPage extends LitElement {
     return [...crumbs, { label: name }];
   }
 
-  /** The rarer record actions. */
-  #moreActions() {
-    const collection = this.route?.kind === "record" ? this.route.page.collection : undefined;
-    if (!this.canEdit || collection === undefined) return [];
-    return recordPictureKinds[collection] === undefined
-      ? []
-      : [{ label: uiText("form.picture"), run: () => this.#openPanel() }];
-  }
-
   #openPanel(): void {
     if (this.busy || this.panel) return;
     this.panel = true;
@@ -804,7 +786,7 @@ function recordRow(
   campaign: CampaignDataset,
   entity: EntitySummary,
   page: CampaignPageDefinition,
-  editHref?: string,
+  canEdit: boolean,
   memberCount?: number,
 ) {
   const character = page.collection === "characters";
@@ -819,13 +801,13 @@ function recordRow(
         ${entity.titleFirst ? html`<span class="record-kicker">${entity.title}</span>` : nothing}
         <strong>${entity.name}</strong>
         ${entity.title === "" || entity.titleFirst ? nothing : html`<span>${entity.title}</span>`}
-        ${page.collection === "mysteries" ? html`<span class="record-row-meta">${investigationBadge(entity.raw)}</span>` : nothing}
+        ${page.collection === "mysteries" ? html`<span class="record-row-meta">${mysteryBadge(entity.raw)}</span>` : nothing}
         ${entity.faction && !entity.partyIdentity ? renderFactionChip(entity.faction, false) : nothing}
         ${memberCount === undefined ? nothing : html`<span class="record-row-meta">${uiPlural("browse.memberCount", memberCount)}</span>`}
         ${entity.excerpt === "" || character ? nothing : html`<small>${entity.excerpt}</small>`}
       </span>
       ${character ? characterMarks(campaign, entity) : entity.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}
-    </a>${editHref ? cardEditLink(editHref, uiText("Edit {0}", { "0": entity.name })) : nothing}
+    </a>${canEdit ? recordMenuButton(entity.route, entity.name) : nothing}
   </div>`;
 }
 
@@ -876,7 +858,6 @@ function recordArtwork(
   });
 }
 
-/** Older mysteries store clues as event keys; show those as links to the events. */
 /** The places containing a location, outermost first; a broken or circular chain stops. */
 function containingPlaces(dataset: CampaignDataset, key: string): CampaignRecord[] {
   const places = campaignCollection(dataset, "locations").records,
@@ -893,21 +874,6 @@ function containingPlaces(dataset: CampaignDataset, key: string): CampaignRecord
   return chain;
 }
 
-function clueLinks(dataset: CampaignDataset, value: unknown): unknown {
-  if (!Array.isArray(value)) return value;
-  const events = campaignCollection(dataset, "events").records;
-  return value.map((clue) => {
-    const event =
-      typeof clue === "string" ? events.find((record) => record.key === clue) : undefined;
-    if (!event) return clue;
-    const name = (text(recordValue(event)["name"]) || event.key).replace(/[[\]\\]/gu, "");
-    return `[${name}](${recordHref(
-      campaignPages.find((page) => page.collection === "events")!,
-      event.key,
-    )})`;
-  });
-}
-
 interface ArticleSection {
   readonly heading: string;
   readonly body: string;
@@ -916,16 +882,14 @@ interface ArticleSection {
 function articleSections(value: Readonly<Record<string, unknown>>): readonly ArticleSection[] {
   const definitions: readonly (readonly [string, readonly string[]])[] = [
     [uiText("Overview"), ["description", "summary", "short"]],
-    [uiText("What is known"), ["known", "clues"]],
     [uiText("History"), ["history"]],
     [uiText("Details"), ["body", "note", "mapNotes"]],
-    [uiText("Open questions"), ["questions", "unknown"]],
   ];
   const seen = new Set<string>();
   const result: ArticleSection[] = [];
   for (const [heading, fields] of definitions) {
     for (const field of fields) {
-      const body = articleFieldMarkdown(value[field]);
+      const body = text(value[field]);
       if (body !== "" && !seen.has(body)) {
         seen.add(body);
         result.push(Object.freeze({ heading, body }));
@@ -944,10 +908,7 @@ function articleFacts(
   const fields = factDefinitions[collection] ?? [];
   const facts: Array<readonly [string, string | TemplateResult, string?]> = [];
   for (const [label, field, referenceCollection] of fields) {
-    const raw =
-      collection === "mysteries" && field === "solved"
-        ? investigationStatus(value).solved
-        : value[field];
+    const raw = value[field];
     const enumCategory = articleEnumCategory(collection, field);
     const result =
       enumCategory !== undefined
@@ -997,27 +958,6 @@ function printable(value: unknown): string {
   return "";
 }
 
-function articleFieldMarkdown(value: unknown): string {
-  const direct = text(value);
-  if (direct !== "") return direct;
-  if (!Array.isArray(value)) return "";
-  const lines = value.flatMap((candidate) => {
-    if (typeof candidate === "string") {
-      const line = candidate.trim();
-      return line === "" ? [] : [`- ${line.replace(/\r?\n/gu, "\n  ")}`];
-    }
-    if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) return [];
-    const item = candidate as Readonly<Record<string, unknown>>;
-    const question = text(item["text"]);
-    const answer = text(item["answer"]);
-    if (question === "") return [];
-    return [
-      answer === "" ? `- ${question}` : `- **${question}**\n  ${answer.replace(/\r?\n/gu, "\n  ")}`,
-    ];
-  });
-  return lines.join("\n");
-}
-
 const factDefinitions: Readonly<Record<string, readonly (readonly [string, string, string?])[]>> = {
   characters: [
     ["Species", "species"],
@@ -1040,12 +980,7 @@ const factDefinitions: Readonly<Record<string, readonly (readonly [string, strin
     ["Locations", "locations", "locations"],
     ["Leads to", "consequence", "events"],
   ],
-  mysteries: [
-    ["Priority", "priority"],
-    ["Solved", "solved"],
-    ["Characters", "characters", "characters"],
-    ["Locations", "locations", "locations"],
-  ],
+  mysteries: [],
   factions: [],
   pantheon: [
     ["Domain", "domain"],

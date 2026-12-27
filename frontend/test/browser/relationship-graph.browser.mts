@@ -54,6 +54,9 @@ after(async () => {
   await browser?.close();
   await server?.close();
 });
+const clues = (...people: string[]) =>
+  people.map((key) => ({ id: `clue-${key}`, text: "", collection: "characters", key }));
+
 async function fixture(
   t: TestContext,
   {
@@ -136,10 +139,10 @@ async function fixture(
         revision: 1,
         value: {
           name: "The Open Gate",
-          characters: ["ryn", "talia", "secret"],
-          priority: "kritická",
+          clues: clues("ryn", "talia", "secret"),
           questions: [
-            { text: "Who opened the northern gate?", answer: "An answer is not a preview" },
+            { text: "Where was the guard?", answer: "An answer is not a preview" },
+            { text: "Who opened the northern gate?", answer: "" },
           ],
         },
       },
@@ -148,11 +151,11 @@ async function fixture(
         revision: 1,
         value: {
           name: "The Mountain Veil",
-          characters: ["ryn", "mira"],
+          clues: clues("ryn", "mira"),
           questions: ["What waits beyond the mist?"],
         },
       },
-      { key: "unresolved", revision: 1, value: { name: "An Unresolved Question", characters: [] } },
+      { key: "unresolved", revision: 1, value: { name: "An Unresolved Question" } },
     ];
   }
   const context = await browser.newContext({
@@ -344,14 +347,15 @@ void test("click, keyboard and context actions navigate to exact character detai
   const { page } = await fixture(t);
   await node(page, "ryn").focus();
   await page.keyboard.press("Shift+F10");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Focus neighborhood", exact: true }).press("Enter");
   assert.match(page.url(), /\/graph\/relationships$/);
   assert.match(
     await node(page, "talia").locator(".cm-cloud").getAttribute("class").then(required),
     /cm-vfilter-dim/,
   );
+  await page.locator(".cm-filters > summary").click();
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await page.locator(".cm-filters > summary").click();
   await node(page, "ryn").focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/characters\/ryn$/);
@@ -363,7 +367,7 @@ void test("click, keyboard and context actions navigate to exact character detai
 
 void test("chip filters, relationship toggles, focus depth and faction hiding survive reload", async (t) => {
   const { page } = await fixture(t);
-  const search = page.getByRole("textbox", { name: "Filter graph", exact: true });
+  const search = page.getByRole("searchbox", { name: "Filter graph", exact: true });
   await search.fill("ryn");
   await search.press("Enter");
   assert.match(
@@ -371,9 +375,10 @@ void test("chip filters, relationship toggles, focus depth and faction hiding su
     /cm-vfilter-dim/,
   );
   await page.getByRole("button", { name: "Remove filter ryn", exact: true }).click();
-  await page.getByRole("button", { name: "Ally", exact: true }).click();
+  await page.locator(".cm-filters > summary").click();
+  await page.getByRole("checkbox", { name: "Ally", exact: true }).uncheck();
   assert.equal(await page.locator('[data-edge-key="edge-one"]').getAttribute("opacity"), "0.1");
-  await page.getByRole("button", { name: "Focus", exact: false }).click();
+  await page.getByRole("checkbox", { name: "Focus", exact: true }).check();
   await page.getByRole("slider", { name: "Neighborhood depth" }).fill("1");
   await node(page, "ryn").click();
   assert.match(
@@ -385,16 +390,14 @@ void test("chip filters, relationship toggles, focus depth and faction hiding su
     await node(page, "kael").locator(".cm-cloud").getAttribute("class").then(required),
     /cm-vfilter-dim/,
   );
-  await page.getByText("Legend & filters", { exact: true }).click();
   await page.getByRole("checkbox", { name: /The Watch/ }).uncheck();
   await node(page, "talia").waitFor({ state: "detached" });
   await page.reload();
   await node(page, "ryn").waitFor();
   assert.equal(await node(page, "talia").count(), 0);
-  assert.equal(
-    await page.getByRole("button", { name: "Ally", exact: true }).getAttribute("aria-pressed"),
-    "false",
-  );
+  assert.equal(await page.locator(".cm-filter-count").textContent(), "3");
+  await page.locator(".cm-filters > summary").click();
+  assert.equal(await page.getByRole("checkbox", { name: "Ally", exact: true }).isChecked(), false);
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
   await node(page, "talia").waitFor();
 });
@@ -621,7 +624,7 @@ void test("mode changes isolate filters and positions", async (t) => {
   assert.deepEqual(await typedPosition(page, "character", "ryn"), { x: -330, y: 0 });
   await typedNode(page, "character", "ryn").focus();
   await page.keyboard.press("ArrowRight");
-  const query = page.getByRole("textbox", { name: "Filter graph", exact: true });
+  const query = page.getByRole("searchbox", { name: "Filter graph", exact: true });
   await query.fill("ryn");
   await query.press("Enter");
   await switchMode(page, "mysteries");
@@ -648,7 +651,7 @@ void test("mode changes isolate filters and positions", async (t) => {
 void test("shared places and mysteries follow faction visibility and return with exact detail routes", async (t) => {
   const { page } = await fixture(t, { mixed: true });
   await switchMode(page, "factions");
-  await page.getByText("Legend & filters", { exact: true }).click();
+  await page.locator(".cm-filters > summary").click();
   await page.getByRole("checkbox", { name: /The Watch/ }).uncheck();
   await typedNode(page, "location", "outpost").waitFor({ state: "detached" });
   await typedNode(page, "location", "gate").waitFor();
@@ -665,7 +668,9 @@ void test("shared places and mysteries follow faction visibility and return with
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
   await typedNode(page, "mystery", "gate").focus();
   await page.keyboard.press("Shift+F10");
-  await page.getByRole("menuitem", { name: "Open detail", exact: true }).click();
+  await page.getByRole("menu").getByText("Focus neighborhood", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await typedNode(page, "mystery", "gate").press("Enter");
   await page.waitForURL(/\/mysteries\/gate$/);
 });
 
@@ -677,9 +682,11 @@ void test("same IDs in different collections keep separate cards, links and save
       revision: 1,
       value: { name: "Gatekeeper", faction: "watch" },
     });
-    fixtureRecord<{ characters: string[] }>(collection("mysteries"), "gate").value.characters.push(
-      "gate",
-    );
+    fixtureRecord<{ clues: unknown[] }>(collection("mysteries"), "gate").value.clues.push({
+      id: "gatekeeper",
+      collection: "characters",
+      key: "gate",
+    });
   });
   await switchMode(page, "mysteries");
   const mystery = typedNode(page, "mystery", "gate"),
@@ -996,8 +1003,9 @@ void test("a failed settled save keeps the final arrangement available for retry
 
 void test("hidden faction cards do not collide with the dragged card or change their saved positions", async (t) => {
   const { page } = await fixture(t, { reducedMotion: "no-preference" });
-  await page.getByText("Legend & filters", { exact: true }).click();
+  await page.locator(".cm-filters > summary").click();
   await page.getByRole("checkbox", { name: /The Watch/ }).uncheck();
+  await page.locator(".cm-filters > summary").click();
   await node(page, "talia").waitFor({ state: "detached" });
   await holdDrag(page, "ryn", 640, 350);
   await page.mouse.up();

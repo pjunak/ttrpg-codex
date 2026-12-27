@@ -218,13 +218,7 @@
         "description": {
           "type": "string"
         },
-        "known": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "unknown": {
+        "questions": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/question"

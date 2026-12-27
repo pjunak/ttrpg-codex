@@ -29,7 +29,7 @@ const pageQuickFacets: Readonly<Record<string, string>> = Object.freeze({
   characters: "roster",
   locations: "attitudes",
   events: "priority",
-  mysteries: "priority",
+  mysteries: "solved",
   pantheon: "alignment",
 });
 

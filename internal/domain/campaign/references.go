@@ -38,8 +38,8 @@ func (reference ReferenceField) Dependents() []string {
 	return append(append([]string(nil), reference.Placement...), reference.Clears...)
 }
 
-// Relationships (typed by settings) and companion owners (typed by ownerType)
-// are polymorphic and handled where they are used, not in this table.
+// Relationships (typed by settings), companion owners (typed by ownerType) and
+// the entries of a mystery's clues (typed by their collection) are polymorphic and handled where they are used, not in this table.
 var referenceFields = map[Collection][]ReferenceField{
 	Characters: {
 		{Field: "faction", Target: Factions, Kind: ReferenceOne, Reserved: []string{"neutral", "party"},
@@ -59,8 +59,7 @@ var referenceFields = map[Collection][]ReferenceField{
 		{Field: "mapParentId", Target: Locations, Kind: ReferenceOne, Placement: []string{"mapX", "mapY"}},
 	},
 	Mysteries: {
-		{Field: "characters", Target: Characters, Kind: ReferenceMany},
-		{Field: "locations", Target: Locations, Kind: ReferenceMany},
+		{Field: "related", Target: Mysteries, Kind: ReferenceMany},
 	},
 	HistoricalEvents: {
 		{Field: "characters", Target: Characters, Kind: ReferenceMany},

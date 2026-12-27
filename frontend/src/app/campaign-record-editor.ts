@@ -23,16 +23,13 @@ export interface CampaignEditorField {
     | "markdown"
     | "number"
     | "tags"
-    | "string-list"
     | "enum"
     | "reference"
     | "references"
     | "attitudes"
-    | "questions"
     | "rank-assignment"
     | "rank-chains"
     | "location-roles"
-    | "boolean"
     | "owner";
   readonly maximumLength: number;
   readonly maximumItems?: number;
@@ -435,7 +432,7 @@ export function prepareCampaignRecordDelete(
   };
 }
 
-export function createCampaignRecordKey(name: string, token = randomToken()): string {
+export function createCampaignRecordKey(name: string, token = createToken()): string {
   const slug =
     name
       .normalize("NFKD")
@@ -600,22 +597,6 @@ const editorFields: Readonly<
     }),
     field("tags", "Tags", { kind: "tags", maximumLength: 100, maximumItems: 100 }),
     description,
-    field("known", "Known facts", {
-      kind: "string-list",
-      maximumLength: 10_000,
-      maximumItems: 500,
-      get help() {
-        return uiText("Write one fact per line.");
-      },
-    }),
-    field("unknown", "Open questions", {
-      kind: "questions",
-      maximumLength: 10_000,
-      maximumItems: 500,
-      get help() {
-        return uiText("An answer closes a question without erasing the original thread.");
-      },
-    }),
   ]),
   locations: Object.freeze([
     name,
@@ -691,40 +672,7 @@ const editorFields: Readonly<
     field("tags", "Tags", { kind: "tags", maximumLength: 100, maximumItems: 100 }),
     description,
   ]),
-  mysteries: Object.freeze([
-    name,
-    field("priority", "Priority", { browse: true }),
-    field("solved", "Solved", { kind: "boolean" }),
-    description,
-    field("clues", "Clues", {
-      kind: "string-list",
-      maximumLength: 10_000,
-      maximumItems: 500,
-      get help() {
-        return uiText("Write one clue per line.");
-      },
-    }),
-    field("characters", "Characters", {
-      kind: "references",
-      referenceCollection: "characters",
-      maximumItems: 500,
-    }),
-    field("locations", "Locations", {
-      kind: "references",
-      referenceCollection: "locations",
-      maximumItems: 500,
-    }),
-    field("questions", "Questions and answers", {
-      kind: "questions",
-      maximumLength: 10_000,
-      maximumItems: 500,
-      get help() {
-        return uiText(
-          "Keep the question after its answer is discovered so the investigation remains readable.",
-        );
-      },
-    }),
-  ]),
+  mysteries: Object.freeze([name, description]),
   factions: Object.freeze([
     name,
     field("badge", "Icon", { maximumLength: 100, control: "icon" }),
@@ -824,7 +772,6 @@ function applyEditorField(
       return;
     }
     case "tags":
-    case "string-list":
       value[field.key] = normalizedStringArray(raw, field);
       return;
     case "reference": {
@@ -876,9 +823,6 @@ function applyEditorField(
       value[field.key] = selected;
       return;
     }
-    case "questions":
-      value[field.key] = normalizedQuestions(raw, field);
-      return;
     case "rank-chains":
       value[field.key] = normalizedRankChains(raw, current[field.key], field);
       return;
@@ -903,10 +847,6 @@ function applyEditorField(
       value["rank"] = rank;
       return;
     }
-    case "boolean":
-      if (typeof raw !== "boolean") throw invalidEdit();
-      value[field.key] = raw;
-      return;
     case "owner": {
       if (typeof raw !== "string") throw invalidEdit();
       const option = ownerOptions(campaign).find(({ value: candidate }) => candidate === raw);
@@ -1141,16 +1081,6 @@ function prepareRelationshipMutations(
   // less useful generic request error.
   if (mutations.length > 499) throw invalidEdit();
   return Object.freeze(mutations);
-}
-
-function normalizedQuestions(raw: unknown, field: CampaignEditorField): Record<string, string>[] {
-  if (!Array.isArray(raw) || raw.length > (field.maximumItems ?? 500)) throw invalidEdit();
-  return raw.flatMap((candidate) => {
-    if (!isRecord(candidate)) throw invalidEdit();
-    const text = boundedLine(candidate["text"], field.maximumLength);
-    const answer = boundedLine(candidate["answer"], 100_000);
-    return text === "" ? [] : [{ text, answer }];
-  });
 }
 
 function normalizedRankChains(
@@ -1491,6 +1421,7 @@ function invalidEdit(): CampaignRecordEditError {
   return new CampaignRecordEditError("invalid", "record edit is invalid");
 }
 
-function randomToken(): string {
+/** A short random name for something stored inside an entry. */
+export function createToken(): string {
   return crypto.randomUUID().replaceAll("-", "").slice(0, 12);
 }

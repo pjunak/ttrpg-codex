@@ -1,11 +1,12 @@
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
-import type { CampaignEnumDeleteMutation } from "../core/campaign-mutations.js";
+import type { CampaignEnumDeleteMutation, CampaignRestore } from "../core/campaign-mutations.js";
 import type { CampaignAppearanceSaveDetail } from "./campaign-appearance.js";
 import type { BrandingSaveDetail } from "./campaign-branding.js";
 import type { CampaignIconPacksSaveDetail } from "./campaign-icon-packs.js";
 import type { CampaignIdentitySaveDetail } from "./campaign-identity.js";
 import type { CampaignLanguageSaveDetail } from "./campaign-language.js";
 import type { MapSaveDetail, MapUploadDetail } from "./campaign-map.js";
+import type { NotebookWrite } from "./campaign-notebook.js";
 import type { CampaignPartySaveDetail } from "./campaign-party.js";
 import type { CampaignPreparationSaveDetail } from "./campaign-preparation.js";
 import type {
@@ -25,6 +26,10 @@ export interface CampaignWrites {
   readonly "record-delete": CampaignRecordDeleteDetail;
   /** Chosen fields of one record, as inline edits send them. */
   readonly "record-patch": CampaignCharacterPatch;
+  /** One note of the players' notebook, saved into the newest version of its entry. */
+  readonly notebook: NotebookWrite;
+  /** An earlier version of an entry, or a deleted entry, put back. */
+  readonly restore: CampaignRestore;
   readonly enum: CampaignEnumSaveDetail;
   readonly "enum-starter": CampaignEnumStarterDetail;
   readonly "enum-delete": CampaignEnumDeleteMutation;
