@@ -112,29 +112,40 @@ and bounded return destinations. Real-host tests cover every preset, sign-in,
 Save/Cancel/Back, source deletion, private factions, keyboard card editing, stale
 edits, preserved collection views, desktop/phone and translated actions.
 
-## Investigations
+## The notebook
 
-Mystery cards, article facts and the Solved facet derive the same effective
-status: the manual flag is true, or a nonempty question set has nonblank answers
-for every question. An empty mystery stays open. Whitespace answers stay open,
-and reading never rewrites the stored manual flag. The editor continues to edit
-that manual override independently of derived status.
+Every entry page ends with its questions. A mystery's page also has theories,
+clues and related mysteries ([ADR-0012](../decisions/0012-players-notebook.md)).
+Notes are added and changed in one line (`codex-note-line`): Enter saves,
+Shift+Enter starts a new line, Escape gives up, and a line that could not be
+saved stays with the reason beneath it. Each note has a small ⋯ menu, which a
+right-click on the note also opens.
 
-The Mysteries collection also contains a combined unanswered-question queue from
-mysteries and character unknowns. Its separate, accent-insensitive search matches
-source names, questions and answers; collection filters apply to the mystery
-cards. Answer history expands the currently recorded answers, not a revision
-history. Open/total counts describe the matching questions. A manually solved
-mystery's unanswered questions remain visible in the queue.
+A question belongs to one entry; an answer closes it and moves it below the
+open ones. **Turn into a mystery** creates a mystery named by the question,
+with the entry as its first clue, and removes the question. A theory is open,
+accepted or ruled out. A clue is a text, a link to an entry, or both; it sits
+under one theory or under the whole mystery, and counts for the theory until
+its menu says **Counts against the theory**. A mystery is solved when a theory
+is accepted, which the cards, the page and the Solved filter all read.
 
-Sources link to exact records and signed-in editors can return from the normal
-record form to Mysteries. The queue uses only the authorized
-dataset, so private questions stay out of the player view. Live dataset replacement refreshes the queue
-without replacing its search input.
+**Use as clue** in any entry's menu adds that entry to a mystery or one of its
+theories. An entry used so lists the mysteries under **Clue in mysteries**. The
+Mysteries page ends with the open questions of every entry the reader may see,
+with an accent-insensitive search once there are more than eight.
 
-Pure tests cover derived/manual/empty status, whitespace and historical question
-shapes, source immutability, effective facet counts and Czech search. Real-host desktop/phone tests cover articles, cards, source editing
-and Cancel, manual overrides, answers, role filtering and Czech labels.
+`campaign-notebook.ts` holds the rules. A note is applied to the latest version
+of its record and retried when someone else saved first, so two people can
+write on the same mystery. Notes hold at most 10,000 characters.
+
+## Entry history
+
+**More → History** in an entry's menu lists its versions, newest first: when,
+whether a player or the DM saved it, and which fields changed, with the text
+before and after. **Restore** puts an earlier version back as a new one.
+**Recently deleted** under every collection lists deleted entries that can be
+restored. Players see neither what the DM deleted nor versions that were hidden
+from them. Changes from before this feature have no author.
 
 ## Record context menus
 
@@ -144,19 +155,22 @@ record. The keyboard menu key and Shift+F10 open it on the focused link, and a
 touch long-press does the same. Shift+right-click and text fields keep the
 browser's own menu.
 
-Everyone gets Open, Open in new tab, Copy link and Copy wiki link (`[[Name]]`).
-Editors also get Edit and actions that use the same field rules as the editor:
+Cards and page headers show the same menu behind a round ⋯ button
+(`record-menu-button.ts`). Readers get Open, Open in new tab, Copy link and Copy
+wiki link (`[[Name]]`). **Open** is left out where a click already opens the
+entry. Editors get:
 
-| Record | Actions |
+| Row | Contents |
 | --- | --- |
-| Character | Status, faction, current location, attitudes, add to an event, link to a mystery |
-| Location | Add a character, event or sub-location here; show or place on map; contained in; connected locations; attitudes; add to an event |
-| Faction | Add or remove members, new member |
-| Event | Characters, locations, show or place on map |
-| Mystery, history | Characters, locations |
+| Edit | The full form |
+| Ask a question | One line, saved on the entry |
+| Use as clue | A mystery, then the mystery or one of its theories, or a new mystery |
+| Set | Character: status, faction, rank, current location, attitudes. Location: contained in, attitudes. Event: priority, leads to |
+| Link | Character: relationship, events. Location: connections, events, new character, event or sub-location here. Faction: members, new member. Event: characters, locations. Mystery: related mysteries |
+| More | Open in new tab, copy, show or place on map, History |
+| Reveal or Hide, Obsidian | For the DM |
 
-Characters also get **Rank** (their faction's rank chains) and
-**Relationship**, a submenu of relationship types and then targets; a checked
+**Rank** follows the faction's rank chains. **Relationship** is a submenu of relationship types and then targets; a checked
 target removes that relationship and the others are kept.
 
 Views add their own actions after the record's:
@@ -178,9 +192,7 @@ at the element under the pointer (`app/context-menu-request.ts`).
 Long lists are searchable submenus; current values show as check marks or a
 trailing detail. Writes go through the in-place patch path (one field, current
 revision, conflicts reported) and confirm with a short notice. While another
-edit is open or saving, write actions are disabled with the reason. The menu
-leaves clues and questions alone while that model is
-[undecided](../design/knowledge-and-investigation.md).
+edit is open or saving, write actions are disabled with the reason.
 
 ## Compact reading and save feedback
 
@@ -188,13 +200,11 @@ Record and character pages share one page bar. Breadcrumbs on the left lead to
 the collection (or the timeline for events, or the page a record was opened
 from) and, for places, through the places containing them; on a phone only the
 nearest one stays, as a back link. The actions sit in the top-right corner of
-the screen: save feedback, the DM/player version switch, **Edit** on record pages,
-and More actions (on characters **Edit wiki**, **Edit all fields**, Portrait and
-Visibility; on other records Picture for factions and Visibility; for linked
-versions **Unlink versions**). Menus and notes they open float below them, so
-the bar never pushes the article down. Portrait, picture and visibility panels
-open under the masthead, and a faction's emblem carries its own pencil, like a
-character's portrait. Record, collection, search and settings pages share one centred
+the screen: save feedback, who sees the entry (for the DM), **Edit** on record
+pages and the entry's ⋯ menu. A character edits in place, so its full form is
+**Edit** in that menu; the pencil beside **Overview** opens the text. Menus float
+below the bar, so it never pushes the article down. A character's portrait and a
+faction's emblem carry their own pencil, whose panel opens under the masthead. Record, collection, search and settings pages share one centred
 frame.
 
 Missing artwork uses a compact identity mark in article mastheads. Character
@@ -213,9 +223,8 @@ Facts edit in place on record pages, the character profile and the dashboard,
 all with one inline field. A value reads as text and shows a pencil on hover or
 focus; activating it turns it into a control with the same typography. Enter or
 ✓ saves and Escape or ✕ restores the saved value. Each field also saves in one
-of three ways: when focus leaves it (record and profile facts, known facts and
-questions), after a short pause while typing (a character's current
-circumstances and question answers, where Escape saves instead), or only when
+of three ways: when focus leaves it (record and profile facts), after a short pause while typing (a character's current
+circumstances, where Escape saves instead), or only when
 asked (the campaign name and tagline, with labelled Save and Cancel; Cancel
 asks before discarding a change). Choices save when picked, and lists of twelve
 or more become a searchable combobox. Multi-value references (connections,
@@ -227,8 +236,7 @@ the portrait's own pencil), visibility, rank, attitudes, relationships and
 location roles open beside what they edit, not below the article.
 
 The page showing a field keeps its draft, so the draft survives the field
-moving or the page re-rendering; a profile's known facts and its open questions
-each share one draft for the whole list, which saves as a whole. A draft keeps
+moving or the page re-rendering. A draft keeps
 the record it started from and saves one value at a time: text typed while a
 save runs is saved after it. A rejected save keeps the field open with Retry,
 or after a conflict with **Keep my draft** (continue over the current value)
@@ -245,8 +253,11 @@ records and the dedicated Party page are unchanged.
 
 Search, sort, direction, grouping and the **Filters** menu share one toolbar
 line, and every change applies immediately while keeping focus and open record
-drafts. Mysteries also has a keyboard-accessible shortcut to the combined
-question queue.
+drafts.
+
+A new entry's form asks for its name, title and description (and visibility for
+the DM); everything else is under **More details**, which is open when the form
+was filled from an Obsidian note.
 
 Host forms label unsaved changes, pending saves and failures near Save/Cancel;
 a failed save shows its message beside the editor that asked, and the app-wide

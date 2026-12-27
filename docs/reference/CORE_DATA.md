@@ -161,6 +161,27 @@ DM an Obsidian link that searches the vault for the note whose `site` property
 is `<collection>/<key>`. Notes carry that property; the site stores no path, so
 moving or renaming a note keeps the link.
 
+### Notebook fields and history
+
+Any page record may hold `questions` (`[{text, answer}]`); an answer closes a
+question. A mystery also holds `theories` (`[{id, text, state}]`, where `state`
+is empty, `accepted` or `ruledOut`), `clues`
+(`[{id, text, theory, against, collection, key}]`) and `related` (mystery keys).
+Only `id` and `text` are always present. A clue whose entry is hidden is left
+out of the public projection and kept when a player saves the mystery. Deleting
+the entry leaves the clue's words, or the entry's name if it had none; a clue
+about an entry hidden from players goes with it
+([ADR-0012](../decisions/0012-players-notebook.md)).
+
+`campaign_record_history` (migration 0033) keeps each record's last 50 versions
+with their time and the writer's role. Signed-in clients read it through:
+
+| Route | Behaviour |
+| --- | --- |
+| `GET /api/campaign/history/{collection}/{key}` | The entry's versions the reader may see, newest first, each projected for the reader |
+| `GET /api/campaign/deleted` | Entries that are deleted now, newest first |
+| `POST /api/campaign/history/restore` | Writes a version's value back as a new version, through the ordinary mutation policy |
+
 ### Private location notes
 
 The retained location field `notes` is DM-owned Markdown, separate from
@@ -257,7 +278,7 @@ reference, and revision policy; browser validation is only an earlier usability
 boundary.
 
 The TypeScript archive editors cover the nested campaign shapes that are
-not useful as generic text fields: question/answer ledgers, faction rank chains,
+not useful as generic text fields: faction rank chains,
 character rank assignments and location roles, and character relationships.
 Relationship source, target, and type changes are prepared as one compound
 delete/put transaction because those three fields form the record identity.
@@ -267,10 +288,9 @@ preservation policy.
 
 Character profiles support direct, independent edits. Short values confirm on
 Enter or blur and cancel on Escape; choices save when selected. Circumstances
-and question answers save after a 700 ms pause, retain failed drafts, and expose
-Undo. Wiki text and compound relationship, rank, location-role, portrait and
+save after a 700 ms pause, retain failed drafts, and expose Undo. Wiki text and compound relationship, rank, location-role, portrait and
 visibility changes keep explicit local Save/Cancel controls. The existing full
-form remains available under More actions in the page bar, and creation still uses that form.
+form is **Edit** in the page's ⋯ menu, and creation uses a short version of it.
 
 Each independent draft retains its opening record. Before writing, the client
 compares the touched fields and their dependencies against the latest visible
@@ -379,11 +399,12 @@ view rather than binding to a different record that happens to share a key.
 The graph never loads a second, independently authorized record cache.
 
 `projectCampaignGraph` adds faction hubs, member command chains, deduplicated
-places from members' location/role fields, and mystery participation. Only
+places from members' location/role fields, and mysteries with the characters
+their clues point to and their related mysteries. Only
 command-chain roots connect directly to their faction hub. Party and neutral
-characters remain visible without faction hubs. Mystery cards and involved
-characters share the first question's text, accepting both stored strings and
-`{text, answer}` objects without displaying the answer as a question. A shared
+characters remain visible without faction hubs. A mystery's card, and the
+characters its clues point to, show its accepted theory or else its first open
+question. A shared
 place or mystery hides only when all its linked factions are hidden; unlinked
 cards remain available. Every card opens its collection-specific detail.
 

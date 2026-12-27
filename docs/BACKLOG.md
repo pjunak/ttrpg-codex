@@ -24,6 +24,11 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 ## Next
 
+- **Evaluate the simpler website and notebook** `ttrpg-codex`,
+  `ttrpg-companion` — Built and waiting for the owner to try it; what to try
+  and what may change is in the
+  [design note](design/simpler-website-and-notebook.md). **Done when** the
+  points raised are fixed and the note is deleted.
 - **Split the rules into an open and a private add-on** `addon-dnd-5.5e-srd`,
   `addon-dnd-2024-compendium`, `addon-dnd-engine`, `ttrpg-codex` — The open
   Compendium (SRD 5.2.1 and the browser) is built and keeps the add-on ID
@@ -37,14 +42,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   site and compare every saved character; (5) compare the data with a pinned
   release of Foundry's D&D system and list differences for review.
   **Done when** a site runs both add-ons with unchanged characters.
-- **Shorter record menu, also as a button** `ttrpg-codex` — A character's
-  right-click menu has up to 15 rows. Group it by context into Edit, Reveal or
-  Hide, **Set** (status, faction, rank, location, attitudes), **Link**
-  (relationship, event, mystery), **Obsidian** and **Copy**, and drop **Open**
-  where a click already opens the entry (keep Open in new tab, which replaces
-  the browser's own). A visible "⋮" button on cards and headers opens the same
-  menu, so nothing is reachable by right-click alone. Mind Palace uses the
-  shared menu instead of its own.
 - **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
   open a list of the hidden entries, where several can be ticked and revealed
   in one save. Use Hidden/Visible everywhere instead of "DM only"/"Public".
@@ -57,12 +54,9 @@ not obvious. Move an entry between sections instead of duplicating it.
   site holds a value; until then a leftover value would become public.
 - **Safer recovery** `ttrpg-codex` — Copy the database before a migration, and
   count manual recovery points apart from automatic ones, which push them out
-  today.
-- **Entry history** `ttrpg-codex` — Players may edit and delete every visible
-  entry, but no earlier version is kept. Record whether a player or the DM made
-  each change, when, and which fields; show it on the entry and restore an
-  earlier version or a deleted entry. Hidden entries stay out of the players'
-  history. Before the players' notebook.
+  today. Convert a campaign file downloaded before a migration when it is
+  imported; today its old fields (such as a character's known facts) stay
+  stored but unseen.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew. After the rules split, which changes the Compendium list.
@@ -204,12 +198,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 > decision is recorded here or as an [ADR](decisions/). Bug fixes that keep
 > current behaviour are fine.
 
-- **Knowledge and investigation model** `ttrpg-codex` — Mystery clues (many
-  are bare event keys) and characters' *open questions* / *what is known* (also
-  shown in Mind Palace and the unanswered-questions list). The owner wants a
-  notebook for the players' own content, apart from the vault. Current
-  behaviour, the proposal and the questions to answer are in the
-  [design note](design/knowledge-and-investigation.md).
 - **Previous add-on build after updates** `ttrpg-codex` — Cleanup removes the
   old build and its recovery data right after an update, so only a full backup
   can undo damage done by the new version. Decide whether to keep one previous
@@ -228,8 +216,9 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   ([how](../examples/addons/AUTHORING.md#language-packs)).
 - **Theme Mind Palace** `ttrpg-codex` — Mind Palace keeps Classic colours in
   `relationship-graph.css` (exempt from the style check) and in
-  `campaign-graph*.ts`, so Moonlit shows it brown. Move them to tokens once its
-  design is decided.
+  `campaign-graph*.ts`, so Moonlit shows it brown. Move them to tokens.
+- **A board for one mystery** `ttrpg-codex` — Mind Palace opens on one mystery
+  with its theories, clues and questions. Only once players use mysteries.
 - **Finish typing the rules paths** `addon-dnd-engine`,
   `addon-dnd-character-sheets` — Rules-engine 6 returns typed results, but the
   Engine's internal decisions map still reads records field by field, its

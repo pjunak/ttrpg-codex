@@ -1,7 +1,7 @@
 # Documentation
 
 Start with the guide for your task. References describe how things work now;
-the backlog lists future work; design notes hold open questions. Links to add-on repositories assume they are
+the backlog lists future work; design notes hold open questions and work the owner is evaluating. Links to add-on repositories assume they are
 checked out next to this one.
 
 ## Run a campaign site
@@ -47,7 +47,6 @@ then the [API reference](../examples/addons/API_V3.md) and the
 | Accepted design decisions and their reasons | [decisions/](decisions/) ([template](decisions/TEMPLATE.md)) | Kept current; edit or delete when the decision changes |
 | A plan for the change in progress | `plans/` (git-ignored) | Deleted when the change lands |
 
-Currently undecided: the
-[knowledge and investigation model](design/knowledge-and-investigation.md)
-(mystery clues, character facts and open questions, Mind Palace). Leave that
-area as it is until the owner decides.
+Being evaluated: the
+[simpler website and the players' notebook](design/simpler-website-and-notebook.md),
+with the reasoning, the rejected ideas and what to try.

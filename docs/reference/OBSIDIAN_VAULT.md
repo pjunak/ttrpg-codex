@@ -57,7 +57,6 @@ The grouping and sorting are remembered in the browser for each kind of entry.
 | An artifact's `holder` and `location`; a deity's `domain`, `symbol` and `alignment`; an event's `start`, `end`, `characters` and `locations` | The matching field; a list is offered only when all of it is on the site |
 | `tags` | Tags, unticked at first |
 | Text under each heading | A part to tick, joined into the description |
-| A **Known** section that is a plain list | Known facts of a character |
 | Pictures | Offered as the portrait or faction picture |
 | `[[Link]]` to a note with an entry | A link to that entry |
 | Any other link | Its words only |

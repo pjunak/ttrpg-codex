@@ -85,7 +85,8 @@ docs/                 Operator guide, architecture, references, backlog
   and subsystem references (`docs/reference/`).
 - [docs/BACKLOG.md](docs/BACKLOG.md): the only task list for the host and the
   first-party add-ons. Temporary plans go in the ignored `docs/plans/`.
-- [docs/design/](docs/design/): problems the owner has not decided yet. Do not
+- [docs/design/](docs/design/): problems the owner has not decided yet, and
+  work built and waiting for the owner's evaluation. Do not
   redesign an area marked **Undecided** or change its data; ask first.
 - [docs/decisions/](docs/decisions/): accepted design decisions, kept current.
   When a decision changes, edit or delete its entry; Git keeps the history.
