@@ -102,6 +102,13 @@ one, so nothing moves by itself. To get the short menu: Settings → Sidebar,
 hide Companions and Mind Palace, and show The party, which both sites hide
 today.
 
+### The phone app
+
+The app reads the same notes: questions on any entry, a mystery's theories with
+their clues, related mysteries, and on an entry the mysteries it is a clue in.
+Writing stays on the website, which works on a phone. The app no longer shows a
+mystery's priority.
+
 ## What happens to existing data
 
 Migration 0034 converts records and recovery points in place:
