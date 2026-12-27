@@ -65,31 +65,31 @@ its first question only
   type, and "case" is not used.
 - A question can be pinned to any entry. A clue connects a theory or a mystery
   to something the players consider evidence, with their own text.
+- A clue counts for its theory; it can be switched to against once it exists.
+- Few buttons and few ways to take a note matter more than completeness.
+  Players who feel overwhelmed will ignore the website.
 
 ## Proposal under discussion
 
-| Part | What it is | Where it lives |
+| Part | What it is | Where it is added |
 | --- | --- | --- |
-| Mystery | Something the party investigates, with its own page and board | On its own |
-| Theory | A possible answer to a mystery | In one mystery, or unsorted |
-| Clue | Evidence: an entry, a text, or both | In a mystery; for or against any of its theories |
-| Question | One unknown with a short answer | Pinned to one or more entries, mysteries included |
+| Mystery | Something the party investigates | Needs only a name |
+| Theory | A possible answer to a mystery | On its mystery |
+| Clue | Evidence: an entry, a text, or both | On a theory or a mystery, or "Use as clue" on an entry |
+| Question | One unknown with a short answer | On any entry, mysteries included |
 
-- **Any order:** a theory, clue or question may exist first and wait in an
-  "Unsorted" list. A question can be turned into a mystery and keeps its links.
-- **Clues are written once.** A clue added to a theory also appears in its
-  mystery, and each theory of that mystery marks it as for, against or unsure.
-  Another theory or a solved mystery can be the evidence too.
-- **Solving is the players' decision:** accepting a theory solves the mystery.
-  Answering all its questions no longer does. Ruled-out theories stay readable.
-- **Mysteries link to each other** with one kind of link, "Related", and an
-  optional sentence. There are no parent mysteries. The page also suggests
-  mysteries that share people, places or factions.
-- **Mind Palace** is the board of one mystery: theories are cards, clues are
-  lines from the evidence to a theory with their text on the line (a slip when
-  there is no entry), questions are badges on what they are pinned to.
-- **Added where the player is:** from the notebook, the record menu, or session
-  notes on the phone.
+- **Always one line of text and Enter**, never a form. Type, state and links
+  come from the place it is added; anything else is changed afterwards.
+- **Nothing is unsorted:** every theory, clue and question has a place. A
+  question that grows can be turned into a mystery.
+- **A clue belongs to one theory or mystery.** For or against is one switch on
+  the clue; there is no third value and no marking per theory.
+- **A theory is accepted or ruled out.** Accepting one solves the mystery;
+  answered questions no longer do.
+- **Mysteries link to each other** with a plain "Related" link.
+- **A mystery's people and places** come from its clues and questions, so its
+  form loses those lists, the priority and the solved switch.
+- **Mind Palace** becomes the board of one mystery, built last.
 - **Entry history** is needed first. Players can already edit and delete any
   visible entry, but the site keeps only the latest change summary, a session
   ID instead of player or DM, and no earlier version to restore.
@@ -97,7 +97,7 @@ its first question only
 ## Questions to answer
 
 1. Does the owner agree with the proposal above, and with a mockup of it?
-2. Do character facts (`known`) stay a list on the character?
+2. Do character facts (`known`) move into the character's description?
 3. How do existing records migrate without losing anything (event-key clues,
    answered questions, unknown fields), and what does the reviewed migration
    look like?
