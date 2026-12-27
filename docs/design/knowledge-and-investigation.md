@@ -53,35 +53,52 @@ its first question only
 - Mind Palace has its own context menu instead of the shared record menu, with
   a fixed size and no type-ahead or submenus.
 
+## Decided by the owner
+
+- The area is the **players' notebook**: what the party thinks, not what is
+  true. It stays apart from the DM's vault, and the DM may add to it.
+- Players edit everything they can see, including each other's notes and
+  entries the DM created, and create new entries.
+- The site does not track which person wrote something, only whether it was a
+  player or the DM, what changed and when.
+- The parts are mysteries, questions, theories and clues. There is no "plan"
+  type, and "case" is not used.
+- A question can be pinned to any entry. A clue connects a theory or a mystery
+  to something the players consider evidence, with their own text.
+
 ## Proposal under discussion
 
-The area is the **players' notebook**: what the party thinks, not what is true.
-It stays apart from the DM's vault, and the DM may add to it.
+| Part | What it is | Where it lives |
+| --- | --- | --- |
+| Mystery | Something the party investigates, with its own page and board | On its own |
+| Theory | A possible answer to a mystery | In one mystery, or unsorted |
+| Clue | Evidence: an entry, a text, or both | In a mystery; for or against any of its theories |
+| Question | One unknown with a short answer | Pinned to one or more entries, mysteries included |
 
-- **One kind of note** with a type: clue, question, theory or plan. It has a
-  text, links to any entries it is about, an optional author and a state (open,
-  answered, dropped).
-- **Cases** group notes ("Who hurt Tom?"). Today's mysteries become cases. A
-  note may belong to no case yet.
-- **Added where the player is:** from the notebook, the record menu ("Note
-  about this"), or session notes on the phone. The author is a player character
-  chosen once per device, because all players share one password.
-- **Answering** a question keeps it with its answer; proving a theory marks it
-  confirmed. Nothing is deleted by being wrong.
-- **Mind Palace** is the board of one case: its notes and the entries they link
-  to, with lines between them. Its layout is shared.
-- **The DM** hands out a clue the same way; it is marked as coming from the DM.
-- Profiles show the notes linked to a character in place of their own list of
-  open questions.
+- **Any order:** a theory, clue or question may exist first and wait in an
+  "Unsorted" list. A question can be turned into a mystery and keeps its links.
+- **Clues are written once.** A clue added to a theory also appears in its
+  mystery, and each theory of that mystery marks it as for, against or unsure.
+  Another theory or a solved mystery can be the evidence too.
+- **Solving is the players' decision:** accepting a theory solves the mystery.
+  Answering all its questions no longer does. Ruled-out theories stay readable.
+- **Mysteries link to each other** with one kind of link, "Related", and an
+  optional sentence. There are no parent mysteries. The page also suggests
+  mysteries that share people, places or factions.
+- **Mind Palace** is the board of one mystery: theories are cards, clues are
+  lines from the evidence to a theory with their text on the line (a slip when
+  there is no entry), questions are badges on what they are pinned to.
+- **Added where the player is:** from the notebook, the record menu, or session
+  notes on the phone.
+- **Entry history** is needed first. Players can already edit and delete any
+  visible entry, but the site keeps only the latest change summary, a session
+  ID instead of player or DM, and no earlier version to restore.
 
 ## Questions to answer
 
-1. Are clues references to records (events, locations, characters), prose, or
-   typed entries that can be either?
-2. Should character facts and questions stay on characters, move to mysteries,
-   or become their own linked records?
-3. How should Mind Palace and the questions list present an investigation?
-4. How do existing records migrate without losing anything (event-key clues,
+1. Does the owner agree with the proposal above, and with a mockup of it?
+2. Do character facts (`known`) stay a list on the character?
+3. How do existing records migrate without losing anything (event-key clues,
    answered questions, unknown fields), and what does the reviewed migration
    look like?
 

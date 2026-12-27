@@ -58,6 +58,11 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Safer recovery** `ttrpg-codex` — Copy the database before a migration, and
   count manual recovery points apart from automatic ones, which push them out
   today.
+- **Entry history** `ttrpg-codex` — Players may edit and delete every visible
+  entry, but no earlier version is kept. Record whether a player or the DM made
+  each change, when, and which fields; show it on the entry and restore an
+  earlier version or a deleted entry. Hidden entries stay out of the players'
+  history. Before the players' notebook.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew. After the rules split, which changes the Compendium list.
