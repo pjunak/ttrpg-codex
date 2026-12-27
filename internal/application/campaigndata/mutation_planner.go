@@ -265,11 +265,16 @@ func (planner *mutationPlanner) hidden() hiddenRecords {
 }
 
 func (planner *mutationPlanner) visibleIdentityIDs() map[campaign.Collection]map[string]struct{} {
+	return planner.identityIDs(true)
+}
+
+// identityIDs lists the entries that can be referred to, or only those players see.
+func (planner *mutationPlanner) identityIDs(publicOnly bool) map[campaign.Collection]map[string]struct{} {
 	result := make(map[campaign.Collection]map[string]struct{}, len(identityCollections))
 	for _, collection := range identityCollections {
 		result[collection] = make(map[string]struct{})
 		for _, record := range planner.records(collection) {
-			if record.Visibility != campaign.VisibilityPublic {
+			if publicOnly && record.Visibility != campaign.VisibilityPublic {
 				continue
 			}
 			result[collection][record.Key] = struct{}{}
@@ -278,7 +283,7 @@ func (planner *mutationPlanner) visibleIdentityIDs() map[campaign.Collection]map
 	return result
 }
 
-func (planner *mutationPlanner) transaction(actorID string) (campaign.Transaction, error) {
+func (planner *mutationPlanner) transaction(actorID string, role WriteRole) (campaign.Transaction, error) {
 	if err := planner.prepareActivity(); err != nil {
 		return campaign.Transaction{}, err
 	}
@@ -320,7 +325,7 @@ func (planner *mutationPlanner) transaction(actorID string) (campaign.Transactio
 			len(mutations),
 		)
 	}
-	return campaign.Transaction{ActorID: actorID, Mutations: mutations}, nil
+	return campaign.Transaction{ActorID: actorID, Role: campaign.Role(role), Mutations: mutations}, nil
 }
 
 func (planner *mutationPlanner) receipt(commit campaign.Commit) campaign.Commit {

@@ -28,9 +28,33 @@ type Mutation struct {
 	ExpectedRevision int64
 }
 
+// Role says whether the DM or a player made a change. It is empty when unknown.
+type Role string
+
+const (
+	RoleUnknown Role = ""
+	RoleDM      Role = "dm"
+	RolePlayer  Role = "player"
+)
+
 type Transaction struct {
 	ActorID   string
+	Role      Role
 	Mutations []Mutation
+}
+
+// Version is a stored version of a record. A deletion holds the record as it
+// was before.
+type Version struct {
+	Collection Collection
+	Key        string
+	Revision   int64
+	Deleted    bool
+	Value      json.RawMessage
+	Visibility Visibility
+	Role       Role
+	CommitID   int64
+	At         time.Time
 }
 
 type MutationResult struct {

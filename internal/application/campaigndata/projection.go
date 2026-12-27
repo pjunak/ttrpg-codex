@@ -150,12 +150,7 @@ func closeRecord(
 	}
 
 	value, err := transformObject(record.Value, func(value map[string]any) {
-		for _, reference := range campaign.ReferenceFields(record.Collection) {
-			hideUnavailableReference(value, reference, ids[reference.Target])
-		}
-		if record.Collection == campaign.Companions {
-			closeCompanionOwner(value, ids)
-		}
+		closeReferences(record.Collection, value, ids)
 		authoredText(value, func(_, text string) string { return hidden.unlink(text) })
 		projectActivity(value, ViewPublic)
 	})

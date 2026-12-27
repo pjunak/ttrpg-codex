@@ -28,6 +28,7 @@ type Config struct {
 	CampaignData             CampaignData
 	CampaignMutations        CampaignMutations
 	CampaignWriter           CampaignMutationAuthorizer
+	CampaignHistory          CampaignHistory
 	CampaignEnums            CampaignEnums
 	CampaignEnumWriter       CampaignMutationAuthorizer
 	BackupBundles            BackupBundles
@@ -69,6 +70,7 @@ type server struct {
 	campaignData             CampaignData
 	campaignMutations        CampaignMutations
 	campaignWriter           CampaignMutationAuthorizer
+	campaignHistory          CampaignHistory
 	campaignEnums            CampaignEnums
 	campaignEnumWriter       CampaignMutationAuthorizer
 	backupBundles            BackupBundles
@@ -98,6 +100,7 @@ func New(config Config) (http.Handler, error) {
 		config.AddonGitHub != nil && config.AddonLifecycle == nil ||
 		(config.BrowserAddons == nil) != (config.BrowserAuthorizer == nil) ||
 		(config.CampaignMutations == nil) != (config.CampaignWriter == nil) ||
+		config.CampaignHistory != nil && config.CampaignWriter == nil ||
 		(config.CampaignEnums == nil) != (config.CampaignEnumWriter == nil) ||
 		(config.BackupBundles == nil) != (config.BackupAuthorizer == nil) ||
 		config.RecoveryPoints != nil && config.Authentication == nil ||
@@ -127,7 +130,8 @@ func New(config Config) (http.Handler, error) {
 		authentication: config.Authentication, secureCookies: config.SecureCookies,
 		campaignData:      config.CampaignData,
 		campaignMutations: config.CampaignMutations, campaignWriter: config.CampaignWriter,
-		campaignEnums: config.CampaignEnums, campaignEnumWriter: config.CampaignEnumWriter,
+		campaignHistory: config.CampaignHistory,
+		campaignEnums:   config.CampaignEnums, campaignEnumWriter: config.CampaignEnumWriter,
 		backupBundles: config.BackupBundles, backupAuthorizer: config.BackupAuthorizer,
 		recoveryPoints: config.RecoveryPoints,
 		media:          config.Media, mediaAuthorizer: config.MediaAuthorizer,

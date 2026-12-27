@@ -55,7 +55,7 @@ func (service *Service) Mutate(
 	if err := planner.applyDerivedPolicies(); err != nil {
 		return campaign.Commit{}, err
 	}
-	prepared, err := planner.transaction(authority.ActorID)
+	prepared, err := planner.transaction(authority.ActorID, authority.Role)
 	if err != nil {
 		return campaign.Commit{}, err
 	}

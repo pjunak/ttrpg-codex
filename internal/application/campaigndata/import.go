@@ -18,7 +18,7 @@ func PlanImport(snapshot campaign.Snapshot, actorID string, requested []campaign
 	if err := planner.applyDerivedPolicies(); err != nil {
 		return campaign.Transaction{}, campaign.Snapshot{}, err
 	}
-	transaction, err := planner.transaction(actorID)
+	transaction, err := planner.transaction(actorID, WriteDM)
 	if err != nil {
 		return transaction, campaign.Snapshot{}, err
 	}

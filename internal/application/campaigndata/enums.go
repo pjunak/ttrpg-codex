@@ -154,7 +154,7 @@ func (service *Service) DeleteEnumItem(
 		return EnumDeleteResult{}, err
 	}
 
-	transaction, err := planner.transaction(authority.ActorID)
+	transaction, err := planner.transaction(authority.ActorID, authority.Role)
 	if err != nil {
 		return EnumDeleteResult{}, err
 	}

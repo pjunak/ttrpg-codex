@@ -234,6 +234,10 @@ func composeHost(
 	if err != nil {
 		return nil, fmt.Errorf("configure campaign data service: %w", err)
 	}
+	campaignHistory, err := campaigndata.NewHistory(campaignData, campaignRecords)
+	if err != nil {
+		return nil, fmt.Errorf("configure campaign history: %w", err)
+	}
 	addonRecords, err := addondatastore.New(addondatastore.Config{DB: db, Events: eventBroker, BeforeWrite: recoveryPoints.BeforeWrite})
 	if err != nil {
 		return nil, fmt.Errorf("configure add-on data store: %w", err)
@@ -368,6 +372,7 @@ func composeHost(
 		CampaignData:             campaignData,
 		CampaignMutations:        campaignData,
 		CampaignWriter:           httpapi.SessionCampaignMutationAuthorizer(authentication),
+		CampaignHistory:          campaignHistory,
 		CampaignEnums:            campaignData,
 		CampaignEnumWriter:       httpapi.SessionCampaignDMAuthorizer(authentication),
 		BackupBundles:            backupBundles,

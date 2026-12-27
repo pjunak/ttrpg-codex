@@ -31,6 +31,13 @@ type CampaignMutations interface {
 	) (campaign.Commit, error)
 }
 
+// CampaignHistory shows how entries changed and puts earlier versions back.
+type CampaignHistory interface {
+	Entry(context.Context, campaigndata.ViewRole, campaign.Collection, string) ([]campaigndata.EntryVersion, error)
+	Deleted(context.Context, campaigndata.ViewRole) ([]campaigndata.DeletedEntry, error)
+	Restore(context.Context, campaigndata.MutationAuthority, campaigndata.RestoreRequest) (campaign.Commit, error)
+}
+
 type CampaignMutationAuthorizer func(*http.Request) (campaigndata.MutationAuthority, error)
 
 type CampaignEnums interface {
@@ -47,6 +54,11 @@ func (s *server) registerCampaignRoutes(mux *http.ServeMux) {
 	}
 	if s.campaignMutations != nil {
 		mux.HandleFunc("POST /api/campaign/transactions", s.campaignTransaction)
+	}
+	if s.campaignHistory != nil {
+		mux.HandleFunc("GET /api/campaign/history/{collection}/{key}", s.campaignEntryHistory)
+		mux.HandleFunc("GET /api/campaign/deleted", s.campaignDeletedEntries)
+		mux.HandleFunc("POST /api/campaign/history/restore", s.campaignRestoreEntry)
 	}
 	if s.campaignEnums != nil {
 		mux.HandleFunc("POST /api/campaign/enums/delete", s.campaignEnumDelete)
@@ -133,6 +145,10 @@ func (s *server) campaignTransaction(w http.ResponseWriter, r *http.Request) {
 		s.writeCampaignMutationError(w, r, err)
 		return
 	}
+	writeCampaignCommit(w, commit)
+}
+
+func writeCampaignCommit(w http.ResponseWriter, commit campaign.Commit) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"contractVersion":     commitContractVersion,
 		"commitId":            commit.ID,
@@ -191,6 +207,8 @@ func (s *server) writeCampaignMutationError(w http.ResponseWriter, r *http.Reque
 	switch {
 	case errors.Is(err, campaigndata.ErrMutationForbidden):
 		status, kind, message = http.StatusForbidden, "FORBIDDEN", "campaign mutation is not allowed"
+	case errors.Is(err, campaigndata.ErrVersionMissing):
+		status, kind, message = http.StatusNotFound, "VERSION_NOT_FOUND", "campaign record version is no longer available"
 	case errors.Is(err, campaign.ErrNotFound):
 		status, kind, message = http.StatusNotFound, "NOT_FOUND", "campaign record was not found"
 	case errors.Is(err, campaign.ErrConflict):

@@ -26,7 +26,7 @@ func activityPlan(t *testing.T, records []campaign.Record, mutations ...campaign
 	if err := planner.applyDerivedPolicies(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := planner.transaction("dm"); err != nil {
+	if _, err := planner.transaction("dm", WriteDM); err != nil {
 		t.Fatal(err)
 	}
 	return planner

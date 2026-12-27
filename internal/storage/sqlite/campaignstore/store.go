@@ -230,7 +230,8 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 	occurredAt := store.now().UTC()
 	results := make([]MutationResult, 0, len(prepared))
 	changes := make(map[campaign.Collection]*collectionChange)
-	for _, mutation := range prepared {
+	replaced := make([]*Record, len(prepared))
+	for index, mutation := range prepared {
 		current, found, err := readRecord(ctx, transaction, mutation.Collection, mutation.Key)
 		if err != nil {
 			return Commit{}, err
@@ -262,6 +263,9 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 			}
 		}
 
+		if found {
+			replaced[index] = &current
+		}
 		visibility := mutation.visibility
 		afterRevision := actualRevision + 1
 		if mutation.Kind == Put {
@@ -360,6 +364,19 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 	commitID, err := recordCommit(ctx, transaction, input.ActorID, occurredAt, prepared, results)
 	if err != nil {
 		return Commit{}, err
+	}
+	for index, mutation := range prepared {
+		version := campaign.Version{
+			Collection: mutation.Collection, Key: mutation.Key, Revision: results[index].AfterRevision,
+			Deleted: mutation.Kind == Delete, Value: mutation.value, Visibility: results[index].Visibility,
+			Role: input.Role, CommitID: commitID, At: occurredAt,
+		}
+		if version.Deleted {
+			version.Value = replaced[index].Value
+		}
+		if err := writeHistory(ctx, transaction, replaced[index], version); err != nil {
+			return Commit{}, err
+		}
 	}
 	collectionRevisions := make(map[campaign.Collection]int64, len(changes))
 	committedEvents := make([]events.Event, 0, len(changes))
@@ -499,6 +516,9 @@ func prepareTransaction(input Transaction) ([]preparedMutation, error) {
 			ErrInvalidTransaction,
 			MaximumMutations,
 		)
+	}
+	if input.Role != campaign.RoleUnknown && input.Role != campaign.RoleDM && input.Role != campaign.RolePlayer {
+		return nil, fmt.Errorf("%w: unknown role", ErrInvalidTransaction)
 	}
 	prepared := make([]preparedMutation, 0, len(input.Mutations))
 	targets := make(map[string]struct{}, len(input.Mutations))
