@@ -5,7 +5,7 @@ area. Do not redesign its UI or change its stored data until a decision is
 recorded as an [ADR](../decisions/) and the work moves to the
 [backlog](../BACKLOG.md). Bug fixes that keep current behaviour are fine.
 
-**Last reviewed:** 2026-11-07
+**Last reviewed:** 2026-12-27
 
 This note collects how the area works today, what feels wrong, and the
 questions a decision has to answer. Add observations as they come up.
@@ -52,6 +52,27 @@ its first question only
   *kritická* or *vysoká*, so other languages get the default colour.
 - Mind Palace has its own context menu instead of the shared record menu, with
   a fixed size and no type-ahead or submenus.
+
+## Proposal under discussion
+
+The area is the **players' notebook**: what the party thinks, not what is true.
+It stays apart from the DM's vault, and the DM may add to it.
+
+- **One kind of note** with a type: clue, question, theory or plan. It has a
+  text, links to any entries it is about, an optional author and a state (open,
+  answered, dropped).
+- **Cases** group notes ("Who hurt Tom?"). Today's mysteries become cases. A
+  note may belong to no case yet.
+- **Added where the player is:** from the notebook, the record menu ("Note
+  about this"), or session notes on the phone. The author is a player character
+  chosen once per device, because all players share one password.
+- **Answering** a question keeps it with its answer; proving a theory marks it
+  confirmed. Nothing is deleted by being wrong.
+- **Mind Palace** is the board of one case: its notes and the entries they link
+  to, with lines between them. Its layout is shared.
+- **The DM** hands out a clue the same way; it is marked as coming from the DM.
+- Profiles show the notes linked to a character in place of their own list of
+  open questions.
 
 ## Questions to answer
 

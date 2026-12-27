@@ -37,6 +37,47 @@ not obvious. Move an entry between sections instead of duplicating it.
   site and compare every saved character; (5) compare the data with a pinned
   release of Foundry's D&D system and list differences for review.
   **Done when** a site runs both add-ons with unchanged characters.
+- **Shorter record menu, also as a button** `ttrpg-codex` — A character's
+  right-click menu has up to 15 rows. Group it by context into Edit, Reveal or
+  Hide, **Set** (status, faction, rank, location, attitudes), **Link**
+  (relationship, event, mystery), **Obsidian** and **Copy**, and drop **Open**
+  where a click already opens the entry (keep Open in new tab, which replaces
+  the browser's own). A visible "⋮" button on cards and headers opens the same
+  menu, so nothing is reachable by right-click alone. Mind Palace uses the
+  shared menu instead of its own.
+- **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
+  open a list of the hidden entries, where several can be ticked and revealed
+  in one save. Use Hidden/Visible everywhere instead of "DM only"/"Public".
+- **What happened starts visible** `ttrpg-codex`, `ttrpg-companion` — New
+  timeline events start visible, unlike other new entries, and "Last session"
+  ignores hidden events on the website and phone.
+- **Remove private location notes** `ttrpg-codex` — The last hidden field on a
+  visible entry contradicts
+  [ADR-0010](decisions/0010-one-record-revealed-whole.md). Delete it once no
+  site holds a value; until then a leftover value would become public.
+- **Safer recovery** `ttrpg-codex` — Copy the database before a migration, and
+  count manual recovery points apart from automatic ones, which push them out
+  today.
+- **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
+  through the SDK, then use it in Character Sheets, the Compendium and
+  Homebrew. After the rules split, which changes the Compendium list.
+- **Create many entries at once** `ttrpg-codex`, `addon-dnd-homebrew` — Move
+  bulk creation from DM Tools into the host: tick several vault notes in the
+  note tree, or choose a campaign bundle file, check one review table and
+  create everything hidden in one transaction. Reuse the bundle importer
+  ([ADR-0001](decisions/0001-campaign-bundle-imports.md)). The site remembers
+  which note each entry came from, so nobody pastes twenty `site` lines.
+- **Retire DM Tools** `addon-dm-tools`, `ttrpg-codex` — After the entry above:
+  the planner, map panel and overview are replaced by the vault. Remove them
+  from the host's tests and docs and archive the repository.
+- **Homebrew monsters and a Creatures page** `addon-dnd-homebrew`,
+  `ttrpg-codex` — Follow the SRD's shape: one entry per creature with one or
+  more complete stat blocks (Goblins: Minion, Warrior, Boss). Every variant is
+  a full block; a new one can start as a copy. Entries start as hidden drafts,
+  are revealed whole and can be shown inside any article. The host's page
+  holds the readable lore of creatures and peoples and may point to a stat
+  block. The Compendium shows the SRD's groups the same way; its records lack
+  the group today. After the rules split.
 - **Source-text book spot-check** `addon-dnd-2024-compendium` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
@@ -160,8 +201,9 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
 - **Knowledge and investigation model** `ttrpg-codex` — Mystery clues (many
   are bare event keys) and characters' *open questions* / *what is known* (also
-  shown in Mind Palace and the unanswered-questions list). Current behaviour,
-  known problems and the questions to answer are in the
+  shown in Mind Palace and the unanswered-questions list). The owner wants a
+  notebook for the players' own content, apart from the vault. Current
+  behaviour, the proposal and the questions to answer are in the
   [design note](design/knowledge-and-investigation.md).
 - **Previous add-on build after updates** `ttrpg-codex` — Cleanup removes the
   old build and its recovery data right after an update, so only a full backup
@@ -241,17 +283,12 @@ with it.
   `context.imports/events/settings/navigation/log` SDK handles and native
   self-binding during worker start-up. Each needs its runtime, review UI and
   docs.
-- **Context menu for add-ons** `ttrpg-codex` — Lend the record context menu
-  to add-ons through the SDK so they can add actions (a public contract
-  change).
 - **Editor extensions** `ttrpg-codex` — Arbitrary add-on editor fields or
   combined core/add-on saves (panels save independently today).
 - **Operations** `ttrpg-codex` — A restart button in the web UI, per-session
   revocation and a session list, request/correlation
   IDs and security-event diagnostics (never recording credentials or tokens),
   add-on resource limits or signatures, add-on data indexes for measured load.
-- **DM Tools** `addon-dm-tools` — Faster Atlas placement and mouse-wheel
-  preferences, if wanted.
 - **Rules data** `addon-dnd-2024-compendium`, `addon-dnd-engine`,
   `addon-dnd-character-sheets` — Narrative combat effects, renown/facilities/Circle Magic automation. Add
   source data, Engine support and Sheets UI together for a mechanic someone
