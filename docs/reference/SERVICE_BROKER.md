@@ -104,6 +104,11 @@ generation for every browser call, and that the manifest provides the contract
 from its worker. Neither flag grants authority beyond those reviewed
 declarations.
 
+A worker keeps the handles it was started with, so providers start before the
+workers that use them. An add-on without a worker has nothing to bind at
+startup: each connection from its page resolves the providers active at that
+moment. Two add-ons may therefore each read the other's service.
+
 A resolved handle captures the consumer, contract and range, cardinality,
 selection policy, scope, provider, exact contract version, transport,
 generation, and binding revision. Every call re-resolves and compares all of

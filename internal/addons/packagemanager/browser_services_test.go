@@ -92,3 +92,55 @@ func TestBrowserReachesOwnWorkerWithoutConsumerDeclaration(t *testing.T) {
 		t.Fatalf("undeclared consumer connection = %v", err)
 	}
 }
+
+// A page without a worker and a worker that read each other's services both
+// stay connected after a restart, whichever starts first.
+func TestPagesReachProvidersThatReadThemBack(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db, root := testDatabase(t), filepath.Join(t.TempDir(), "packages")
+	manager, _ := testManager(t, db, root, &fakeRuntimeFactory{})
+	generations := map[string]string{}
+	for _, spec := range []packageSpec{
+		{ID: "a-pages", Version: "1.0.0", UIEntry: "web/index.js", ContentService: true, Contract: "dnd5e.rules-data",
+			ContractVersion: "3.0.0", ConsumeContract: "dnd5e.rules-engine", OptionalConsume: true},
+		{ID: "z-worker", Version: "1.0.0", Worker: true, Contract: "dnd5e.rules-engine", ContractVersion: "3.1.0",
+			ConsumeContract: "dnd5e.rules-data", OptionalConsume: true},
+	} {
+		generation, err := manager.Stage(ctx, writeAddonPackage(t, spec))
+		if err != nil {
+			t.Fatal(err)
+		}
+		generations[spec.ID] = generation.GenerationID
+		review, err := manager.PrepareActivationReview(ctx, spec.ID, generation.GenerationID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := manager.ApproveActivationReview(ctx, review.ReviewID, nil); err != nil {
+			t.Fatal(err)
+		}
+		if result, err := manager.ActivateReviewed(ctx, review.ReviewID); err != nil || result.RecoveryError != "" {
+			t.Fatalf("activate %s = %+v, %v", spec.ID, result, err)
+		}
+	}
+	factory := &fakeRuntimeFactory{}
+	restarted, _ := testManager(t, db, root, factory)
+	if results, err := restarted.Recover(ctx); err != nil || len(results) != 2 || !results[0].Recovered || !results[1].Recovered {
+		t.Fatalf("recovery = %+v, %v", results, err)
+	}
+	if bound := factory.Specs()[0].BoundServices; len(bound) != 1 || bound[0].ProviderAddonID != "a-pages" {
+		t.Fatalf("worker connections = %+v", bound)
+	}
+	connection, err := restarted.ConnectBrowserService(ctx, "a-pages", generations["a-pages"],
+		BrowserServiceRequest{Contract: "dnd5e.rules-engine", Range: "^3.0.0", Cardinality: "one"})
+	if err != nil || len(connection.Providers) != 1 || connection.Providers[0].AddonID != "z-worker" {
+		t.Fatalf("page connections = %+v, %v", connection, err)
+	}
+	provider := connection.Providers[0]
+	target := BrowserServiceTarget{Contract: "dnd5e.rules-engine", ProviderAddonID: "z-worker", ContractVersion: provider.ContractVersion,
+		Generation: provider.Generation, BindingRevision: provider.BindingRevision}
+	call := servicebroker.MethodCall{Method: "evaluate-character", Params: map[string]any{"value": 4}, Context: servicebroker.CallContext{Actor: workerrpc.Actor{Role: "dm", ID: "test-dm"}}}
+	if result, err := restarted.CallBrowserService(ctx, "a-pages", generations["a-pages"], target, call); err != nil || string(result) != `{"result":8}` {
+		t.Fatalf("page call = %s, %v", result, err)
+	}
+}

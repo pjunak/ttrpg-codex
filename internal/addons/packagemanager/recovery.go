@@ -211,6 +211,9 @@ func hasPendingOptionalPrerequisite(
 			return true
 		}
 	}
+	if !hasWorker(candidate.report.Manifest) {
+		return false // its page connects to services when it opens
+	}
 	for _, consumer := range candidate.report.Manifest.Services.Consumes {
 		if consumer.Required {
 			continue

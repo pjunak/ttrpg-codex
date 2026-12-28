@@ -74,8 +74,12 @@ func (manager *Manager) ConnectBrowserService(
 			ErrServiceResolution,
 		)
 	}
+	services, err := manager.connectedServices(ctx, active)
+	if err != nil {
+		return BrowserServiceConnection{}, err
+	}
 	providers := make([]BrowserServiceProvider, 0)
-	for _, handle := range active.services {
+	for _, handle := range services {
 		if handle.Contract != request.Contract {
 			continue
 		}
@@ -135,8 +139,12 @@ func (manager *Manager) CallBrowserService(
 			}
 		}
 	}
-	for index := range active.services {
-		handle := active.services[index]
+	services, err := manager.connectedServices(ctx, active)
+	if err != nil {
+		manager.mu.Unlock()
+		return nil, err
+	}
+	for _, handle := range services {
 		if handle.Contract == target.Contract &&
 			handle.ProviderAddonID == target.ProviderAddonID &&
 			handle.ContractVersion == target.ContractVersion &&
@@ -151,6 +159,21 @@ func (manager *Manager) CallBrowserService(
 		return nil, servicebroker.ErrStaleBinding
 	}
 	return manager.broker.Call(ctx, *selected, call)
+}
+
+// connectedServices returns the providers an add-on's page may call. A worker
+// keeps the providers it started with. An add-on without one has nothing bound
+// at startup, so its page reaches the providers active now; two add-ons may
+// then each read the other's service, whichever started first.
+func (manager *Manager) connectedServices(ctx context.Context, active activeRuntime) ([]servicebroker.Handle, error) {
+	if hasWorker(active.report.Manifest) {
+		return active.services, nil
+	}
+	return manager.resolveServices(ctx, active.report.Manifest)
+}
+
+func hasWorker(manifest packageinspect.Manifest) bool {
+	return manifest.Runtime != nil && manifest.Runtime.Worker != nil
 }
 
 func (manager *Manager) browserServiceRuntime(
