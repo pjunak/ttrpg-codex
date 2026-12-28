@@ -73,7 +73,7 @@ function folderVault(folder: FolderHandle): FolderVault {
 }
 
 /** Files from a folder input, for browsers that cannot keep a folder open. */
-export function uploadedVault(selected: readonly File[]): FolderVault | undefined {
+function uploadedVault(selected: readonly File[]): FolderVault | undefined {
   const files = new Map<string, () => Promise<File>>();
   for (const file of selected) {
     const [, ...parts] = file.webkitRelativePath.split("/");

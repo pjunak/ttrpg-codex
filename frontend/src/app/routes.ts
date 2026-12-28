@@ -251,7 +251,7 @@ export function parseAppRoute(href: string): AppRoute {
 }
 
 /** URL names of the settings categories that have no route of their own. */
-export const settingsSlugs = [
+const settingsSlugs = [
   "language",
   "appearance",
   "party",

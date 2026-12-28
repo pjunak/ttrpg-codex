@@ -9,7 +9,7 @@ const boundary = "GET /api/campaign/history";
 const maximumBytes = 64 * 1024 * 1024;
 
 export type HistoryRole = "" | "dm" | "player";
-export type EntryVersionKind = "created" | "updated" | "deleted" | "restored" | "earlier";
+type EntryVersionKind = "created" | "updated" | "deleted" | "restored" | "earlier";
 
 export interface EntryVersion {
   readonly revision: number;

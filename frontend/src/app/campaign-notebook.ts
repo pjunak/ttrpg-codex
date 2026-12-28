@@ -21,7 +21,7 @@ export interface NotebookQuestion {
   readonly text: string;
   readonly answer: string;
 }
-export type TheoryState = "" | "accepted" | "ruledOut";
+type TheoryState = "" | "accepted" | "ruledOut";
 export interface NotebookTheory {
   readonly id: string;
   readonly text: string;
@@ -155,7 +155,7 @@ export function allQuestions(dataset: CampaignDataset, query = ""): readonly Que
   );
 }
 
-export interface NoteAuthor {
+interface NoteAuthor {
   /** The DM, whose new entries may start hidden. */
   readonly canManage: boolean;
 }

@@ -3,7 +3,7 @@ import type { CampaignDataset } from "../core/campaign-data.js";
 import { entityProjector, type EntitySummary } from "./campaign-projection.js";
 import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 
-export interface CampaignSearchResult extends EntitySummary {
+interface CampaignSearchResult extends EntitySummary {
   readonly page: CampaignPageDefinition;
   readonly score: number;
 }

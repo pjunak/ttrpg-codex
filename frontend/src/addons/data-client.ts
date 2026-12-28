@@ -41,7 +41,7 @@ export interface AddonDocument<T> {
   readonly value: T;
 }
 
-export interface AddonQueryCondition {
+interface AddonQueryCondition {
   readonly path: string;
   readonly equals: unknown;
 }
@@ -78,7 +78,7 @@ export type AddonDataMutation<T = unknown> =
       readonly expectedRevision: number;
     };
 
-export interface AddonMutationResult {
+interface AddonMutationResult {
   readonly kind: AddonDataKind;
   readonly dataId: string;
   readonly key: string;
@@ -117,7 +117,7 @@ export interface AddonDataHandle<T> {
   ): Promise<AddonCommitReceipt>;
 }
 
-export interface AddonTransactionOptions {
+interface AddonTransactionOptions {
   readonly signal?: AbortSignal;
   readonly expectedDataSets?: readonly AddonDataSetRevision[];
 }
@@ -145,7 +145,7 @@ export class AddonDataHTTPError extends HostRequestError {
   }
 }
 
-export function parseExpectedDataSets(value: unknown): readonly AddonDataSetRevision[] {
+function parseExpectedDataSets(value: unknown): readonly AddonDataSetRevision[] {
   if (!Array.isArray(value) || value.length > 256)
     throw new BoundaryValidationError("add-on data transaction", "data set guards are invalid");
   const seen = new Set<string>();

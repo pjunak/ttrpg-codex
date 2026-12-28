@@ -54,7 +54,7 @@ export function renderRecordBadges(
   </div>`;
 }
 
-export function renderArticleReference(reference: ArticleReference) {
+function renderArticleReference(reference: ArticleReference) {
   return reference.href
     ? html`<a class="article-reference" href=${reference.href}>${reference.label}</a>`
     : html`<span class="article-reference-unavailable">${reference.label}</span>`;

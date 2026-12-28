@@ -9,7 +9,7 @@ interface RegisteredDisposer {
   run: Disposer;
 }
 
-export interface DisposalFailure {
+interface DisposalFailure {
   label: string;
   cause: unknown;
 }
@@ -22,7 +22,7 @@ export class GenerationClosedError extends Error {
   }
 }
 
-export class GenerationDisposalError extends AggregateError {
+class GenerationDisposalError extends AggregateError {
   override readonly name = "GenerationDisposalError";
 
   constructor(

@@ -5,7 +5,7 @@ export interface SourceTarget {
   setId: string;
   id: string;
 }
-export interface SourceChoice extends SourceTarget {
+interface SourceChoice extends SourceTarget {
   addonName: string;
   name: string;
   enabled: boolean;
@@ -21,7 +21,7 @@ export interface RulesPolicy extends ConfigurationSnapshot {
   ruleset: { id: string; name: string; addonId: string } | null;
   sources: SourceChoice[];
 }
-export interface ServiceCandidate {
+interface ServiceCandidate {
   addonId: string;
   addonVersion: string;
   contractVersion: string;

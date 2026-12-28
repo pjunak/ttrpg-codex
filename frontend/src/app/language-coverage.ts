@@ -8,7 +8,7 @@ import {
 } from "../core/message-catalog.js";
 
 /** One section of a catalog: its English keys and how many each language translates. */
-export interface CoverageSection {
+interface CoverageSection {
   readonly id: string;
   readonly total: number;
   /** Translated keys by language. */

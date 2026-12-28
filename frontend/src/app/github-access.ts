@@ -2,7 +2,7 @@ import { html } from "lit";
 import type { GitHubStatus } from "../core/addon-github.js";
 import type { MessageKey } from "./ui-localization.js";
 
-export function repositoryName(input: string): string {
+function repositoryName(input: string): string {
   return input
     .trim()
     .replace(/^https:\/\/github\.com\//iu, "")

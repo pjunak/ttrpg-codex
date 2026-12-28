@@ -31,13 +31,13 @@ const queryEnvelopeKeys = new Set([
 ]);
 const recordKeys = new Set(["kind", "id", "value"]);
 
-export interface AddonContentGroups {
+interface AddonContentGroups {
   readonly field: string;
   readonly additionalField?: string;
   readonly label: string;
 }
 
-export interface AddonContentSetDescription {
+interface AddonContentSetDescription {
   readonly id: string;
   readonly revision: string;
   readonly groups?: AddonContentGroups;

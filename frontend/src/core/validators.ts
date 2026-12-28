@@ -3,7 +3,7 @@ import { BoundaryValidationError, isRecord } from "./boundary.js";
 /** Add-on IDs: lowercase words joined by single hyphens, at most 80 characters. */
 export const addonIdPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 /** Package generations and other content addresses are lowercase SHA-256 hex. */
-export const sha256Pattern = /^[a-f0-9]{64}$/u;
+const sha256Pattern = /^[a-f0-9]{64}$/u;
 
 export function isAddonId(value: unknown): value is string {
   return typeof value === "string" && value.length <= 80 && addonIdPattern.test(value);

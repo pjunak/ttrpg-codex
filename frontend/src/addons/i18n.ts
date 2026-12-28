@@ -14,13 +14,13 @@ export interface LocalizedText {
   readonly addon?: string;
 }
 
-export type MessageArguments = Readonly<Record<string, string | number>>;
+type MessageArguments = Readonly<Record<string, string | number>>;
 
 /**
  * The provider ID of the host's own services, such as its campaign-bundle
  * import adapter. A LocalizedText naming it is keyed in the host's catalog.
  */
-export const hostCatalogAddon = "codex-core";
+const hostCatalogAddon = "codex-core";
 
 /** ui.i18n: the reader's language and the add-on's own message catalogs. */
 export interface BrowserI18nAPI {

@@ -12,7 +12,7 @@ export interface Crumb {
 }
 
 /** The pages above this one as large, separate links. */
-export function breadcrumbs(crumbs: readonly Crumb[]) {
+function breadcrumbs(crumbs: readonly Crumb[]) {
   return html`<nav class="breadcrumbs" aria-label=${uiText("Breadcrumbs")}><ol>${crumbs.map(
     (crumb) =>
       html`<li>${

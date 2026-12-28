@@ -1,11 +1,11 @@
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "../core/boundary.js";
 import type { WikiReference } from "./wiki-links.js";
 
-export interface RuleReference {
+interface RuleReference {
   readonly kind: string;
   readonly id: string;
 }
-export interface SavedRuleEvidence {
+interface SavedRuleEvidence {
   readonly reference: RuleReference;
   readonly name: string;
   readonly summary: string;

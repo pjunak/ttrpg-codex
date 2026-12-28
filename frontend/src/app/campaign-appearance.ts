@@ -269,11 +269,11 @@ export function onThemeChange(listener: () => void, signal?: AbortSignal): () =>
   return () => themeChangeTarget.removeEventListener("change", handler);
 }
 
-export function isCampaignThemeID(value: unknown): value is CampaignThemeID {
+function isCampaignThemeID(value: unknown): value is CampaignThemeID {
   return value === "classic" || value === "moonlit";
 }
 
-export function isCampaignIconStyleID(value: unknown): value is CampaignIconStyleID {
+function isCampaignIconStyleID(value: unknown): value is CampaignIconStyleID {
   return isIconStyleID(value);
 }
 

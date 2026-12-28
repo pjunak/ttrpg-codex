@@ -25,7 +25,7 @@ export interface CollectionFacet {
   readonly choices: readonly CollectionChoice[];
   readonly multiple: boolean;
 }
-export interface CollectionSort {
+interface CollectionSort {
   readonly key: string;
   readonly label: string;
 }
@@ -34,7 +34,7 @@ export interface CollectionItem {
   readonly key: string;
   readonly name: string;
 }
-export interface CollectionEntry<Item extends CollectionItem = EntitySummary> {
+interface CollectionEntry<Item extends CollectionItem = EntitySummary> {
   readonly entity: Item;
   readonly search: string;
   readonly facets: ReadonlyMap<string, readonly string[]>;

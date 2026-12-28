@@ -22,7 +22,7 @@ const connectionKeys = new Set([
 const providerKeys = new Set(["addonId", "contractVersion", "generation", "bindingRevision"]);
 const resultKeys = new Set(["contractVersion", "providerAddonId", "providerGeneration", "result"]);
 
-export type BrowserServiceCardinality = "one" | "many";
+type BrowserServiceCardinality = "one" | "many";
 
 export interface BrowserServiceConnectOptions {
   readonly range: string;
@@ -31,7 +31,7 @@ export interface BrowserServiceConnectOptions {
   readonly signal?: AbortSignal;
 }
 
-export interface BrowserServiceProvider {
+interface BrowserServiceProvider {
   readonly addonId: string;
   readonly contractVersion: string;
   readonly generation: string;

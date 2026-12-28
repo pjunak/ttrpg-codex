@@ -586,7 +586,7 @@ export function initialStructuredDraft(
   return Object.freeze([]);
 }
 
-export function rankChainDrafts(value: unknown): readonly RankChainDraft[] {
+function rankChainDrafts(value: unknown): readonly RankChainDraft[] {
   if (!Array.isArray(value)) return Object.freeze([]);
   return Object.freeze(
     value.flatMap((candidate) => {

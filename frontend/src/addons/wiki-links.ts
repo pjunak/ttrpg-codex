@@ -22,8 +22,8 @@ export type WikiRequest =
       readonly operation: "preview";
       readonly reference: WikiReference;
     };
-export type WikiPreviewTone = "neutral" | "accent" | "positive" | "info" | "special" | "danger";
-export interface WikiPreviewFact {
+type WikiPreviewTone = "neutral" | "accent" | "positive" | "info" | "special" | "danger";
+interface WikiPreviewFact {
   readonly label: string;
   readonly value: string;
   readonly note?: string;

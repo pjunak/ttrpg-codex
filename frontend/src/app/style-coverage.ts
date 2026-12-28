@@ -19,12 +19,12 @@ export const styleOverrideKinds: readonly StyleOverrideKind[] = Object.freeze([
   "primitives",
 ]);
 
-export interface StyleOverride {
+interface StyleOverride {
   readonly kind: StyleOverrideKind;
   readonly selector: string;
 }
 
-export interface SpacingLiteral {
+interface SpacingLiteral {
   readonly selector: string;
   readonly property: string;
   readonly value: string;

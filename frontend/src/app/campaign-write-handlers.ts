@@ -86,12 +86,12 @@ export interface CampaignWriteReceipt {
   readonly message?: string;
 }
 
-export interface CampaignWriteFailure {
+interface CampaignWriteFailure {
   readonly message: string;
   readonly conflict?: boolean;
 }
 
-export interface CampaignWriteHandler<D> {
+interface CampaignWriteHandler<D> {
   /** Whether the write belongs to the campaign owner (a DM). */
   manage(detail: D): boolean;
   /** Prepares and sends the write; undefined when there is nothing to write. */

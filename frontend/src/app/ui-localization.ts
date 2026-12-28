@@ -7,13 +7,11 @@ import {
   hostMessage,
   isHostMessageKey,
   languageEndonym,
-  type HostMessage,
   type HostMessageKey,
 } from "../locales/index.js";
 
 /** A canonical BCP 47 tag; the host ships English and Czech, add-ons may add more. */
 export type UiLocale = string;
-export type Message = HostMessage;
 export type MessageKey = HostMessageKey;
 
 /** The DM's site-wide choice, kept in the campaign's `settings/language` record. */

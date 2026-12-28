@@ -23,7 +23,7 @@ export interface BrowserContributionElementContext {
   readonly host: unknown;
 }
 
-export interface BrowserContributionElement extends HTMLElement {
+interface BrowserContributionElement extends HTMLElement {
   codexContribution: BrowserContributionElementContext;
 }
 

@@ -28,7 +28,7 @@ const collectionShapes = {
 } as const;
 
 export type CampaignCollectionName = keyof typeof collectionShapes;
-export type CampaignCollectionShape = (typeof collectionShapes)[CampaignCollectionName];
+type CampaignCollectionShape = (typeof collectionShapes)[CampaignCollectionName];
 
 export interface CampaignRecord {
   readonly key: string;

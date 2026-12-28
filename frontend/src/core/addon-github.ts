@@ -24,7 +24,7 @@ export interface GitHubStatus {
     repositories: string[];
   };
 }
-export interface GitHubProvenance {
+interface GitHubProvenance {
   commit: string;
   runId: string;
   runAttempt: number;

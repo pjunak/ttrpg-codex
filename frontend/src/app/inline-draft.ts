@@ -10,7 +10,7 @@ import { uiText } from "./ui-localization.js";
  */
 export type InlineCommit = "explicit" | "blur" | "pause";
 
-export type InlineSaved = Extract<CampaignWriteResult, { ok: true }>;
+type InlineSaved = Extract<CampaignWriteResult, { ok: true }>;
 
 export interface InlineDraftOptions {
   /** Saves `value` over `base`, the saved source the draft started from. */

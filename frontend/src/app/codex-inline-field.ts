@@ -5,7 +5,7 @@ import type { InlineCommit, InlineDraft } from "./inline-draft.js";
 import { uiText, UiLocalizationController } from "./ui-localization.js";
 import { confirmDiscardUnsavedEdit } from "./unsaved-edit.js";
 
-export interface InlineOption {
+interface InlineOption {
   readonly value: string;
   readonly label: string;
 }

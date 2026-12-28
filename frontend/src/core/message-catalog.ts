@@ -13,8 +13,8 @@ export const maximumCatalogBytes = 2 * 1024 * 1024;
 export const maximumCatalogMessages = 20_000;
 
 const pluralForms = ["zero", "one", "two", "few", "many", "other"] as const;
-export type PluralForm = (typeof pluralForms)[number];
-export type PluralMessage = Readonly<Partial<Record<PluralForm, string>>> & {
+type PluralForm = (typeof pluralForms)[number];
+type PluralMessage = Readonly<Partial<Record<PluralForm, string>>> & {
   readonly other: string;
 };
 export type CatalogMessage = string | PluralMessage;

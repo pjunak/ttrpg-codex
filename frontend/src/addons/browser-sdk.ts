@@ -19,42 +19,41 @@ import { createI18nAPI, type BrowserI18nAPI } from "./i18n.js";
 
 const customElementPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 
-export interface BrowserElementBinding {
+interface BrowserElementBinding {
   readonly kind: "element";
   readonly tag: string;
 }
 
-export interface BrowserActionBinding {
+interface BrowserActionBinding {
   readonly kind: "action";
   readonly run: (request: unknown, context: BrowserInvocationContext) => unknown;
 }
 
-export interface BrowserModelProviderBinding {
+interface BrowserModelProviderBinding {
   readonly kind: "model-provider";
   readonly provide: (request: unknown, context: BrowserInvocationContext) => unknown;
 }
 
 /** Host-only marker for a manifest contribution that contains no executable binding. */
-export interface BrowserDeclarativeBinding {
+interface BrowserDeclarativeBinding {
   readonly kind: "declarative";
 }
 
 export type BrowserContributionBinding =
   BrowserElementBinding | BrowserActionBinding | BrowserModelProviderBinding;
 
-export type ActiveBrowserContributionBinding =
-  BrowserContributionBinding | BrowserDeclarativeBinding;
+type ActiveBrowserContributionBinding = BrowserContributionBinding | BrowserDeclarativeBinding;
 
-export interface BrowserInvocationContext {
+interface BrowserInvocationContext {
   readonly signal: AbortSignal;
 }
 
-export interface BrowserContributionHandle {
+interface BrowserContributionHandle {
   readonly descriptor: BrowserContributionDescriptor;
   dispose(): void;
 }
 
-export interface BrowserUIAPI {
+interface BrowserUIAPI {
   enhance(root: HTMLElement): UIControlsHandle;
   showRuleDetails(details: RuleDetails): Promise<void>;
   /**
@@ -67,12 +66,12 @@ export interface BrowserUIAPI {
   bind(contributionId: string, binding: BrowserContributionBinding): BrowserContributionHandle;
 }
 
-export interface BrowserCapabilityAPI {
+interface BrowserCapabilityAPI {
   has(capability: string): boolean;
   require(capability: string): void;
 }
 
-export interface BrowserPermissionAPI {
+interface BrowserPermissionAPI {
   has(permission: string, resource?: string): boolean;
   resources(permission: string): readonly string[];
   require(permission: string, resource?: string): void;
