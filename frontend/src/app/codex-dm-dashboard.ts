@@ -99,7 +99,7 @@ export class CodexDmDashboard extends LitElement {
       hostContext: () => ({ contractVersion: "dm-dashboard-context.v1", locale: this.#ui.locale }),
       include: (active) =>
         Object.keys(active.descriptor.config).every((key) =>
-          ["contractVersion", "slot", "labels"].includes(key),
+          ["contractVersion", "slot"].includes(key),
         ) &&
         active.descriptor.config["contractVersion"] === 1 &&
         active.descriptor.config["slot"] === "dm:dashboard",

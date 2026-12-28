@@ -111,7 +111,7 @@ describe("browser catalog store", () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
-  it("translates contribution labels through the catalog before deprecated labels", async () => {
+  it("translates contribution labels through the catalog", async () => {
     const store = new BrowserCatalogStore({ fetch: fakeFetch() });
     store.settleIndex([entry("sheets", ["en", "cs"])]);
     await store.prepare("sheets", "cs");
@@ -120,13 +120,12 @@ describe("browser catalog store", () => {
       descriptor: {
         id: "sheet",
         label: "Character sheet",
-        config: { labels: { cs: "Starý popisek" } },
       },
     };
     expect(activeContributionLabel(active, "cs", store)).toBe("Deník postavy");
     expect(activeContributionLabel(active, "en", store)).toBe("Character sheet");
     expect(activeContributionLabel({ ...active, addonId: "other" }, "cs", store)).toBe(
-      "Starý popisek",
+      "Character sheet",
     );
   });
 

@@ -24,12 +24,10 @@ export function acceptsRecordContribution(
       ? active.descriptor.surface === "slot" &&
         collection === "locations" &&
         config["slot"] === "map:pin:panel" &&
-        Object.keys(config).every((key) => ["contractVersion", "slot", "labels"].includes(key))
+        Object.keys(config).every((key) => ["contractVersion", "slot"].includes(key))
       : active.descriptor.surface === "editor-panel" &&
         config["collection"] === collection &&
-        Object.keys(config).every((key) =>
-          ["contractVersion", "collection", "labels"].includes(key),
-        ))
+        Object.keys(config).every((key) => ["contractVersion", "collection"].includes(key)))
   );
 }
 

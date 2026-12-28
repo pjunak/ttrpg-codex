@@ -21,6 +21,7 @@ export function settingsPackage(
       compatibility: { host: "^2.0.0", addonApi: "^3.0.0" },
       capabilities: { required: ["ui.contributions"], optional: [] },
       permissions: [],
+      locales: { en: "locales/en.json", cs: "locales/cs.json" },
       runtime: { ui: { mode: "integrated", entry: "web/index.js" } },
       collections: [
         {
@@ -45,7 +46,6 @@ export function settingsPackage(
           label: "Shared preferences",
           roles: ["dm", "player"],
           order,
-          config: { labels: { cs: "Sdílené předvolby" } },
         },
         ...(dynamic
           ? [
@@ -65,6 +65,18 @@ export function settingsPackage(
       properties: { text: { type: "string" } },
       required: ["text"],
       additionalProperties: false,
+    }),
+    "locales/en.json": JSON.stringify({
+      contractVersion: "message-catalog.v1",
+      locale: "en",
+      sections: {},
+    }),
+    "locales/cs.json": JSON.stringify({
+      contractVersion: "message-catalog.v1",
+      locale: "cs",
+      sections: {
+        manifest: { "manifest.contribution.preferences.label": "Sdílené předvolby" },
+      },
     }),
     "web/index.js": `export function activate(context) {
       const bindings = new Map();

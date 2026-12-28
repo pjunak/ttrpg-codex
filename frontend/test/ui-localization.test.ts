@@ -4,7 +4,6 @@ import { campaignEnumDescriptor } from "../src/app/campaign-settings.js";
 import { campaignPages } from "../src/app/routes.js";
 import { uiRequestError } from "../src/app/ui-errors.js";
 import { HostRequestError } from "../src/core/api.js";
-import { contributionLabel } from "../src/addons/contribution-label.js";
 import {
   availableUiLocales,
   resolveUiLocale,
@@ -50,20 +49,6 @@ describe("UI localization", () => {
     expect(uiRequestError(new HostRequestError(503, "GET /api/health"))).toContain(
       "Server není dostupný",
     );
-  });
-
-  it("uses bounded add-on labels with a required-label fallback", () => {
-    const descriptor = {
-      label: "Authored fallback",
-      config: { labels: { cs: "Plánovač příběhu" } },
-    };
-    expect(contributionLabel(descriptor, "cs")).toBe("Plánovač příběhu");
-    for (const locale of ["en", "unknown", undefined])
-      expect(contributionLabel(descriptor, locale)).toBe("Authored fallback");
-    for (const cs of ["", " ", "a".repeat(201), "bad\nlabel", 42])
-      expect(contributionLabel({ ...descriptor, config: { labels: { cs } } }, "cs")).toBe(
-        "Authored fallback",
-      );
   });
 
   it("defaults unknown stored values to English and honors an explicit Czech choice", () => {

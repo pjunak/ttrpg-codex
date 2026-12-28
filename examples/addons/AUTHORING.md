@@ -168,7 +168,7 @@ declare them in the manifest:
   catalogs: `manifest.name`, `manifest.description`,
   `manifest.contribution.<id>.label`, `manifest.permission.<id>.reason` and so
   on ([full list](API_V3.md#message-catalogs)). The host writes the English
-  ones from `addon.json`. This replaces `config.labels`.
+  ones from `addon.json`.
 - In the browser, declare `ui.i18n` and use `context.i18n.t(key, args)`,
   `plural(key, count)` and `message(localizedText)`; re-render in
   `onChange` ([API](API_V3.md#translating-in-the-browser)).

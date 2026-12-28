@@ -1,5 +1,4 @@
 import { addonIdPattern } from "../core/validators.js";
-import { validContributionLabels } from "./contribution-label.js";
 import {
   GenerationClosedError,
   GenerationScope,
@@ -14,7 +13,7 @@ const routePathPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*
 
 export type BrowserRole = "dm" | "player";
 
-export const browserContributionSurfaces = [
+const browserContributionSurfaces = [
   "route",
   "sidebar",
   "settings",
@@ -124,7 +123,7 @@ export interface BrowserGenerationSet {
   readonly catalogs?: readonly BrowserCatalogIndexEntry[];
 }
 
-export interface BrowserGenerationContext {
+interface BrowserGenerationContext {
   readonly addonId: string;
   readonly addonVersion: string;
   readonly generationId: string;
@@ -137,13 +136,13 @@ export type BrowserGenerationActivator = (
   context: BrowserGenerationContext,
 ) => void | Disposer | Promise<void | Disposer>;
 
-export interface BrowserGenerationModule {
+interface BrowserGenerationModule {
   activate(
     context: BrowserAddonContext,
   ): void | BrowserGenerationDisposable | Promise<void | BrowserGenerationDisposable>;
 }
 
-export interface BrowserGenerationDisposable {
+interface BrowserGenerationDisposable {
   dispose(): void | Promise<void>;
 }
 
@@ -159,7 +158,7 @@ export type BrowserGenerationResourceFactory = (
   scope: GenerationScope,
 ) => void | Disposer | Promise<void | Disposer>;
 
-export interface BrowserActivationFailure {
+interface BrowserActivationFailure {
   readonly addonId: string;
   readonly generationId: string;
   readonly kind: "activation" | "dependency";
@@ -194,7 +193,7 @@ export class BrowserGenerationPlanError extends Error {
   override readonly name = "BrowserGenerationPlanError";
 }
 
-export class BrowserDependencyActivationError extends Error {
+class BrowserDependencyActivationError extends Error {
   override readonly name = "BrowserDependencyActivationError";
 
   constructor(
@@ -762,12 +761,9 @@ function validateContributionConfig(
   config: Readonly<Record<string, unknown>>,
   owner: string,
 ): void {
-  if (Object.hasOwn(config, "labels") && !validContributionLabels(config["labels"])) {
-    throw new BrowserGenerationPlanError(`contribution ${owner} has invalid localized labels`);
-  }
   if (surface === "route") {
     if (
-      !hasExactKeys(config, "path", ...(Object.hasOwn(config, "labels") ? ["labels"] : [])) ||
+      !hasExactKeys(config, "path") ||
       typeof config["path"] !== "string" ||
       config["path"].length > 200 ||
       !routePathPattern.test(config["path"])
@@ -780,7 +776,7 @@ function validateContributionConfig(
   }
   if (
     surface === "sidebar" &&
-    (!hasExactKeys(config, "route", ...(Object.hasOwn(config, "labels") ? ["labels"] : [])) ||
+    (!hasExactKeys(config, "route") ||
       typeof config["route"] !== "string" ||
       config["route"].length > 100 ||
       !localIdPattern.test(config["route"]))

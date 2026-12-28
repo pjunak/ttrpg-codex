@@ -109,9 +109,6 @@ func run() error {
 	dataDirectory := flag.String("data-dir", "data", "data directory")
 	webDirectory := flag.String("web-dir", filepath.Join("frontend", "dist"), "built TypeScript frontend directory")
 	secureCookies := flag.Bool("secure-cookies", false, "mark session cookies Secure (required behind production TLS)")
-	// Deprecated and ignored: workers speak English and the DM sets site
-	// languages in Settings → Language. Kept so existing deployments start.
-	flag.String("locale", "en", "deprecated and ignored; set site languages in Settings → Language")
 	timeZone := flag.String("time-zone", "UTC", "IANA time zone reported to add-on workers")
 	resetPasswords := flag.Bool("reset-passwords", false, "offline: replace stored passwords from CODEX_DM_PASSWORD and optional CODEX_PLAYER_PASSWORD, then exit")
 	flag.Parse()

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BrowserContributionOutlet } from "../src/addons/contribution-outlet.js";
 import { BrowserContributionRegistry } from "../src/addons/browser-sdk.js";
 import type {
@@ -9,6 +9,12 @@ import { GenerationScope } from "../src/addons/generation-scope.js";
 import type { BrowserContributionEditHandle } from "../src/addons/edit-state.js";
 
 const generationId = "a".repeat(64);
+
+function translateToCzech(registry: BrowserContributionRegistry, id: string, text: string): void {
+  vi.spyOn(registry.catalogs, "manifestText").mockImplementation((_addon, key, locale) =>
+    locale === "cs" && key === `manifest.contribution.${id}.label` ? text : undefined,
+  );
+}
 
 describe("BrowserContributionOutlet", () => {
   it("mounts ordered role-visible elements and preserves stable instances", () => {
@@ -66,11 +72,12 @@ describe("BrowserContributionOutlet", () => {
 
   it("refreshes a frozen host-owned context on a stable custom element", () => {
     const registry = new BrowserContributionRegistry();
+    translateToCzech(registry, "sheet.section", "Deník postavy");
     const session = registry.open(
       descriptor("dnd-sheets", {
         ...contribution("sheet.section", 10),
         surface: "article-section",
-        config: { collection: "characters", labels: { cs: "Deník postavy" } },
+        config: { collection: "characters" },
       }),
       new GenerationScope("dnd-sheets@generation"),
     );
@@ -118,10 +125,11 @@ describe("BrowserContributionOutlet", () => {
 
   it("labels contributions in the interface locale without a host context", () => {
     const registry = new BrowserContributionRegistry();
+    translateToCzech(registry, "overview.panel", "Přehled příprav");
     const session = registry.open(
       descriptor("dm-tools", {
         ...contribution("overview.panel", 10),
-        config: { labels: { cs: "Přehled příprav" } },
+        config: {},
       }),
       new GenerationScope("dm-tools@generation"),
     );

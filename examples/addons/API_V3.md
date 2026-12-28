@@ -476,8 +476,7 @@ abort, and preserve drafts when an unchanged context is reassigned.
 
 Declare `editor-panel` with exact config
 `{ "contractVersion": 1, "collection": "locations" }`, or `slot` with
-`{ "contractVersion": 1, "slot": "map:pin:panel" }`. Both accept optional
-localized `labels`. Editor collections must have a core record page. The map
+`{ "contractVersion": 1, "slot": "map:pin:panel" }`. Editor collections must have a core record page. The map
 slot belongs to the selected saved location's read-only details. Both require
 an approved `core.data.read` grant for that collection and an allowed role.
 DM Tools' related-planning map list is a first-party consumer.
@@ -1342,7 +1341,7 @@ transport, generation, or binding revision because those are host authority:
 {
   "contractVersion": "host-service-call.v1",
   "contract": "dnd5e.rules-data",
-  "providerAddonId": "dnd-2024-compendium",
+  "providerAddonId": "dnd-5-5e-srd",
   "method": "query",
   "params": { "kind": "spell" },
   "idempotencyKey": "optional-method-specific-key"
@@ -1356,7 +1355,7 @@ derived cache identity so activation cannot mix results across generations:
 {
   "contractVersion": "host-service-result.v1",
   "contract": "dnd5e.rules-data",
-  "providerAddonId": "dnd-2024-compendium",
+  "providerAddonId": "dnd-5-5e-srd",
   "providerContractVersion": "3.0.0",
   "providerGeneration": "<64 lowercase hexadecimal characters>",
   "result": { "items": [] }
@@ -1627,7 +1626,7 @@ non-zero on any catalog issue, so run it in your package build. Reviews compare
 catalogs by content.
 
 Browsers receive each active add-on's effective catalogs (validated, with the
-built manifest section and any folded labels), headless add-ons included. The
+built manifest section), headless add-ons included. The
 browser graph's `catalogs` index names each language's
 `GET /api/addons/{addonId}/generations/{generationId}/locales/{locale}/{sha256}`
 URL; responses are immutable and cached for good. A language may come from
@@ -1713,11 +1712,7 @@ browser may choose another enabled one.
 
 Host-drawn navigation and contribution headings show a contribution's
 `manifest.contribution.<id>.label` from the catalog in the reader's language,
-then the deprecated `config.labels` entry, then the English `label`. Route,
-sidebar, article-section and dashboard slot contributions may still declare
-`config.labels` (optional `en` and `cs` strings of at most 200 characters
-without control characters); the host folds a `cs` label into the Czech
-catalog when that catalog lacks the key. Prefer the catalog for new packages.
+else the English `label`.
 Labels change display text only; contribution IDs, route paths, permissions
 and mounted view identities stay unchanged.
 

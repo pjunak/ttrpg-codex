@@ -45,8 +45,7 @@ reads can be translated.
   `manifest` section holds `manifest.*` keys whose English text the host
   builds from `addon.json`: the name, description, contribution labels,
   permission and dependency reasons, the ruleset name and content group labels.
-  `config.labels` stays accepted but is deprecated; its `cs` text counts as the
-  Czech translation when the catalog has none. Packages that are not active
+  Packages that are not active
   have no catalogs in the browser, so the server sends their translated
   manifest texts: an add-on snapshot gives each installed generation's
   (`manifestTexts`, read from the stored package's catalogs) and an activation
@@ -85,7 +84,7 @@ reads can be translated.
 - **Workers stay English and may attach a key.** A worker issue can carry
   `issueKey` and `issueArgs` next to its English `issue`; the browser
   translates it through the provider's catalog. Workers always receive the
-  locale `en`; `-locale` still parses but is ignored.
+  locale `en`.
 - **Languages page.** Everyone picks a personal language or follows the site.
   The DM also sets the site languages and sees a read-only coverage map of the
   host and every add-on, compares English with a translation side by side,

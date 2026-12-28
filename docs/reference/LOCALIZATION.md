@@ -49,9 +49,8 @@ section. Components translate with `UiLocalizationController.t`/`plural` or
 **Add-ons.** A package declares `locales` (English required) in its manifest.
 Inspection builds each language's effective catalog: the file with
 rule-breaking messages dropped, the English `manifest` section built from
-`addon.json`, and the deprecated `config.labels` folded into Czech. Problems
-become issues on the catalog and never block installation, because every host
-start re-inspects active packages; `codex-addon-inspect` fails on them for
+`addon.json`. Problems become issues on the catalog and never block
+installation, because every host start re-inspects active packages; `codex-addon-inspect` fails on them for
 package builds. See [browser add-ons](BROWSER_ADDONS.md) for how catalogs are
 served and the [API reference](../../examples/addons/API_V3.md#message-catalogs)
 for the author's view.

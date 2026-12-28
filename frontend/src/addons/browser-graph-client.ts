@@ -2,7 +2,6 @@ import { HostRequestError } from "../core/api.js";
 import { readJSONResponse } from "../core/http.js";
 import { sessionFetch } from "../core/player-preview.js";
 import { waitForSignal } from "../core/abort-signal.js";
-import { validContributionLabels } from "./contribution-label.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "../core/boundary.js";
 import { isLocaleTag, maximumCatalogMessages } from "../core/message-catalog.js";
 import { addonIdPattern, isSha256 } from "../core/validators.js";
@@ -432,12 +431,9 @@ function validateContributionConfig(
   config: Record<string, unknown>,
   location: string,
 ): void {
-  if (Object.hasOwn(config, "labels") && !validContributionLabels(config["labels"])) {
-    throw new BoundaryValidationError(boundary, `${location} has invalid localized labels`);
-  }
   if (surface === "route") {
     if (
-      !hasOnlyKeys(config, new Set(["path", "labels"])) ||
+      !hasOnlyKeys(config, new Set(["path"])) ||
       typeof config["path"] !== "string" ||
       config["path"].length > 200 ||
       !routePathPattern.test(config["path"])
@@ -451,7 +447,7 @@ function validateContributionConfig(
   }
   if (
     surface === "sidebar" &&
-    (!hasOnlyKeys(config, new Set(["route", "labels"])) ||
+    (!hasOnlyKeys(config, new Set(["route"])) ||
       typeof config["route"] !== "string" ||
       config["route"].length > 100 ||
       !localIdPattern.test(config["route"]))

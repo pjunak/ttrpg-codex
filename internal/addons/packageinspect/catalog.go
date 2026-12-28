@@ -37,7 +37,7 @@ const (
 // package with a broken translation still installs and starts.
 type LocaleCatalog struct {
 	Locale string `json:"locale"`
-	// Path is the declared package file; empty when only manifest labels supply the language.
+	// Path is the declared package file; empty for English without a declared file.
 	Path     string   `json:"path,omitempty"`
 	SHA256   string   `json:"sha256"`
 	Messages int      `json:"messages"`
@@ -526,11 +526,7 @@ func manifestEntries(manifest Manifest) []catalogEntry {
 	add("manifest.name", manifest.Name)
 	add("manifest.description", manifest.Description)
 	for _, contribution := range manifest.Contributions {
-		label := contribution.Label
-		if english := contributionLabel(contribution, "en"); english != "" {
-			label = english
-		}
-		add("manifest.contribution."+contribution.ID+".label", label)
+		add("manifest.contribution."+contribution.ID+".label", contribution.Label)
 	}
 	for _, permission := range manifest.Permissions {
 		add("manifest.permission."+permission.ID+".reason", permission.Reason)
@@ -549,57 +545,8 @@ func manifestEntries(manifest Manifest) []catalogEntry {
 	return entries
 }
 
-// contributionLabel reads the deprecated config.labels entry for locale.
-func contributionLabel(contribution Contribution, locale string) string {
-	labels, _ := contribution.Config["labels"].(map[string]any)
-	label, _ := labels[locale].(string)
-	return label
-}
-
-func contributionLabelLocales(manifest Manifest) []string {
-	locales := map[string]struct{}{}
-	for _, contribution := range manifest.Contributions {
-		labels, _ := contribution.Config["labels"].(map[string]any)
-		for locale := range labels {
-			if locale != "en" {
-				locales[locale] = struct{}{}
-			}
-		}
-	}
-	result := make([]string, 0, len(locales))
-	for locale := range locales {
-		result = append(result, locale)
-	}
-	sort.Strings(result)
-	return result
-}
-
-// foldContributionLabels adds deprecated config.labels translations the
-// catalog does not already have.
-func foldContributionLabels(catalog *messageCatalog, manifest Manifest) {
-	var folded []catalogEntry
-	for _, contribution := range manifest.Contributions {
-		label := contributionLabel(contribution, catalog.locale)
-		key := "manifest.contribution." + contribution.ID + ".label"
-		if _, _, exists := catalog.find(key); label == "" || exists {
-			continue
-		}
-		folded = append(folded, catalogEntry{key: key, message: catalogMessage{text: label}})
-	}
-	if len(folded) == 0 {
-		return
-	}
-	for index := range catalog.sections {
-		if catalog.sections[index].id == ManifestSection {
-			catalog.sections[index].entries = append(catalog.sections[index].entries, folded...)
-			return
-		}
-	}
-	catalog.sections = append([]catalogSection{{id: ManifestSection, entries: folded}}, catalog.sections...)
-}
-
-// localeCatalogs builds every language the package supplies: English always,
-// each declared catalog, and any language only contribution labels name.
+// localeCatalogs builds every language the package supplies: English always
+// and each declared catalog.
 func (i *Inspector) localeCatalogs(ctx context.Context, manifest Manifest, entries map[string]*zip.File) ([]LocaleCatalog, error) {
 	read := func(declared string) ([]byte, error) {
 		normalized, err := normalizedPackagePath(declared, false)
@@ -646,18 +593,11 @@ func (i *Inspector) localeCatalogs(ctx context.Context, manifest Manifest, entri
 	}
 	result = append(result, encoded)
 
-	locales := map[string]struct{}{}
+	names := make([]string, 0, len(manifest.Locales))
 	for locale := range manifest.Locales {
 		if locale != "en" {
-			locales[locale] = struct{}{}
+			names = append(names, locale)
 		}
-	}
-	for _, locale := range contributionLabelLocales(manifest) {
-		locales[locale] = struct{}{}
-	}
-	names := make([]string, 0, len(locales))
-	for locale := range locales {
-		names = append(names, locale)
 	}
 	sort.Strings(names)
 	for _, locale := range names {
@@ -668,7 +608,6 @@ func (i *Inspector) localeCatalogs(ctx context.Context, manifest Manifest, entri
 		if catalog == nil {
 			catalog = &messageCatalog{locale: locale}
 		}
-		foldContributionLabels(catalog, manifest)
 		encoded, err := localeCatalog(catalog, manifest.Locales[locale], issues)
 		if err != nil {
 			return nil, err

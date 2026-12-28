@@ -75,11 +75,11 @@ func TestInspectFileBuildsEffectiveLocaleCatalogs(t *testing.T) {
 	manifest["contributions"] = []any{
 		map[string]any{
 			"id": "browse.route", "surface": "route", "label": "Browse",
-			"config": map[string]any{"path": "browse", "labels": map[string]any{"cs": "Procházet"}},
+			"config": map[string]any{"path": "browse"},
 		},
 		map[string]any{
 			"id": "browse.sidebar", "surface": "sidebar", "label": "Browse",
-			"config": map[string]any{"route": "browse.route", "labels": map[string]any{"cs": "Procházení"}},
+			"config": map[string]any{"route": "browse.route"},
 		},
 	}
 	manifest["locales"] = map[string]any{"en": "locales/en.json", "cs": "locales/cs.json", "sk": "locales/sk.json"}
@@ -127,17 +127,14 @@ func TestInspectFileBuildsEffectiveLocaleCatalogs(t *testing.T) {
 	}
 
 	cs := report.Locales[1]
-	if cs.Messages != 4 || len(cs.Issues) != 1 || !strings.HasPrefix(cs.Issues[0], "browse.extra:") {
+	if cs.Messages != 3 || len(cs.Issues) != 1 || !strings.HasPrefix(cs.Issues[0], "browse.extra:") {
 		t.Fatalf("Czech catalog = %+v", cs)
 	}
 	assertCatalogBody(t, cs, map[string]any{
-		// The catalog's translation wins over the deprecated label; the route label is folded in.
 		"manifest.contribution.browse.sidebar.label": "Pravidla",
-		"manifest.contribution.browse.route.label":   "Procházet",
 	})
 	if texts := cs.ManifestTexts(); !reflect.DeepEqual(texts, map[string]string{
 		"manifest.contribution.browse.sidebar.label": "Pravidla",
-		"manifest.contribution.browse.route.label":   "Procházet",
 	}) {
 		t.Fatalf("Czech manifest texts = %+v", texts)
 	}
@@ -149,7 +146,7 @@ func TestInspectFileBuildsEffectiveLocaleCatalogs(t *testing.T) {
 		t.Fatalf("rejected catalog = %+v", sk)
 	}
 
-	// Without catalogs, English comes from the manifest and Czech from the deprecated labels.
+	// Without catalogs, English comes from the manifest.
 	delete(manifest, "locales")
 	if body, err = json.Marshal(manifest); err != nil {
 		t.Fatal(err)
@@ -161,8 +158,7 @@ func TestInspectFileBuildsEffectiveLocaleCatalogs(t *testing.T) {
 	if report, err = newTestInspector(t).InspectFile(context.Background(), packagePath); err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Locales) != 2 || report.Locales[0].Messages != 4 || report.Locales[1].Path != "" ||
-		report.Locales[1].Messages != 2 || len(report.Locales[1].Issues) != 0 {
+	if len(report.Locales) != 1 || report.Locales[0].Path != "" || report.Locales[0].Messages != 4 {
 		t.Fatalf("manifest-only catalogs = %+v", report.Locales)
 	}
 }
