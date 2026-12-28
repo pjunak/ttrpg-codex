@@ -19,8 +19,10 @@ descriptions and does not know the Artificer.
 
 - `addon-dnd-5.5e-srd` is public and complete on its own: the open rules, the
   ruleset and the Compendium pages. It keeps the add-on ID
-  `dnd-2024-compendium` and every record ID, so saved characters, links and
-  settings keep working.
+  `dnd-2024-compendium`.
+- Record IDs follow the open names. The 218 that carried a closed book's name or
+  code (`bigby-s-hand`, `phb-guide-actions`) were renamed, and the characters
+  using them are corrected by hand.
 - `addon-dnd-2024-compendium` stays private and becomes `dnd-2024-books`: data
   only, holding just the entries the open rules lack.
 - What a book adds to an open entry is a `supplement` record
@@ -38,8 +40,8 @@ descriptions and does not know the Artificer.
   Push the open rules first when both change.
 - On a site the order is Engine, Compendium, books, then enabling the books.
   Between the last two, entries only the books hold are missing.
-- Rehearsed on a copy of a site: the results of every saved character were the
-  same before and after.
+- Rehearsed on a copy of a site: before the IDs were renamed, the results of
+  every saved character were the same as with the old Compendium.
 
 ## Alternatives considered
 

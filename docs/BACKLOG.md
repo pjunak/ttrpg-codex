@@ -38,10 +38,11 @@ not obvious. Move an entry between sections instead of duplicating it.
   `pjunak/addon-dnd-5.5e-srd` and update it; add the books from
   `pjunak/addon-dnd-2024-compendium` and enable them all. **Done when** the
   site runs both and every character reads as before.
-- **Empty creature sections** `addon-dnd-2024-compendium` — 117 creatures only
-  the books have carry headings without text, mostly Spellcasting
-  ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md#creature-sections-without-text)).
-  Fill them from the book when the owner has it at hand.
+- **Missing Dungeon Master's Guide items** `addon-dnd-2024-compendium` — About
+  90 magic items only that book has are not in the data
+  ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
+  Add their facts (type, rarity, attunement, base item) and short rules text in
+  our own words. **Done when** every item of the book opens in the Compendium.
 - **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
   open a list of the hidden entries, where several can be ticked and revealed
   in one save. Use Hidden/Visible everywhere instead of "DM only"/"Public".
@@ -84,7 +85,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   Master's Strength-only increase, Weapon Master's removed Martial-proficiency
   grant, and the soulknife Rend Mind "use you[r]" and ritual-caster
   "spelicasting" typos. Five rules tables (`dmg-guide-awarding-magic-items`,
-  `dmg-guide-mobs` twice, `dmg-guide-traps`, `phb-guide-exploration`) have
+  `dmg-guide-mobs` twice, `srd-guide-traps`, `srd-guide-exploration`) have
   group headings spanning columns that Markdown cannot show; rebuild them from
   the book.
 - **Compendium translation overlay size** `addon-dnd-5.5e-srd` —

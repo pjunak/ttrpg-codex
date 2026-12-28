@@ -92,7 +92,7 @@ export function registerCompendiumSourceTests(enabled: boolean, fixture: () => F
           assert.equal(await pane.locator('[data-filter="' + field + '"]').inputValue(), value);
         }
         // The book's own name for an open spell, which the open rules may not use.
-        await f.go(page, "?kind=spell&id=bigby-s-hand");
+        await f.go(page, "?kind=spell&id=arcane-hand");
         await pane
           .getByRole("heading", { level: 1, name: hof ? "Bigby's Hand" : "Arcane Hand" })
           .waitFor();
