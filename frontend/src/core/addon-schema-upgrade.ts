@@ -1,6 +1,6 @@
 import { responseReaders } from "./validators.js";
 
-export interface SchemaChange {
+interface SchemaChange {
   kind: "collection" | "record-extension";
   dataId: string;
   fromVersion: string;
@@ -10,7 +10,6 @@ export interface SchemaChange {
   documents: number;
 }
 export interface SchemaReview {
-  forActivation?: boolean;
   resolution?: "heal" | "remove";
   reviewId: string;
   addonId: string;
@@ -41,11 +40,7 @@ export function parseSchemaReview(
   previous?: SchemaReview,
 ): SchemaReview {
   const r = object(value);
-  if (
-    (r["forActivation"] !== undefined && typeof r["forActivation"] !== "boolean") ||
-    (r["resolution"] !== undefined && !["heal", "remove"].includes(text(r["resolution"])))
-  )
-    fail();
+  if (r["resolution"] !== undefined && !["heal", "remove"].includes(text(r["resolution"]))) fail();
   if (
     r["contractVersion"] !== "addon-schema-review.v1" ||
     r["addonId"] !== target.addonId ||
@@ -55,7 +50,6 @@ export function parseSchemaReview(
   )
     fail();
   const result: SchemaReview = {
-    ...(r["forActivation"] === undefined ? {} : { forActivation: r["forActivation"] as boolean }),
     ...(r["resolution"] === undefined ? {} : { resolution: r["resolution"] as "heal" | "remove" }),
     reviewId: text(r["reviewId"]),
     addonId: text(r["addonId"]),
@@ -95,7 +89,7 @@ export function parseSchemaReview(
     Date.parse(result.expiresAt) <= Date.parse(result.createdAt) ||
     new Set(result.changes.map((c) => c.kind + "/" + c.dataId)).size !== result.changes.length ||
     result.changes.reduce((n, c) => n + c.documents, 0) > result.documents ||
-    (result.resolution !== undefined && (!result.forActivation || result.status !== "applied")) ||
+    (result.resolution !== undefined && result.status !== "applied") ||
     (result.status === "applied" &&
       result.resolution !== "remove" &&
       (result.blockers.length || !result.changes.length))

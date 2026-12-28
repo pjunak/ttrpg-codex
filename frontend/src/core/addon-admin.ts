@@ -269,7 +269,7 @@ export class AddonAdminClient {
       ),
       review,
     );
-    if (!result.forActivation || result.status !== "prepared") fail();
+    if (result.status !== "prepared") fail();
     return result;
   }
   async resolveUpdate(

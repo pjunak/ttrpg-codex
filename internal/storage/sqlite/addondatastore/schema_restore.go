@@ -24,7 +24,7 @@ func (store *Store) RestoreSchemaSnapshot(ctx context.Context, id string) error 
 	if err = tx.QueryRowContext(ctx, "SELECT snapshot_json FROM addon_schema_reviews WHERE review_id=?", id).Scan(&raw); err != nil {
 		return err
 	}
-	if !review.ForActivation || schemaHash([]byte(raw)) != review.SnapshotSHA256 {
+	if schemaHash([]byte(raw)) != review.SnapshotSHA256 {
 		return ErrStorageInvariant
 	}
 	var image struct {

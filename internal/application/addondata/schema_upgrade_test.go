@@ -13,7 +13,7 @@ import (
 )
 
 func TestSchemaReviewValidatesPreservationBeforeIdentityChanges(t *testing.T) {
-	for _, scenario := range []string{"compatible", "unique", "required", "removed", "keyed", "active"} {
+	for _, scenario := range []string{"compatible", "unique", "required", "removed", "keyed"} {
 		t.Run(scenario, func(t *testing.T) {
 			service, _, db, _ := testService(t)
 			ctx := context.Background()
@@ -31,9 +31,7 @@ func TestSchemaReviewValidatesPreservationBeforeIdentityChanges(t *testing.T) {
 			if _, err := db.Exec(`INSERT INTO addon_package_states(addon_id,revision,updated_at) VALUES('dm-tools',1,'2026-09-01T12:00:00Z')`); err != nil {
 				t.Fatal(err)
 			}
-			if scenario != "active" {
-				service.BeginDeactivation("dm-tools", generationOne).Commit()
-			}
+			service.BeginDeactivation("dm-tools", generationOne).Commit()
 			declarations := []datacontract.Declaration{{Kind: datacontract.Collection, ID: "notes", Visibility: datacontract.VisibilityPublic, Schema: "contracts/note.json", SchemaVersion: "2.0.0"}}
 			schema := `{"type":"object","additionalProperties":false,"required":["id","title"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"optional":{"type":"boolean"}}}`
 			switch scenario {
@@ -51,12 +49,6 @@ func TestSchemaReviewValidatesPreservationBeforeIdentityChanges(t *testing.T) {
 				t.Fatal(err)
 			}
 			review, err := service.PrepareSchemaReview(ctx, datalifecycle.SchemaReviewRequest{ReviewID: "review", AddonID: "dm-tools", GenerationID: next, ExpectedStateRevision: 1}, registry)
-			if scenario == "active" {
-				if !errors.Is(err, datalifecycle.ErrUpgradeActive) {
-					t.Fatal("active review", err)
-				}
-				return
-			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -68,7 +60,7 @@ func TestSchemaReviewValidatesPreservationBeforeIdentityChanges(t *testing.T) {
 				if len(review.Blockers) == 0 {
 					t.Fatal("incompatible data accepted")
 				}
-				if _, err = service.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256); !errors.Is(err, datalifecycle.ErrUpgradeBlocked) {
+				if _, err = service.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal"); !errors.Is(err, datalifecycle.ErrUpgradeBlocked) {
 					t.Fatal("blocked apply", err)
 				}
 				return
@@ -80,7 +72,7 @@ func TestSchemaReviewValidatesPreservationBeforeIdentityChanges(t *testing.T) {
 			if err != nil || len(issues) == 0 {
 				t.Fatal("activation bypassed review")
 			}
-			if _, err = service.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256); err != nil {
+			if _, err = service.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal"); err != nil {
 				t.Fatal(err)
 			}
 			issues, err = service.ReviewActivation(ctx, "dm-tools", registry)

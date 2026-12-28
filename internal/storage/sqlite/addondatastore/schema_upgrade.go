@@ -31,7 +31,7 @@ func (store *Store) PrepareSchemaReview(ctx context.Context, input datalifecycle
 		return datalifecycle.SchemaReview{}, err
 	}
 	defer cleanup()
-	if err = checkSchemaState(ctx, tx, input.AddonID, input.GenerationID, input.ExpectedStateRevision, input.ForActivation); err != nil {
+	if err = checkSchemaState(ctx, tx, input.AddonID, input.GenerationID, input.ExpectedStateRevision); err != nil {
 		return datalifecycle.SchemaReview{}, err
 	}
 	snapshot, raw, err := schemaSnapshot(ctx, tx, input.AddonID)
@@ -43,7 +43,7 @@ func (store *Store) PrepareSchemaReview(ctx context.Context, input datalifecycle
 		return datalifecycle.SchemaReview{}, err
 	}
 	now := store.now().UTC()
-	review := datalifecycle.SchemaReview{ForActivation: input.ForActivation, ContractVersion: "addon-schema-review.v1", ReviewID: input.ReviewID, AddonID: input.AddonID, GenerationID: input.GenerationID, ExpectedStateRevision: input.ExpectedStateRevision,
+	review := datalifecycle.SchemaReview{ContractVersion: "addon-schema-review.v1", ReviewID: input.ReviewID, AddonID: input.AddonID, GenerationID: input.GenerationID, ExpectedStateRevision: input.ExpectedStateRevision,
 		SnapshotSHA256: schemaHash(raw), Status: "prepared", CreatedAt: now, ExpiresAt: now.Add(30 * time.Minute), Changes: changes, Blockers: blockers, Documents: len(snapshot.Documents)}
 	encoded, err := json.Marshal(review)
 	if err != nil {
@@ -116,16 +116,10 @@ func readSchemaReview(ctx context.Context, q schemaQuerier, id string) (datalife
 	}
 	return review, nil
 }
-func (store *Store) ApplySchemaReview(ctx context.Context, id, digest string) (datalifecycle.SchemaReview, error) {
-	return store.applySchemaReview(ctx, id, digest, "")
-}
 func (store *Store) ApplySchemaResolution(ctx context.Context, id, digest, action string) (datalifecycle.SchemaReview, error) {
 	if action != "heal" && action != "remove" {
 		return datalifecycle.SchemaReview{}, ErrInvalidTransaction
 	}
-	return store.applySchemaReview(ctx, id, digest, action)
-}
-func (store *Store) applySchemaReview(ctx context.Context, id, digest, action string) (datalifecycle.SchemaReview, error) {
 	tx, cleanup, err := unitofwork.Begin(ctx, store.database)
 	if err != nil {
 		return datalifecycle.SchemaReview{}, err
@@ -135,7 +129,7 @@ func (store *Store) applySchemaReview(ctx context.Context, id, digest, action st
 	if err != nil {
 		return review, err
 	}
-	if review.ReviewSHA256 != digest || review.ForActivation != (action != "") {
+	if review.ReviewSHA256 != digest {
 		return review, datalifecycle.ErrUpgradeStale
 	}
 	// A lost response can be resolved after restart, even after later activation.
@@ -151,7 +145,7 @@ func (store *Store) applySchemaReview(ctx context.Context, id, digest, action st
 	if action != "remove" && (len(review.Blockers) > 0 || len(review.Changes) == 0) {
 		return review, datalifecycle.ErrUpgradeBlocked
 	}
-	if err = checkSchemaState(ctx, tx, review.AddonID, review.GenerationID, review.ExpectedStateRevision, review.ForActivation); err != nil {
+	if err = checkSchemaState(ctx, tx, review.AddonID, review.GenerationID, review.ExpectedStateRevision); err != nil {
 		return review, err
 	}
 	_, raw, err := schemaSnapshot(ctx, tx, review.AddonID)
@@ -205,11 +199,6 @@ func (store *Store) applySchemaReview(ctx context.Context, id, digest, action st
 			return review, err
 		}
 	}
-	if !review.ForActivation {
-		if _, err = tx.ExecContext(ctx, "UPDATE addon_package_states SET revision=revision+1,updated_at=? WHERE addon_id=?", timestamp, review.AddonID); err != nil {
-			return review, err
-		}
-	}
 	if _, err = tx.ExecContext(ctx, "UPDATE addon_schema_reviews SET status='applied',applied_at=?,resolution=? WHERE review_id=?", timestamp, action, id); err != nil {
 		return review, err
 	}
@@ -229,18 +218,14 @@ func (store *Store) applySchemaReview(ctx context.Context, id, digest, action st
 	review.AppliedAt = &now
 	return review, nil
 }
-func checkSchemaState(ctx context.Context, tx *sql.Tx, addon, generation string, expected int64, allowActive bool) error {
+func checkSchemaState(ctx context.Context, tx *sql.Tx, addon, generation string, expected int64) error {
 	var revision int64
-	var active sql.NullString
-	err := tx.QueryRowContext(ctx, "SELECT revision,active_generation_id FROM addon_package_states WHERE addon_id=?", addon).Scan(&revision, &active)
+	err := tx.QueryRowContext(ctx, "SELECT revision FROM addon_package_states WHERE addon_id=?", addon).Scan(&revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return datalifecycle.ErrUpgradeStale
 	}
 	if err != nil {
 		return err
-	}
-	if active.Valid && active.String != "" && !allowActive {
-		return datalifecycle.ErrUpgradeActive
 	}
 	if revision != expected {
 		return datalifecycle.ErrUpgradeStale

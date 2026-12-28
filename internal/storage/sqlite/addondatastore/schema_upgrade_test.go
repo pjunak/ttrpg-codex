@@ -88,7 +88,7 @@ func TestSchemaUpgradePreservesExactBodiesOrderingAndTombstones(t *testing.T) {
 	if string(envelope.Bodies[0]) != string(before.Documents[0].Value) {
 		t.Fatal("recovery changed raw JSON")
 	}
-	applied, err := store.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256)
+	applied, err := store.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal")
 	if err != nil || applied.Status != "applied" {
 		t.Fatalf("apply: %+v %v", applied, err)
 	}
@@ -115,7 +115,7 @@ func TestSchemaUpgradePreservesExactBodiesOrderingAndTombstones(t *testing.T) {
 	if err = db.QueryRow("SELECT revision FROM addon_document_versions WHERE data_id='empty'").Scan(&version); err != nil || version != 2 {
 		t.Fatal("tombstone rewound", err)
 	}
-	if err = db.QueryRow("SELECT revision,active_generation_id FROM addon_package_states").Scan(&stateRevision, &active); err != nil || stateRevision != 4 || active.Valid {
+	if err = db.QueryRow("SELECT revision,active_generation_id FROM addon_package_states").Scan(&stateRevision, &active); err != nil || stateRevision != 3 || active.Valid {
 		t.Fatal("activation authority changed", err)
 	}
 	// A new store instance can answer a lost response after activation and expiry.
@@ -127,11 +127,11 @@ func TestSchemaUpgradePreservesExactBodiesOrderingAndTombstones(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	retried, err := restarted.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256)
+	retried, err := restarted.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal")
 	if err != nil || retried.AppliedAt == nil || !retried.AppliedAt.Equal(*applied.AppliedAt) {
 		t.Fatal("lost result not recoverable", err)
 	}
-	if _, err = restarted.ApplySchemaReview(ctx, review.ReviewID, strings.Repeat("c", 64)); !errors.Is(err, datalifecycle.ErrUpgradeStale) {
+	if _, err = restarted.ApplySchemaResolution(ctx, review.ReviewID, strings.Repeat("c", 64), "heal"); !errors.Is(err, datalifecycle.ErrUpgradeStale) {
 		t.Fatal("wrong review accepted")
 	}
 	again, _ := restarted.SchemaReviewRecovery(ctx, review.ReviewID)
@@ -140,7 +140,7 @@ func TestSchemaUpgradePreservesExactBodiesOrderingAndTombstones(t *testing.T) {
 	}
 }
 func TestSchemaUpgradeRejectsStaleAndBlockedPlans(t *testing.T) {
-	for _, scenario := range []string{"body", "tombstone", "state", "active", "expired", "generation", "blocked", "superseded"} {
+	for _, scenario := range []string{"body", "tombstone", "state", "expired", "generation", "blocked", "superseded"} {
 		t.Run(scenario, func(t *testing.T) {
 			store, db, input := schemaFixture(t)
 			ctx := context.Background()
@@ -164,9 +164,6 @@ func TestSchemaUpgradeRejectsStaleAndBlockedPlans(t *testing.T) {
 				query = "UPDATE addon_document_versions SET revision=revision+1"
 			case "state":
 				query = "UPDATE addon_package_states SET revision=revision+1"
-			case "active":
-				query = "UPDATE addon_package_states SET active_generation_id='" + testGeneration + "'"
-				want = datalifecycle.ErrUpgradeActive
 			case "expired":
 				store.now = func() time.Time { return review.ExpiresAt }
 			case "generation":
@@ -186,7 +183,7 @@ func TestSchemaUpgradeRejectsStaleAndBlockedPlans(t *testing.T) {
 				}
 			}
 			before, _ := store.SnapshotAddon(ctx, "dm-tools")
-			if _, err = store.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256); !errors.Is(err, want) {
+			if _, err = store.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal"); !errors.Is(err, want) {
 				t.Fatalf("want %v, got %v", want, err)
 			}
 			after, _ := store.SnapshotAddon(ctx, "dm-tools")
@@ -207,7 +204,7 @@ func TestSchemaUpgradeRollsBackAndBoundsReviews(t *testing.T) {
 	if _, err = db.Exec(`CREATE TRIGGER reject_schema_upgrade BEFORE UPDATE ON addon_schema_reviews BEGIN SELECT RAISE(ABORT,'injected'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = store.ApplySchemaReview(ctx, review.ReviewID, review.ReviewSHA256); err == nil {
+	if _, err = store.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "heal"); err == nil {
 		t.Fatal("injected failure ignored")
 	}
 	after, _ := store.SnapshotAddon(ctx, "dm-tools")

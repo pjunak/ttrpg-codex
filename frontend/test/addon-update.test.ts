@@ -31,7 +31,6 @@ const schema = {
   reviewId: "data-review",
   reviewSha256: hash,
   snapshotSha256: hash,
-  forActivation: true,
   expectedStateRevision: 1,
   status: "prepared",
   createdAt: "2026-09-27T10:00:00Z",

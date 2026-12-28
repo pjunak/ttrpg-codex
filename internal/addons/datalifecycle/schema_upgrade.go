@@ -13,7 +13,6 @@ var (
 	ErrUpgradeNotFound    = errors.New("saved-data review not found")
 	ErrUpgradeStale       = errors.New("saved data or package state changed; prepare a new review")
 	ErrUpgradeBlocked     = errors.New("saved data requires an explicit conversion; schema-only upgrade is blocked")
-	ErrUpgradeActive      = errors.New("disable the add-on before reviewing or applying saved-data changes")
 	ErrUpgradeLimit       = errors.New("saved data exceeds the bounded schema review limit")
 )
 
@@ -27,7 +26,6 @@ type SchemaChange struct {
 	Documents   int               `json:"documents"`
 }
 type SchemaReview struct {
-	ForActivation         bool           `json:"forActivation,omitempty"`
 	Resolution            string         `json:"resolution,omitempty"`
 	ContractVersion       string         `json:"contractVersion"`
 	ReviewID              string         `json:"reviewId"`
@@ -47,22 +45,16 @@ type SchemaReview struct {
 type SchemaReviewRequest struct {
 	ReviewID, AddonID, GenerationID string
 	ExpectedStateRevision           int64
-	ForActivation                   bool
 }
 
-// SchemaUpgrades only changes schema identity for values already accepted by
-// the target registry. Worker-provided transformations require a separate contract.
-type SchemaUpgrades interface {
+// UpdateData advances the schema identity of values the target registry already
+// accepts, or removes them, within the package-selection transaction. Writes
+// stay blocked until the new runtime has recovered. Worker-provided
+// transformations would need a separate contract.
+type UpdateData interface {
 	PrepareSchemaReview(context.Context, SchemaReviewRequest, *datacontract.Registry) (SchemaReview, error)
 	GetSchemaReview(context.Context, string) (SchemaReview, error)
-	ApplySchemaReview(context.Context, string, string) (SchemaReview, error)
 	SchemaReviewRecovery(context.Context, string) ([]byte, error)
-}
-
-// UpdateData keeps the reviewed data change within the package-selection
-// transaction. Writes stay blocked until the new runtime has recovered.
-type UpdateData interface {
-	SchemaUpgrades
 	ApplySchemaResolution(context.Context, string, string, string) (SchemaReview, error)
 	RestoreSchemaSnapshot(context.Context, string) error
 	BlockUpdateWrites(string, bool)

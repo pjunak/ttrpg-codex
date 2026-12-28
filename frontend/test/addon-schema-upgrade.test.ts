@@ -58,10 +58,9 @@ describe("saved-data review boundary", () => {
       expect(() => parseSchemaReview({ ...fixture(), ...patch }, target)).toThrow();
     }
   });
-  it("accepts a confirmed reset of incompatible values only in the combined update flow", () => {
+  it("accepts a confirmed reset of incompatible values", () => {
     const reset = {
       ...fixture(),
-      forActivation: true,
       resolution: "remove",
       status: "applied",
       appliedAt: "2026-09-25T10:01:00Z",
@@ -77,7 +76,6 @@ describe("saved-data review boundary", () => {
     };
     expect(parseSchemaReview(reset, target).resolution).toBe("remove");
     for (const patch of [
-      { forActivation: false },
       { resolution: "heal" },
       { resolution: "guess" },
       { status: "prepared", appliedAt: undefined },

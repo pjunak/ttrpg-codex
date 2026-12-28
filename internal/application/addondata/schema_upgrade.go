@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datalifecycle"
@@ -14,20 +13,16 @@ import (
 type schemaRepository interface {
 	PrepareSchemaReview(context.Context, datalifecycle.SchemaReviewRequest, addondatastore.SchemaPlanner) (datalifecycle.SchemaReview, error)
 	GetSchemaReview(context.Context, string) (datalifecycle.SchemaReview, error)
-	ApplySchemaReview(context.Context, string, string) (datalifecycle.SchemaReview, error)
 	SchemaReviewRecovery(context.Context, string) ([]byte, error)
 	ApplySchemaResolution(context.Context, string, string, string) (datalifecycle.SchemaReview, error)
 	RestoreSchemaSnapshot(context.Context, string) error
 }
 
-var _ datalifecycle.SchemaUpgrades = (*Service)(nil)
+var _ datalifecycle.UpdateData = (*Service)(nil)
 
 func (service *Service) PrepareSchemaReview(ctx context.Context, input datalifecycle.SchemaReviewRequest, registry *datacontract.Registry) (datalifecycle.SchemaReview, error) {
 	service.mu.Lock()
 	defer service.mu.Unlock()
-	if _, active := service.active[input.AddonID]; active && !input.ForActivation {
-		return datalifecycle.SchemaReview{}, datalifecycle.ErrUpgradeActive
-	}
 	repository, ok := service.repository.(schemaRepository)
 	if !ok || registry == nil {
 		return datalifecycle.SchemaReview{}, datalifecycle.ErrUpgradeUnavailable
@@ -124,23 +119,4 @@ func (service *Service) SchemaReviewRecovery(ctx context.Context, id string) ([]
 		return nil, datalifecycle.ErrUpgradeUnavailable
 	}
 	return repository.SchemaReviewRecovery(ctx, id)
-}
-func (service *Service) ApplySchemaReview(ctx context.Context, id, digest string) (datalifecycle.SchemaReview, error) {
-	service.mu.Lock()
-	defer service.mu.Unlock()
-	repository, ok := service.repository.(schemaRepository)
-	if !ok {
-		return datalifecycle.SchemaReview{}, datalifecycle.ErrUpgradeUnavailable
-	}
-	review, err := repository.GetSchemaReview(ctx, id)
-	if err != nil {
-		return review, err
-	}
-	if _, active := service.active[review.AddonID]; active && review.Status != "applied" {
-		return review, datalifecycle.ErrUpgradeActive
-	}
-	if digest == "" {
-		return review, fmt.Errorf("%w: missing fingerprint", datalifecycle.ErrUpgradeStale)
-	}
-	return repository.ApplySchemaReview(ctx, id, digest)
 }

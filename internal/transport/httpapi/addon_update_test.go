@@ -22,7 +22,7 @@ type recordingUpdate struct {
 
 func (s *recordingUpdate) PrepareUpdateDataReview(context.Context, string) (datalifecycle.SchemaReview, error) {
 	s.calls++
-	return datalifecycle.SchemaReview{ForActivation: true}, s.err
+	return datalifecycle.SchemaReview{}, s.err
 }
 func (s *recordingUpdate) ResolveAndActivate(_ context.Context, _ string, input packagemanager.UpdateResolution) (packagemanager.ActivationResult, error) {
 	s.calls++

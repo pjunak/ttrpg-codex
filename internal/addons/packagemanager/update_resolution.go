@@ -94,7 +94,7 @@ func (manager *Manager) PrepareUpdateDataReview(ctx context.Context, id string) 
 	if !validStageID(schemaID) {
 		return datalifecycle.SchemaReview{}, ErrInvalidConfig
 	}
-	return coordinator.PrepareSchemaReview(ctx, datalifecycle.SchemaReviewRequest{ReviewID: schemaID, AddonID: review.AddonID, GenerationID: review.GenerationID, ExpectedStateRevision: review.ExpectedStateRevision, ForActivation: true}, report.DataRegistry())
+	return coordinator.PrepareSchemaReview(ctx, datalifecycle.SchemaReviewRequest{ReviewID: schemaID, AddonID: review.AddonID, GenerationID: review.GenerationID, ExpectedStateRevision: review.ExpectedStateRevision}, report.DataRegistry())
 }
 
 // ResolveAndActivate owns the complete confirmation: immutable data review,
@@ -148,7 +148,7 @@ func (manager *Manager) ResolveAndActivate(ctx context.Context, id string, input
 	if err != nil {
 		return ActivationResult{}, err
 	}
-	if !schema.ForActivation || schema.Status != "prepared" || schema.AddonID != review.AddonID || schema.GenerationID != review.GenerationID || schema.ExpectedStateRevision != review.ExpectedStateRevision || schema.ReviewSHA256 != input.SchemaReviewSHA256 {
+	if schema.Status != "prepared" || schema.AddonID != review.AddonID || schema.GenerationID != review.GenerationID || schema.ExpectedStateRevision != review.ExpectedStateRevision || schema.ReviewSHA256 != input.SchemaReviewSHA256 {
 		return ActivationResult{}, datalifecycle.ErrUpgradeStale
 	}
 	if input.Action == "heal" && (len(schema.Blockers) != 0 || len(schema.Changes) == 0) {

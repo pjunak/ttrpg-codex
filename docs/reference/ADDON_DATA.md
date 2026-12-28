@@ -187,12 +187,9 @@ whole review, including private and detached documents. Optional fields can be
 introduced without fabricating values. This is not a worker transformation or
 a way to skip validation.
 
-To change a stored format incompatibly without **Remove data and update**, an
-add-on with a worker keeps old documents valid: its new schema accepts the old
-format as well (for example `anyOf` with a frozen copy of the old schema),
-**Heal and update** keeps every document, and the worker upgrades each one when
-it reads it and saves the new format. Character Sheets does this; see its
-[stored-format guide](../../../addon-dnd-character-sheets/docs/RULES_EDGE_CASES.md#changing-the-stored-format).
+To change a stored format incompatibly without **Remove data and update**, one
+release can accept both formats while its worker converts every document. Drop
+the old format from the next release, once every site has converted its data.
 
 The immutable SQLite plan records the exact target package, package-state
 revision, ordered metadata, raw JSON bytes and all tombstone revisions. Reviews
@@ -234,8 +231,8 @@ The coordinator uses the retained snapshot to restore failed/interrupted updates
 The download is recovery evidence, not a `codex-backup.v2` archive or a general
 import/one-click restore file. A full backup is still needed for a complete site
 restore after a successfully updated package writes new data.
-A reverse schema-only review is possible only when current values also validate
-against the older package. Otherwise recovery needs a separately reviewed
+Going back to an older package is possible only when current values also
+validate against it. Otherwise recovery needs a separately reviewed
 conversion or a supervised full-backup restore. Only the affected add-on's
 recovery is blocked by incompatible schema identities; campaign recovery
 remains independent and preserves current add-on saves.
@@ -253,23 +250,15 @@ These routes require a DM session, with CSRF on POST:
   releases the pending review and its candidate for automatic cleanup.
 - `GET /api/admin/addon-schema-reviews/{reviewID}/recovery`: private snapshot.
 
-The older schema-only operator endpoints remain compatible and still require a
-disabled add-on. They cannot apply a review prepared for combined activation:
-
-- `POST /api/admin/addons/{addonID}/schema-reviews`: `{generationId}`.
-- `GET /api/admin/addon-schema-reviews/{reviewID}`: stored status and receipt.
-- `POST /api/admin/addon-schema-reviews/{reviewID}/apply`: `{reviewSha256}`.
-
-Responses use `addon-schema-review.v1`, with schema transitions, counts,
-blockers, fingerprints and expiry. Combined reviews include `forActivation` and
-an applied `resolution`; standalone schema reviews omit them. Review responses contain no document bodies
-or document keys. These are host administration endpoints, not add-on-granted
-permissions or public worker methods.
+Reviews use `addon-schema-review.v1`, with schema transitions, counts,
+blockers, fingerprints, expiry and an applied `resolution`. They contain no
+document bodies or document keys. These are host administration endpoints, not
+add-on-granted permissions or public worker methods.
 
 ## Limits
 
 The package/storage/application contract and package lifecycle integration
 are implemented. Value-transforming migrations are not: the reserved worker
 methods `addon/migration.plan` and `addon/migration.apply` have no
-implementation, and the compatible schema-only workflow above does not use
-them. They are a [backlog idea](../BACKLOG.md#ideas).
+implementation, and the reviewed schema upgrade above does not use them. They
+are a [backlog idea](../BACKLOG.md#ideas).
