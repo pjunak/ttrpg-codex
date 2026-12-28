@@ -31,13 +31,13 @@ not obvious. Move an entry between sections instead of duplicating it.
   points raised are fixed and the note is deleted.
 - **Install the open rules and the books on Aeltera** `addon-dnd-engine`,
   `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-compendium` —
-  Built and rehearsed on a copy of the site
-  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). Push and
-  release in that order, then the host. On the site: take a backup; update the
-  Engine and Homebrew; link the Compendium to
-  `pjunak/addon-dnd-5.5e-srd` and update it; add the books from
-  `pjunak/addon-dnd-2024-compendium` and enable them all. **Done when** the
-  site runs both and every character reads as before.
+  All four are released
+  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). On the site:
+  take a backup; update the Engine and Homebrew; link the Compendium to
+  `pjunak/addon-dnd-5.5e-srd` before updating it, because its present link now
+  leads to the books; add the books from `pjunak/addon-dnd-2024-compendium` and
+  enable them all. **Done when** the site runs both and every character reads as
+  before.
 - **Missing Dungeon Master's Guide items** `addon-dnd-2024-compendium` — About
   90 magic items only that book has are not in the data
   ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
