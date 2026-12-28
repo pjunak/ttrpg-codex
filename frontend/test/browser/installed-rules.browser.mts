@@ -219,7 +219,7 @@ void test(
   "installed sources evaluate every class with bounded projections and explicit incomplete choices",
   { skip: !enabled },
   async () => {
-    await installReviewedPackage(admin, csrf, "dnd-2024-compendium", compendium, []);
+    await installReviewedPackage(admin, csrf, "dnd-5-5e-srd", compendium, []);
     await enableAllRuleSources(admin, csrf);
     const context = await call("context", {});
     assert.equal(context.available, true, JSON.stringify(context));
@@ -310,18 +310,12 @@ void test(
   { skip: !enabled },
   async () => {
     const before = await evaluate();
-    await installReviewedPackage(
-      admin,
-      csrf,
-      "dnd-2024-compendium",
-      changedCompendium(compendium),
-      [],
-    );
+    await installReviewedPackage(admin, csrf, "dnd-5-5e-srd", changedCompendium(compendium), []);
     const changed = await evaluate();
     assert.notEqual(changed.identity.providerGeneration, before.identity.providerGeneration);
     assert.notEqual(changed.identity.contentRevision, before.identity.contentRevision);
     assert.equal(changed.evaluation.sheet.derived.maxHp, 49);
-    for (const id of ["dnd-sheets", "dnd-engine", "dnd-2024-compendium"]) {
+    for (const id of ["dnd-sheets", "dnd-engine", "dnd-5-5e-srd"]) {
       const state = await jsonResponse(await admin.get(`/api/admin/addons/${id}`));
       await jsonResponse(
         await admin.post(`/api/admin/addons/${id}/disable`, {
@@ -334,7 +328,7 @@ void test(
     await installReviewedPackage(admin, csrf, "dnd-sheets", sheets, []);
     assert.equal((await call("context", {})).available, false);
     await assert.rejects(() => evaluate());
-    await installReviewedPackage(admin, csrf, "dnd-2024-compendium", compendium, []);
+    await installReviewedPackage(admin, csrf, "dnd-5-5e-srd", compendium, []);
     assert.deepEqual(await evaluate(), before);
   },
 );

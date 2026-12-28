@@ -118,7 +118,7 @@ before(async () => {
       await player.post("/api/login", { data: { password: "local-homebrew-player" } }),
     )
   ).csrfToken;
-  await installReviewedPackage(dm, dmCsrf, "dnd-2024-compendium", compendium, []);
+  await installReviewedPackage(dm, dmCsrf, "dnd-5-5e-srd", compendium, []);
   await enableAllRuleSources(dm, dmCsrf);
   await installReviewedPackage(dm, dmCsrf, "dnd-engine", engine, []);
   await installReviewedPackage(dm, dmCsrf, "dnd-sheets", sheets, []);

@@ -26,7 +26,7 @@ func TestServiceClientUsesVersionedBoundServiceContract(t *testing.T) {
 		called = addonDataCall{method: method, body: body, meta: actualMeta}
 		return json.RawMessage(`{
 			"contractVersion":"host-service-result.v1","contract":"dnd5e.rules-data",
-			"providerAddonId":"dnd-2024-compendium","providerContractVersion":"3.0.0",
+			"providerAddonId":"dnd-5-5e-srd","providerContractVersion":"3.0.0",
 			"providerGeneration":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 			"result":{"items":[{"id":"spell-1"}]}
 		}`), nil
@@ -36,13 +36,13 @@ func TestServiceClientUsesVersionedBoundServiceContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := client.Call(context.Background(), meta, ServiceCall{
-		Contract: "dnd5e.rules-data", ProviderAddonID: "dnd-2024-compendium",
+		Contract: "dnd5e.rules-data", ProviderAddonID: "dnd-5-5e-srd",
 		Method: "query", Params: map[string]any{"kind": "spell"}, IdempotencyKey: "lookup-1",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.ProviderAddonID != "dnd-2024-compendium" ||
+	if result.ProviderAddonID != "dnd-5-5e-srd" ||
 		result.ProviderContractVersion != "3.0.0" || result.ProviderGeneration != serviceTestGeneration {
 		t.Fatalf("service result = %+v", result)
 	}
@@ -59,7 +59,7 @@ func TestServiceClientUsesVersionedBoundServiceContract(t *testing.T) {
 	}
 	assertAddonDataJSON(t, called.body, `{
 		"contractVersion":"host-service-call.v1","contract":"dnd5e.rules-data",
-		"providerAddonId":"dnd-2024-compendium","method":"query",
+		"providerAddonId":"dnd-5-5e-srd","method":"query",
 		"params":{"kind":"spell"},"idempotencyKey":"lookup-1"
 	}`)
 }
@@ -88,7 +88,7 @@ func TestServiceClientRejectsInvalidLocalAndRemoteBoundaries(t *testing.T) {
 		t.Fatalf("invalid local call error = %v, calls %d", err, calls)
 	}
 	_, err = client.Call(context.Background(), nil, ServiceCall{
-		Contract: "dnd5e.rules-data", ProviderAddonID: "dnd-2024-compendium",
+		Contract: "dnd5e.rules-data", ProviderAddonID: "dnd-5-5e-srd",
 		Method: "query", Params: map[string]any{},
 	})
 	if err == nil || calls != 1 {

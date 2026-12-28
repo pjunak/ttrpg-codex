@@ -33,7 +33,7 @@ export async function createCharacterRecord(f: Fixture, key: string) {
   const loaded = await f.call("load", { key });
   if (loaded.status !== "ready" || !loaded.evaluation) {
     const providers = await Promise.all(
-      ["dnd-sheets", "dnd-engine", "dnd-2024-compendium"].map(async (id) => {
+      ["dnd-sheets", "dnd-engine", "dnd-5-5e-srd"].map(async (id) => {
         const snapshot = await jsonResponse(await f.admin.get("/api/admin/addons/" + id));
         return { id, state: snapshot.state, runtime: snapshot.runtime };
       }),

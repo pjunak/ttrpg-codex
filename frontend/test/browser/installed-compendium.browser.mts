@@ -28,7 +28,7 @@ import { editWiki } from "./record-actions.mts";
 const archivePath = process.env.CODEX_COMPENDIUM_ZIP;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const output = resolve(root, "frontend/test-results/installed-compendium");
-const id = "dnd-2024-compendium",
+const id = "dnd-5-5e-srd",
   route = `/addons/${id}/compendium`,
   sourcebook = "SRD 5.2.1";
 let directory: string,

@@ -104,7 +104,7 @@ before(async () => {
     evidence.status = response.status();
     return (await jsonResponse(response)).csrfToken;
   });
-  const ids = ["dnd-engine", "dnd-sheets", "dnd-2024-compendium"];
+  const ids = ["dnd-engine", "dnd-sheets", "dnd-5-5e-srd"];
   for (let index = 0; index < paths.length; index++)
     await diagnostics.run(`install-${ids[index]!}`, async () =>
       installReviewedPackage(admin, csrf, ids[index]!, await readFile(resolve(paths[index]!)), []),
@@ -651,8 +651,8 @@ void test(
     await sheet.getByRole("button", { name: "Import character", exact: true }).click();
     const current = await call("load", {}),
       envelope = {
-        format: "dnd-character.v3",
-        schemaVersion: "6.0.0",
+        format: "dnd-character.v5",
+        schemaVersion: "6.2.0",
         inputs: {
           ...current.state.inputs,
           play: { ...current.state.inputs.play, currency: { gp: 77 } },

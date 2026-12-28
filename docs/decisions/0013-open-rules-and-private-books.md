@@ -18,12 +18,13 @@ descriptions and does not know the Artificer.
 ## Decision
 
 - `addon-dnd-5.5e-srd` is public and complete on its own: the open rules, the
-  ruleset and the Compendium pages. It keeps the add-on ID
-  `dnd-2024-compendium`.
+  ruleset and the Compendium pages. Its add-on ID is `dnd-5-5e-srd` (an ID
+  cannot contain a dot). A site with the older Compendium removes that one and
+  adds this one; there is no update path between them.
 - Record IDs follow the open names. The 218 that carried a closed book's name or
   code (`bigby-s-hand`, `phb-guide-actions`) were renamed, and the characters
   using them are corrected by hand.
-- `addon-dnd-2024-compendium` stays private and becomes `dnd-2024-books`: data
+- `addon-dnd-2024-books` is private, with the add-on ID `dnd-2024-books`: data
   only, holding just the entries the open rules lack.
 - What a book adds to an open entry is a `supplement` record
   ([rules sources](../reference/RULES_SOURCES.md#engine-and-character-preservation)).

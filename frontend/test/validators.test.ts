@@ -4,7 +4,7 @@ import { isAddonId, isSha256, responseReaders } from "../src/core/validators.js"
 
 describe("shared response validators", () => {
   it("accepts only canonical add-on IDs and SHA-256 addresses", () => {
-    expect(["notes", "dm-tools", "dnd-2024-compendium"].every(isAddonId)).toBe(true);
+    expect(["notes", "dm-tools", "dnd-5-5e-srd"].every(isAddonId)).toBe(true);
     expect(["", "Notes", "dm--tools", "-dm", "dm-", "a".repeat(81), 3].some(isAddonId)).toBe(false);
     expect(isSha256("a".repeat(64))).toBe(true);
     expect(["A".repeat(64), "a".repeat(63), undefined].some(isSha256)).toBe(false);

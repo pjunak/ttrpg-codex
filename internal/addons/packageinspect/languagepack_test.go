@@ -126,23 +126,23 @@ func TestLanguagePackExampleIsValid(t *testing.T) {
 
 func TestPackFileNames(t *testing.T) {
 	t.Parallel()
-	if name := PackFileName("dnd-2024-compendium-3.6.0", "pt-BR"); name != "dnd-2024-compendium-3.6.0.pt-BR.langpack.zip" {
+	if name := PackFileName("dnd-5-5e-srd-3.6.0", "pt-BR"); name != "dnd-5-5e-srd-3.6.0.pt-BR.langpack.zip" {
 		t.Fatalf("PackFileName = %s", name)
 	}
 	for _, test := range []struct {
 		name, version, locale string
 		ok                    bool
 	}{
-		{name: "dnd-2024-compendium-3.6.0.pt-BR.langpack.zip", version: "3.6.0", locale: "pt-BR", ok: true},
-		{name: "dnd-2024-compendium-3.6.0-rc.1.de.langpack.zip", version: "3.6.0-rc.1", locale: "de", ok: true},
-		{name: "dnd-2024-compendium-3.6.0.zip"},
-		{name: "dnd-2024-compendium-3.6.0.en.langpack.zip"},
-		{name: "dnd-2024-compendium-extra-3.6.0.cs.langpack.zip", version: "extra-3.6.0", locale: "cs", ok: true},
+		{name: "dnd-5-5e-srd-3.6.0.pt-BR.langpack.zip", version: "3.6.0", locale: "pt-BR", ok: true},
+		{name: "dnd-5-5e-srd-3.6.0-rc.1.de.langpack.zip", version: "3.6.0-rc.1", locale: "de", ok: true},
+		{name: "dnd-5-5e-srd-3.6.0.zip"},
+		{name: "dnd-5-5e-srd-3.6.0.en.langpack.zip"},
+		{name: "dnd-5-5e-srd-extra-3.6.0.cs.langpack.zip", version: "extra-3.6.0", locale: "cs", ok: true},
 		{name: "other-addon-1.0.0.cs.langpack.zip"},
-		{name: "dnd-2024-compendium-.cs.langpack.zip"},
-		{name: "dnd-2024-compendium-3.6.0.CS.langpack.zip"},
+		{name: "dnd-5-5e-srd-.cs.langpack.zip"},
+		{name: "dnd-5-5e-srd-3.6.0.CS.langpack.zip"},
 	} {
-		version, locale, ok := ParsePackFileName(test.name, "dnd-2024-compendium")
+		version, locale, ok := ParsePackFileName(test.name, "dnd-5-5e-srd")
 		if ok != test.ok || version != test.version || locale != test.locale {
 			t.Errorf("ParsePackFileName(%q) = %q %q %v", test.name, version, locale, ok)
 		}

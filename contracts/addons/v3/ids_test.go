@@ -24,7 +24,7 @@ func TestValidAddonIDMatchesManifestSchema(t *testing.T) {
 	}
 	pattern := regexp.MustCompile(manifest.Defs.AddonID.Pattern)
 	for _, value := range []string{
-		"", "a", "notes", "dm-tools", "dnd-2024-compendium", "a1-b2", "1notes", "-notes", "notes-",
+		"", "a", "notes", "dm-tools", "dnd-5-5e-srd", "a1-b2", "1notes", "-notes", "notes-",
 		"dm--tools", "DM-tools", "dm_tools", "dm.tools", "dm tools", "ž", "notes\n",
 		strings.Repeat("a", MaxAddonIDLength), strings.Repeat("a", MaxAddonIDLength+1),
 	} {

@@ -30,17 +30,25 @@ not obvious. Move an entry between sections instead of duplicating it.
   [design note](design/simpler-website-and-notebook.md). **Done when** the
   points raised are fixed and the note is deleted.
 - **Install the open rules and the books on Aeltera** `addon-dnd-engine`,
-  `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-compendium` —
-  All four are released
-  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). On the site:
-  take a backup; update the Engine and Homebrew; link the Compendium to
-  `pjunak/addon-dnd-5.5e-srd` before updating it, because its present link now
-  leads to the books; add the books from `pjunak/addon-dnd-2024-compendium` and
-  enable them all. **Done when** the site runs both and every character reads as
-  before.
-- **Missing Dungeon Master's Guide items** `addon-dnd-2024-compendium` — About
+  `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-books`,
+  `addon-dnd-character-sheets` — All are released
+  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). On the site,
+  in this order: take a backup; open and save every sheet with the installed
+  Character Sheets 6.10.0, which converts the ones still in an older format;
+  update the Engine, Homebrew and Sheets; remove the old Compendium; add
+  `pjunak/addon-dnd-5.5e-srd` and `pjunak/addon-dnd-2024-books`; enable them
+  all; choose the books and the Compendium's menu visibility again. **Done
+  when** the site runs both and every character opens.
+- **Tune the icons** `ttrpg-codex`, `ttrpg-companion` — Icons replaced every
+  emoji, but the set is a first version: some symbols are hard to tell apart
+  when small, several meanings have no icon of their own and share a near one
+  (a gauntlet shows a shield, a harp a moon), and the three styles differ in
+  weight. Go through every icon at the sizes it is used in, redraw the weak
+  ones, add the missing ones and review which default each kind of entry gets.
+  **Done when** the owner likes the set in all three styles.
+- **Missing Dungeon Master's Guide items** `addon-dnd-2024-books` — About
   90 magic items only that book has are not in the data
-  ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
+  ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
   Add their facts (type, rarity, attunement, base item) and short rules text in
   our own words. **Done when** every item of the book opens in the Compendium.
 - **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
@@ -78,7 +86,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   holds the readable lore of creatures and peoples and may point to a stat
   block. The Compendium shows the SRD's groups the same way; its records lack
   the group today.
-- **Source-text book spot-check** `addon-dnd-2024-compendium` — Needs the
+- **Source-text book spot-check** `addon-dnd-2024-books` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
   confirm nothing was cut), the lightly/moderately-armored Shields swap, Shield
@@ -264,8 +272,9 @@ with it.
 - **Cloud backup add-on** — Workers have no network access and cannot read
   backup archives; both would be new, reviewed host capabilities.
 - **Value-transforming add-on data migrations** `ttrpg-codex` — Updates can
-  keep compatible data or reset it with a backup download, and worker add-ons
-  upgrade old formats themselves on read ([how](reference/ADDON_DATA.md#reviewed-compatible-schema-upgrades)).
+  keep compatible data or reset it with a backup download, and an add-on with
+  a worker can convert its documents in one release
+  ([how](reference/ADDON_DATA.md#reviewed-compatible-schema-upgrades)).
   The reserved worker methods `addon/migration.plan` and `addon/migration.apply`
   are not implemented; add them only for an add-on without a worker that must
   change its format.
@@ -280,10 +289,10 @@ with it.
   revocation and a session list, request/correlation
   IDs and security-event diagnostics (never recording credentials or tokens),
   add-on resource limits or signatures, add-on data indexes for measured load.
-- **Rules data** `addon-dnd-2024-compendium`, `addon-dnd-engine`,
+- **Rules data** `addon-dnd-2024-books`, `addon-dnd-engine`,
   `addon-dnd-character-sheets` — Narrative combat effects, renown/facilities/Circle Magic automation. Add
   source data, Engine support and Sheets UI together for a mechanic someone
-  needs ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md)).
+  needs ([gaps](../../addon-dnd-2024-books/data/GAPS.md)).
 
 ## Watch for
 
