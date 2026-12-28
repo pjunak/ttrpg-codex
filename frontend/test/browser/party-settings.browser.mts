@@ -68,8 +68,8 @@ async function fixture(
         ? []
         : {
             name: "Ember Company",
-            icon: "🦊",
-            badge: "⚔",
+            icon: "icon:wolf",
+            badge: "icon:blades",
             color: "#dd8833",
             textColor: "#102030",
             extension: { keep: true },
@@ -185,7 +185,8 @@ for (const mobile of [false, true])
     assert.equal(await panel(page).getByRole("link").count(), 4);
     assert.equal(await panel(page).getByText("Town Guard", { exact: true }).count(), 0);
     await panel(page).getByLabel("Name", { exact: true }).fill("Night Owls");
-    await panel(page).getByLabel("Icon / emoji", { exact: true }).fill("🦉");
+    await panel(page).getByText("Choose an icon", { exact: true }).click();
+    await panel(page).getByTitle("bird", { exact: true }).click();
     await panel(page).getByLabel("Color (glow / chip)", { exact: true }).fill("#99ccff");
     await publish(page, "characters", () => {
       fixtureRecord(collection("characters"), "ryn").value.name = "Ryn II";
@@ -206,8 +207,8 @@ for (const mobile of [false, true])
     assert.equal(writes[0][0].expectedRevision, 3);
     assert.deepEqual(party().value, {
       name: "Night Owls",
-      icon: "🦉",
-      badge: "🦉",
+      icon: "icon:bird",
+      badge: "icon:bird",
       color: "#99ccff",
       textColor: "#102030",
       extension: { keep: true },
@@ -236,7 +237,7 @@ for (const mobile of [false, true])
     await page.locator("#record-title").waitFor();
     const badge = page.locator(".record-badges .faction-chip");
     assert.equal(await badge.getAttribute("href"), "/party");
-    assert.equal(await badge.locator(".faction-chip-mark").textContent(), "🦉");
+    await badge.locator('.faction-chip-mark [data-ui-icon="bird"]').waitFor();
     assert.equal(await badge.locator(".faction-chip-name").textContent(), "Night Owls");
     assert.deepEqual(
       await page.locator(".record-badges .attitude-badge").allTextContents(),
@@ -270,18 +271,12 @@ for (const mobile of [false, true])
     await page.locator('[name="faction"]').waitFor();
     assert.equal(
       await page.locator('[name="faction"] option[value="party"]').textContent().then(required),
-      "🦉 Night Owls",
+      "Night Owls",
     );
     await page.goto(`${origin}/party`);
     await page.locator("#party-heading").waitFor();
-    assert.match(
-      await page.locator("#party-heading").textContent().then(required),
-      /🦉 Night Owls/,
-    );
-    assert.equal(
-      await page.locator(".party-member .portrait-fallback").first().textContent().then(required),
-      "🦉",
-    );
+    assert.match(await page.locator("#party-heading").textContent().then(required), /Night Owls/);
+    await page.locator('.party-member .portrait-fallback [data-ui-icon="bird"]').first().waitFor();
     assert.match(
       await page
         .locator(".party-member .party-portrait")
@@ -397,7 +392,7 @@ for (const role of ["", "player"])
     await page.locator("#party-heading").waitFor();
     assert.match(
       await page.locator("#party-heading").textContent().then(required),
-      /⚔ Ember Company/,
+      /Ember Company/,
     );
     assert.equal(writes.length, 0);
   });

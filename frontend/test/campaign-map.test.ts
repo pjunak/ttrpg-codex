@@ -235,7 +235,7 @@ describe("campaign maps", () => {
     const detail = {
       kind: "view" as const,
       action: "create" as const,
-      icon: "📍",
+      icon: "",
       expectedRevision: 4,
       parentId: null,
       id: "new",
@@ -255,7 +255,7 @@ describe("campaign maps", () => {
       id: "local",
       label: "Local",
       parentId: "gate",
-      icon: "🏰",
+      icon: "icon:fortress",
       bounds: { x1: 0, y1: 0, x2: 1, y2: 1, extra: true },
       addon: { keep: true },
     };
@@ -268,12 +268,17 @@ describe("campaign maps", () => {
       action: "update" as const,
       expectedRevision: 4,
       label: "Interior",
-      icon: "🗺",
+      icon: "icon:world-map",
       bounds: { x1: 0.2, y1: 0.3, x2: 0.8, y2: 0.9 },
     };
     expect(prepareMapSave(campaign, detail)).toMatchObject({
       value: [
-        { ...oldView, label: "Interior", icon: "🗺", bounds: { ...detail.bounds, extra: true } },
+        {
+          ...oldView,
+          label: "Interior",
+          icon: "icon:world-map",
+          bounds: { ...detail.bounds, extra: true },
+        },
         otherView,
       ],
     });

@@ -26,7 +26,7 @@ Leaflet's image-coordinate behavior is documented in its
 - The world background resolves the newest `world-map/main` media binding.
   Local backgrounds use the owning location's opaque `localMap` URL.
 - Marker artwork follows configured `pinTypes.iconConfig`, including stable
-  random selection, then the configured bundled icon or original type icon.
+  random selection, then the configured bundled icon or the default map pin.
   The Go frontend serves bundled `/icons-defaults/*.svg` with revalidation;
   these stable filenames are not immutable build hashes.
   Campaign marker sizes and the shared attitude projection are reused.

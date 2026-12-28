@@ -158,7 +158,7 @@ export function projectRelationshipGraph(campaign: CampaignDataset): CampaignGra
             : graphColor(factionValue?.["color"], "#444444"),
       status,
       statusLabel,
-      statusIcon: text(statusValue?.["icon"]) || "?",
+      statusIcon: text(statusValue?.["icon"]),
       statusColor: graphColor(statusValue?.["color"], "#888888"),
       count: connected.length,
       commonTypes: [...counts]

@@ -12,7 +12,6 @@ import { campaignPages, type CampaignPageDefinition } from "./routes.js";
 import { campaignPartyIdentity } from "./campaign-party.js";
 import { recordChoiceLabel } from "./record-name.js";
 import { placeTimelineEvent } from "./campaign-timeline.js";
-import { storedIconPlainText } from "../ui/icons/index.js";
 
 export interface CampaignEditorField {
   readonly key: string;
@@ -363,8 +362,6 @@ export function prepareCampaignRecordSave(
     if (detail.creating && value["faction"] === "") value["faction"] = "neutral";
     if (value["faction"] === "party") value["attitudes"] = [];
   }
-  if (page.collection === "companions" && detail.creating && line(value["icon"]) === "")
-    value["icon"] = "🐾";
   if (page.collection === "locations") dropPlacementIfReparented(value, current);
   if (page.collection === "events")
     placeTimelineEvent(campaign, detail.key, value, detail.creating ? undefined : current);
@@ -467,7 +464,7 @@ export function editorOptionsFor(
       seen.add(option.value);
       options.push(
         field.referenceCollection === "factions" && option.value === "party"
-          ? Object.freeze({ value: "party", label: partyOptionLabel(campaign) })
+          ? Object.freeze({ value: "party", label: campaignPartyIdentity(campaign).name })
           : option,
       );
     }
@@ -724,7 +721,7 @@ const editorFields: Readonly<
   ]),
   companions: Object.freeze([
     name,
-    field("icon", "Icon", { maximumLength: 16, placeholder: "🐾" }),
+    field("icon", "Icon", { maximumLength: 100, control: "icon" }),
     field("species", "Species"),
     field("owner", "Owner", { kind: "owner" }),
     field("note", "Note", { maximumLength: 1_000 }),
@@ -1314,7 +1311,7 @@ function enumOptions(
 function ownerOptions(campaign: CampaignDataset): readonly CampaignEditorOption[] {
   const options: CampaignEditorOption[] = [
     Object.freeze({ value: "none:", label: uiText("Unassigned") }),
-    Object.freeze({ value: "party:", label: partyOptionLabel(campaign) }),
+    Object.freeze({ value: "party:", label: campaignPartyIdentity(campaign).name }),
   ];
   for (const [collection, prefix] of [
     ["characters", "character"],
@@ -1333,12 +1330,6 @@ function ownerOptions(campaign: CampaignDataset): readonly CampaignEditorOption[
     options.push(...sortedByLabel(records));
   }
   return Object.freeze(options);
-}
-
-function partyOptionLabel(campaign: CampaignDataset): string {
-  const party = campaignPartyIdentity(campaign);
-  const badge = storedIconPlainText(party.badge);
-  return badge ? `${badge} ${party.name}` : party.name;
 }
 
 function applyVisibility(

@@ -78,7 +78,7 @@ async function fixture(t: TestContext, width = 1440, theme = "classic", locale =
         visibility: "public",
         faction: "party",
         ownerType: "party",
-        icon: "★",
+        icon: "icon:star",
         ...(portrait ? { portrait } : {}),
       },
     }));

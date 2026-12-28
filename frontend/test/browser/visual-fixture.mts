@@ -56,7 +56,13 @@ export const visualCampaign: FixtureCampaign = {
             {
               key: "owl",
               revision: 1,
-              value: { id: "owl", name: "Pip", species: "Owl", icon: "🦉", ownerType: "party" },
+              value: {
+                id: "owl",
+                name: "Pip",
+                species: "Owl",
+                icon: "icon:bird",
+                ownerType: "party",
+              },
             },
           ],
           locations: [

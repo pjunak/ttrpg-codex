@@ -28,14 +28,10 @@ export {
   type IconDefinition,
   type IconPack,
   type IconStyleID,
-  type ImageIconDefinition,
-  type MarkerDefinition,
   type SpriteIconDefinition,
   type SpriteSheetDefinition,
   type UiArtSlot,
   type UiIconName,
-  type VectorIconDefinition,
-  type VectorPath,
 } from "./types.js";
 
 export {
@@ -43,7 +39,6 @@ export {
   CustomIconPackError,
   MAX_ALL_PACKS_JSON_BYTES,
   MAX_CUSTOM_ICON_PACKS,
-  MAX_PACK_JSON_BYTES,
   encodeRasterFile,
   isBuiltInIconStyleID,
   isValidCustomPackID,
@@ -146,59 +141,27 @@ export function isUiIconName(value: unknown): value is UiIconName {
 }
 
 const STORED_ICON_PREFIX = "icon:";
-const LEGACY_DEFAULT_ICON_MAP: Readonly<Record<string, UiIconName>> = Object.freeze({
-  "🛡": "party",
-  "🛡️": "party",
-  "⚑": "flag",
-  "✝": "cross",
-  "✝️": "cross",
-  "🐾": "companions",
-  "📍": "locations",
-});
-
 /** Encodes a semantic icon name for persistence in badge/icon text fields. */
 export function storedIconToken(name: UiIconName): string {
   return `${STORED_ICON_PREFIX}${name}`;
 }
 
-/**
- * Resolves a stored badge/icon value (`icon:<name>` or a built-in default glyph)
- * to a styled UI icon name, leaving user-authored text and custom emojis untouched.
- */
-export function storedIconName(value: string | undefined): UiIconName | undefined {
-  if (!value) return undefined;
-  const trimmed = value.trim();
-  if (trimmed.startsWith(STORED_ICON_PREFIX)) {
-    const candidate = trimmed.slice(STORED_ICON_PREFIX.length);
-    return isUiIconName(candidate) ? candidate : undefined;
-  }
-  return LEGACY_DEFAULT_ICON_MAP[trimmed];
+/** The icon a stored value names (`icon:<name>`); anything else means no icon. */
+export function storedIconName(value: unknown): UiIconName | undefined {
+  if (typeof value !== "string") return undefined;
+  const token = value.trim();
+  if (!token.startsWith(STORED_ICON_PREFIX)) return undefined;
+  const name = token.slice(STORED_ICON_PREFIX.length);
+  return isUiIconName(name) ? name : undefined;
 }
 
-/** Returns plain text for native `<option>` labels without exposing raw `icon:` tokens. */
-export function storedIconPlainText(value: string | undefined): string {
-  if (!value) return "";
-  const trimmed = value.trim();
-  if (
-    trimmed.startsWith(STORED_ICON_PREFIX) &&
-    isUiIconName(trimmed.slice(STORED_ICON_PREFIX.length))
-  ) {
-    return "";
-  }
-  return trimmed;
-}
-
-/** Renders a stored icon token or default glyph via the active pack, or literal text otherwise. */
+/** Renders a stored icon through the active pack, or the fallback when none is stored. */
 export function renderStoredIcon(
   value: string | undefined,
   options: UiIconOptions & { readonly fallback?: UiIconName } = {},
-): TemplateResult | string | typeof nothing {
-  const resolved = storedIconName(value);
-  if (resolved) return uiIcon(resolved, options);
-  const trimmed = value?.trim() ?? "";
-  if (trimmed) return trimmed;
-  if (options.fallback) return uiIcon(options.fallback, options);
-  return nothing;
+): TemplateResult | typeof nothing {
+  const icon = storedIconName(value) ?? options.fallback;
+  return icon ? uiIcon(icon, options) : nothing;
 }
 
 export type ResolvedMarkerIcon =
@@ -210,7 +173,7 @@ export type ResolvedMarkerIcon =
     };
 
 /** Encodes a validated VectorIconDefinition into a self-contained SVG data URI. */
-export function vectorIconDataUrl(definition: VectorIconDefinition, color = "#ffffff"): string {
+function vectorIconDataUrl(definition: VectorIconDefinition, color = "#ffffff"): string {
   const viewBox = definition.viewBox ?? "0 0 24 24";
   const body = definition.paths
     .map((node) => {

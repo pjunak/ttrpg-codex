@@ -4,7 +4,7 @@ import { safeMediaURL } from "./campaign-projection.js";
 import { portraitAccept, validPortraitFile } from "./record-picture.js";
 import { UiLocalizationController, uiText } from "./ui-localization.js";
 import { artwork } from "../ui/artwork.js";
-import { uiArt } from "../ui/icons/index.js";
+import { renderStoredIcon, storedIconName, uiArt } from "../ui/icons/index.js";
 
 /** Wording for a character's portrait or a faction's picture. */
 const wording = Object.freeze({
@@ -45,7 +45,7 @@ export class CodexPortraitEditor extends LitElement {
   };
   declare portrait: unknown;
   declare noun: keyof typeof wording;
-  /** What an empty picture shows instead of the default symbol, such as a faction's icon. */
+  /** A stored icon an empty picture shows instead of the default art, such as a faction's. */
   declare fallback: string;
   declare disabled: boolean;
   /** A picture chosen before the editor opened, such as one from the DM's notes. */
@@ -86,7 +86,9 @@ export class CodexPortraitEditor extends LitElement {
       ${artwork({
         source: this.preview ?? previewResourceURL(image),
         className: "portrait-editor-preview portrait-editor-empty",
-        fallback: this.fallback.trim() || uiArt(words.fallback, { className: "ui-art-fallback" }),
+        fallback: storedIconName(this.fallback)
+          ? renderStoredIcon(this.fallback)
+          : uiArt(words.fallback, { className: "ui-art-fallback" }),
         label: image === undefined ? undefined : uiText(words.preview),
         unavailableLabel: uiText(words.unavailable),
       })}

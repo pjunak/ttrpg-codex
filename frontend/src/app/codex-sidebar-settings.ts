@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import { uiIcon } from "../ui/icons/index.js";
+import { iconPicker } from "./icon-picker.js";
 import {
   campaignSidebar,
   defaultSidebarLayout,
@@ -125,7 +126,6 @@ export class CodexSidebarSettings extends LitElement {
           this.#drag = undefined;
         }}>${uiIcon("grip")}</span>
         <label><span class="visually-hidden">${this.#ui.t("sidebar.sectionName")}</span><input class="sb-sec-label" maxlength="200" placeholder=${fallback ?? nothing} .value=${typed} @input=${(event: Event) => this.#field(section.id, { label: (event.target as HTMLInputElement).value })} /></label>
-        <label><span class="visually-hidden">${this.#ui.t("sidebar.icon")}</span><input class="sb-sec-icon" maxlength="100" placeholder=${this.#ui.t("sidebar.iconPlaceholder")} title=${this.#ui.t("sidebar.icon")} .value=${section.icon} @input=${(event: Event) => this.#field(section.id, { icon: (event.target as HTMLInputElement).value })} /></label>
         <span class="sb-order-controls"><button type="button" aria-label=${this.#ui.t("sidebar.sectionUp", { name })} ?disabled=${index === 0} @click=${() => this.#moveSection(section.id, index - 1)}>${uiIcon("arrow-up", { className: "ui-icon-sm" })}</button>
           <button type="button" aria-label=${this.#ui.t("sidebar.sectionDown", { name })} ?disabled=${index === this.layout!.sections.length - 1} @click=${() => this.#moveSection(section.id, index + 1)}>${uiIcon("arrow-down", { className: "ui-icon-sm" })}</button></span>
         <button type="button" aria-label=${this.#ui.t("sidebar.deleteSection", { name })} @click=${() => this.#delete(section.id)}>${uiIcon("delete")}</button>
@@ -135,6 +135,12 @@ export class CodexSidebarSettings extends LitElement {
         <label><input type="checkbox" .checked=${section.defaultOpen} @change=${(event: Event) => this.#field(section.id, { defaultOpen: (event.target as HTMLInputElement).checked })} />${this.#ui.t("sidebar.defaultOpen")}</label>
         <label><input type="checkbox" .checked=${section.role === "dm"} @change=${(event: Event) => this.#field(section.id, { role: (event.target as HTMLInputElement).checked ? "dm" : "" })} />${this.#ui.t("sidebar.dmOnly")}</label>
       </div>
+      ${iconPicker({
+        name: `icon-${section.id}`,
+        label: this.#ui.t("sidebar.icon"),
+        value: section.icon,
+        onChoose: (icon) => this.#field(section.id, { icon }),
+      })}
       <div @dragover=${(event: DragEvent) => this.#allowDrop(event, "page")} @drop=${(event: DragEvent) => this.#dropPage(event, section.id, section.pages.length)}>${this.#pages(section.pages, section.id)}</div>
     </section>`;
   }

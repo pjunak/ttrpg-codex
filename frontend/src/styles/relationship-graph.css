@@ -338,11 +338,6 @@
 .cm-shell .cm-chip:hover {
   border-color: color-mix(in srgb, var(--chip-color) 70%, transparent);
 }
-.cm-shell .cm-chip.is-on {
-  background: color-mix(in srgb, var(--chip-color) 26%, transparent);
-  border-color: var(--chip-color);
-  color: #fff;
-}
 
 .cm-shell .cm-filters {
   position: relative;

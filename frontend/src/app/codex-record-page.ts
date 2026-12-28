@@ -824,27 +824,20 @@ function recordArtwork(
     locationCampaign && entity.portrait === undefined && entity.icon === undefined
       ? locationMarker(locationCampaign, entity.key, entity.raw)
       : undefined;
-  const customIcon =
-    (companion && entity.icon === "🐾") || (portrait && entity.icon === "🛡")
-      ? undefined
-      : entity.icon;
   const fallbackContent = marker?.markerIcon
     ? html`<img class="record-marker-icon" src=${marker.markerIcon} alt="" loading=${loading}
         style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing} />`
     : marker?.markerSprite
       ? html`<span class=${`record-marker-icon ui-marker-sprite${marker.markerSprite.pixelated ? " is-pixelated" : ""}`}
           style=${`${marker.markerSprite.style}${entity.attitudeFilter !== undefined ? `; --attitude-filter: ${entity.attitudeFilter}` : ""}`}></span>`
-      : customIcon !== undefined
+      : entity.icon !== undefined
         ? html`<span class="record-visual-glyph"
-          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${renderStoredIcon(customIcon)}</span>`
+          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${renderStoredIcon(entity.icon)}</span>`
         : portrait
           ? uiArt("fallback-character", { className: "ui-art-fallback" })
           : companion
             ? uiArt("fallback-companion", { className: "ui-art-fallback" })
-            : marker?.markerGlyph && marker.markerGlyph !== "📍"
-              ? html`<span class="record-visual-glyph"
-                style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${marker.markerGlyph}</span>`
-              : html`<span class="record-visual-glyph"
+            : html`<span class="record-visual-glyph"
                 style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${uiIcon(fallback)}</span>`;
   return artwork({
     source: previewResourceURL(entity.portrait),

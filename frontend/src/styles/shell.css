@@ -142,8 +142,7 @@ codex-account-menu {
 
 .core-navigation a,
 .addon-navigation-link,
-.sidebar-footer > a,
-.sidebar-footer-action {
+.sidebar-footer > a {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -165,8 +164,7 @@ codex-account-menu {
 
 .core-navigation a:hover,
 .addon-navigation-link:hover,
-.sidebar-footer > a:hover,
-.sidebar-footer-action:hover:not(:disabled) {
+.sidebar-footer > a:hover {
   color: var(--accent-gold);
   background: rgba(var(--accent-gold-rgb), 0.08);
 }
@@ -186,18 +184,6 @@ codex-account-menu {
   padding: var(--space-2) 0 var(--space-4);
   border-top: 1px solid var(--chrome-divider);
   background: var(--bg-surface);
-}
-
-.sidebar-footer-action {
-  width: calc(100% - 1rem);
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.sidebar-footer-action:disabled {
-  opacity: 0.6;
-  cursor: wait;
 }
 
 .account-menu {

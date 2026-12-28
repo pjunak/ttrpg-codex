@@ -38,7 +38,7 @@ function dataset(
       row("neutral", { name: "Traveler", faction: "neutral" }),
     ],
     factions: [
-      row("watch", { name: "The Watch", color: "#886633", badge: "♜" }),
+      row("watch", { name: "The Watch", color: "#886633", badge: "icon:fortress" }),
       row("guild", { name: "Guild", color: "#225588" }),
       row("neutral", { name: "Neutral" }),
     ],

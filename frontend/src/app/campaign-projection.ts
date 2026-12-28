@@ -15,7 +15,7 @@ import {
   type CampaignPartyIdentity,
 } from "./campaign-party.js";
 import { campaignMarkdownText } from "./campaign-markdown.js";
-import { storedIconName } from "../ui/icons/index.js";
+import { storedIconName, storedIconToken } from "../ui/icons/index.js";
 import { recordNaming } from "./record-name.js";
 
 export interface CampaignIdentity {
@@ -160,7 +160,7 @@ function projectEntityWithContext(
       firstExcerpt(value, excerptFields[page.collection] ?? ["description", "summary", "body"]),
     ),
     portrait: safeMediaURL(value["portrait"]),
-    icon: partyIdentity?.badge ?? shortIcon(value["icon"] ?? value["badge"]),
+    icon: ownIcon(partyIdentity?.badge ?? value["icon"] ?? value["badge"]),
     status: text(value["status"]),
     statusLabel:
       page.collection === "characters"
@@ -332,11 +332,10 @@ function firstExcerpt(value: Readonly<Record<string, unknown>>, fields: readonly
   return "";
 }
 
-function shortIcon(value: unknown): string | undefined {
-  const result = text(value);
-  if (result === "") return undefined;
-  if (storedIconName(result) !== undefined) return result;
-  return Array.from(result).length <= 4 ? result : undefined;
+/** An entry's chosen icon; the party's own default does not mark its members. */
+function ownIcon(value: unknown): string | undefined {
+  const name = storedIconName(value);
+  return name === undefined || name === "party" ? undefined : storedIconToken(name);
 }
 
 function timestamp(value: unknown): string | undefined {

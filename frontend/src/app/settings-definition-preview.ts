@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import type { CampaignEnumCategory } from "../core/campaign-mutations.js";
 import { renderStoredIcon, uiIcon } from "../ui/icons/index.js";
+import { defaultStatusIcon } from "./campaign-settings.js";
 import { attitudeRing } from "./campaign-attitude-glow.js";
 import { bundledMarkerIcon, bundledMarkerSprite } from "./campaign-map.js";
 import { cssHexColor } from "./campaign-projection.js";
@@ -24,9 +25,8 @@ export function definitionMark(
       return html`<span class="definition-line" aria-hidden="true"
         style=${`--definition-color: ${color ?? "currentColor"}; --line-style: ${lineStyle(values)}`}></span>`;
     case "characterStatuses": {
-      const symbol = text(values["icon"]).trim();
       return html`<span class="definition-symbol" aria-hidden="true"
-        style=${color ? `--definition-color: ${color}` : nothing}>${symbol ? renderStoredIcon(symbol) : "?"}</span>`;
+        style=${color ? `--definition-color: ${color}` : nothing}>${renderStoredIcon(text(values["icon"]), { fallback: defaultStatusIcon })}</span>`;
     }
     case "eventPriorities":
       return html`<span class="definition-flag" aria-hidden="true"

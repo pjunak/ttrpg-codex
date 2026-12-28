@@ -1,6 +1,6 @@
 import { cssHexColor } from "./campaign-projection.js";
 import { isRecord } from "../core/boundary.js";
-import type { UiIconName } from "../ui/icons/index.js";
+import { storedIconName, type UiIconName } from "../ui/icons/index.js";
 import { uiSourceLabel, uiText } from "./ui-localization.js";
 import {
   campaignCollection,
@@ -14,8 +14,8 @@ import {
   type CampaignMutation,
 } from "../core/campaign-mutations.js";
 
-export type CampaignSettingFieldKind =
-  "text" | "color" | "integer" | "decimal" | "select" | "directions";
+type CampaignSettingFieldKind =
+  "text" | "icon" | "color" | "integer" | "decimal" | "select" | "directions";
 
 export interface CampaignSettingField {
   readonly key: string;
@@ -116,7 +116,7 @@ export const campaignEnumDescriptors: readonly CampaignEnumDescriptor[] = Object
     "Life-state choices used by character records.",
     [
       field("label", "Display name", "text", true),
-      field("icon", "Symbol", "text", true),
+      field("icon", "Icon", "icon", false),
       colorField("color", "Color"),
     ],
   ),
@@ -212,7 +212,10 @@ export function campaignEnumColor(
   return cssHexColor(color);
 }
 
-/** The symbol configured for one enum value, or an empty string. */
+/** What a character status without an icon of its own shows. */
+export const defaultStatusIcon: UiIconName = "mask";
+
+/** The stored icon configured for one enum value, or an empty string. */
 export function campaignEnumIcon(
   campaign: CampaignDataset,
   category: CampaignEnumCategory,
@@ -337,10 +340,10 @@ export function campaignEnumStarter(
       ];
     case "characterStatuses":
       return [
-        { id: "alive", label: uiText("Alive"), icon: "●", color: "#4caf50" },
-        { id: "dead", label: uiText("Dead"), icon: "✝", color: "#b04040" },
-        { id: "missing", label: uiText("Missing"), icon: "?", color: "#d0a040" },
-        { id: "unknown", label: uiText("Unknown"), icon: "·", color: "#9a8660" },
+        { id: "alive", label: uiText("Alive"), icon: "icon:heart", color: "#4caf50" },
+        { id: "dead", label: uiText("Dead"), icon: "icon:skull", color: "#b04040" },
+        { id: "missing", label: uiText("Missing"), icon: "icon:search", color: "#d0a040" },
+        { id: "unknown", label: uiText("Unknown"), icon: "icon:mask", color: "#9a8660" },
       ];
     case "eventPriorities":
       return [
@@ -452,10 +455,17 @@ function normalizedEnumValue(
     const raw = fields[definition.key];
     switch (definition.kind) {
       case "text": {
-        const text = boundedText(raw, definition.key === "icon" ? 16 : 200);
+        const text = boundedText(raw, 200);
         if (definition.required === true && text === "") throw invalidEdit();
         if (text === "") delete value[definition.key];
         else value[definition.key] = text;
+        break;
+      }
+      case "icon": {
+        const icon = boundedText(raw ?? "", 100);
+        if (icon !== "" && storedIconName(icon) === undefined) throw invalidEdit();
+        if (icon === "") delete value[definition.key];
+        else value[definition.key] = icon;
         break;
       }
       case "color": {

@@ -26,7 +26,7 @@ const layout = {
     {
       id: "world",
       label: "My world",
-      icon: "🦉",
+      icon: "icon:bird",
       collapsible: true,
       defaultOpen: false,
       role: "",

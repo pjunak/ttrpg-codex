@@ -154,14 +154,14 @@
   object-fit: contain;
 }
 .sc-pin-icon,
-.sc-pin-emoji,
+.sc-pin-glyph,
 .sc-pin-icon-segment,
-.sc-pin-emoji-segment {
+.sc-pin-glyph-segment {
   pointer-events: none;
   user-select: none;
 }
-.sc-pin-emoji,
-.sc-pin-emoji-segment {
+.sc-pin-glyph,
+.sc-pin-glyph-segment {
   line-height: 1;
   text-shadow:
     -1px 0 0 rgba(0, 0, 0, 0.75),
@@ -171,13 +171,13 @@
     0 0 4px rgba(0, 0, 0, 0.55);
 }
 .sc-pin-icon-segment,
-.sc-pin-emoji-segment {
+.sc-pin-glyph-segment {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.sc-pin-emoji-segment {
+.sc-pin-glyph-segment {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -207,10 +207,13 @@
 .sc-panel .ui-action {
   margin: var(--space-1) 0.15rem var(--space-1) 0;
 }
-.sc-panel label {
+.sc-panel label:not(.icon-field-choice) {
   display: grid;
   gap: var(--space-1);
   margin-bottom: var(--space-3);
+  font: var(--text-sm) var(--font-ui);
+}
+.sc-panel .icon-field > legend {
   font: var(--text-sm) var(--font-ui);
 }
 .sc-panel input {

@@ -16,13 +16,13 @@ import type {
 const draft: CampaignPartySaveDetail = {
   expectedRevision: 3,
   name: " Night Owls ",
-  icon: " 🦉 ",
+  icon: " icon:bird ",
   color: "#9CF",
 };
 const saved = {
   name: "Old name",
-  icon: "🛡",
-  badge: "⚔",
+  icon: "icon:party",
+  badge: "icon:blades",
   color: "#123456",
   textColor: "#ffffff",
   extension: { keep: [1, 2] },
@@ -33,8 +33,8 @@ describe("shared party identity", () => {
   it("reads original defaults, custom badges, and safely normalizes color inputs", () => {
     expect(campaignPartyIdentity(dataset())).toEqual({
       name: "Our Party",
-      icon: "🛡",
-      badge: "🛡",
+      icon: "icon:party",
+      badge: "icon:party",
       color: "#f5f0e4",
     });
     expect(
@@ -42,16 +42,16 @@ describe("shared party identity", () => {
         dataset(
           setting({
             name: " Night Owls ",
-            icon: "🦉",
-            badge: "⚔",
+            icon: "icon:bird",
+            badge: "icon:blades",
             color: "#9CF",
           }),
         ),
       ),
     ).toEqual({
       name: "Night Owls",
-      icon: "🦉",
-      badge: "⚔",
+      icon: "icon:bird",
+      badge: "icon:blades",
       color: "#99ccff",
     });
     expect(campaignPartyIdentity(dataset(setting([])))).toEqual(campaignPartyIdentity(dataset()));
@@ -70,8 +70,8 @@ describe("shared party identity", () => {
       expectedRevision: 3,
       value: {
         name: "Night Owls",
-        icon: "🦉",
-        badge: "🦉",
+        icon: "icon:bird",
+        badge: "icon:bird",
         color: "#99ccff",
         // A text colour saved before the chip chose its own stays in the record.
         textColor: "#ffffff",
@@ -84,7 +84,7 @@ describe("shared party identity", () => {
   it("creates absent settings with revision zero and restores original empty-name/icon defaults", () => {
     expect(
       prepareCampaignPartySave(dataset(), { ...draft, expectedRevision: 0, name: " ", icon: "" }),
-    ).toMatchObject({ value: { name: "Our Party", icon: "🛡", badge: "🛡" } });
+    ).toMatchObject({ value: { name: "Our Party", icon: "icon:party", badge: "icon:party" } });
   });
 
   it("rejects concurrent edits and deleted settings without advancing the draft revision", () => {
@@ -116,23 +116,23 @@ describe("shared party identity", () => {
   });
 
   it("uses one identity for party portraits, inherited glows, faction choices, and companion ownership", () => {
-    const campaign = dataset(setting({ ...saved, name: "Night Owls", badge: "🦉" }));
+    const campaign = dataset(setting({ ...saved, name: "Night Owls", badge: "icon:bird" }));
     const model = projectDashboard(campaign);
     expect(model.partyIdentity.name).toBe("Night Owls");
     expect(model.party.map((member) => member.key)).toEqual(["scout"]);
     expect(model.party[0]).toMatchObject({
-      icon: "🦉",
+      icon: "icon:bird",
       partyIdentity: { color: "#123456" },
       attitudes: [{ id: "party", label: "Night Owls", color: "#123456", strength: 1 }],
     });
     const faction = editorFieldsFor("characters").find((field) => field.key === "faction")!;
     expect(
       editorOptionsFor(campaign, faction, "scout").filter((option) => option.value === "party"),
-    ).toEqual([{ value: "party", label: "🦉 Night Owls" }]);
+    ).toEqual([{ value: "party", label: "Night Owls" }]);
     const owner = editorFieldsFor("companions").find((field) => field.kind === "owner")!;
     expect(editorOptionsFor(campaign, owner, "companion")).toContainEqual({
       value: "party:",
-      label: "🦉 Night Owls",
+      label: "Night Owls",
     });
   });
 });

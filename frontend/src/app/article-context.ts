@@ -14,12 +14,12 @@ import { storedIconName } from "../ui/icons/index.js";
 export interface ArticleReference {
   readonly label: string;
   readonly href?: string;
-  /** Short emblem (emoji or badge) shown on reference chips. */
+  /** The stored icon shown on reference chips. */
   readonly icon?: string;
   /** One-line summary shown beside event references. */
   readonly detail?: string;
 }
-export interface ArticleContextGroup {
+interface ArticleContextGroup {
   readonly title?: string;
   readonly entries: readonly ArticleReference[];
   /** A faction rank group; its menu assigns members and reorders the rank. */
@@ -64,9 +64,7 @@ function factionBadge(campaign: CampaignDataset, faction: unknown): string | und
     (item) => item.key === faction,
   );
   const badge = record ? text(recordValue(record)["badge"]) : "";
-  if (badge === "") return undefined;
-  if (storedIconName(badge) !== undefined) return badge;
-  return Array.from(badge).length <= 4 ? badge : undefined;
+  return storedIconName(badge) === undefined ? undefined : badge;
 }
 
 export function articleReferences(

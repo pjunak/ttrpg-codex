@@ -55,7 +55,7 @@ const campaign = (): CampaignDataset => ({
       materialized: true,
       revision: 1,
       records: [
-        row("playerParty", { name: "The Wayfarers", badge: "☀", color: "#123456" }),
+        row("playerParty", { name: "The Wayfarers", badge: "icon:sun", color: "#123456" }),
         row("relationshipTypes", [
           { id: "ally", label: "Ally", color: "#448844", style: "dashed" },
           { id: "commands", label: "Commands", color: "bad;url(test)", style: "evil" },
@@ -69,7 +69,7 @@ const campaign = (): CampaignDataset => ({
       shape: "keyed",
       materialized: true,
       revision: 1,
-      records: [row("watch", { name: "City Watch", badge: "♜", color: "#445566" })],
+      records: [row("watch", { name: "City Watch", badge: "icon:fortress", color: "#445566" })],
     },
   ],
 });
@@ -94,7 +94,7 @@ describe("relationship graph projection and local arrangement", () => {
     expect(graph.nodes[0]).toMatchObject({
       name: "Ária",
       factionName: "The Wayfarers",
-      badge: "☀",
+      badge: "icon:sun",
       color: "#123456",
       count: 2,
       statusLabel: "Alive",

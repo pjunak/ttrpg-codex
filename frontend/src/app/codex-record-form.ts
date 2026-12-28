@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { uiIcon } from "../ui/icons/index.js";
+import { storedIconName, uiIcon } from "../ui/icons/index.js";
 import { UIControlsController } from "../ui/controller.js";
 import {
   campaignCollection,
@@ -416,7 +416,7 @@ export class CodexRecordForm extends LitElement {
       ${renderFactionChip(
         {
           name: current("name").trim() || this.page.singular,
-          icon: current("badge").trim() || "⚑",
+          icon: storedIconName(current("badge")) ? current("badge") : "icon:flag",
           color: hexColor(current("color").trim()),
           picture: safeMediaURL(value["portrait"]),
           href: undefined,

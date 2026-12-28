@@ -51,7 +51,7 @@ const originalLayout = {
     {
       id: "world",
       label: "World notes",
-      icon: "🦉",
+      icon: "icon:bird",
       collapsible: true,
       defaultOpen: false,
       role: "",
@@ -764,11 +764,11 @@ void test("semantic emblem picker saves icon tokens and renders style-reactive c
   const origin = new URL(page.url()).origin;
   await openCategory(page, "playerParty");
   const panel = page.locator("codex-party-settings");
-  const details = panel.locator(".settings-party-icon-choices");
+  const details = panel.locator(".icon-field-choices");
   await details.locator("summary").click();
   await page.screenshot({ path: output + "party-icon-picker-desktop.png", fullPage: true });
-  await details.getByRole("button", { name: "Use dragon", exact: true }).click();
-  assert.equal(await panel.locator('input[name="partyIcon"]').inputValue(), "icon:dragon");
+  await details.getByTitle("dragon", { exact: true }).click();
+  assert.equal(await panel.locator('input[name="partyIcon"]:checked').inputValue(), "icon:dragon");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await saved(page, "playerParty", 1);
 

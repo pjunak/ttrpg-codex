@@ -62,7 +62,7 @@ export function languageEndonym(locale: string): string {
 }
 
 /** Canonicalizes a `lang` attribute such as "cs-cz"; undefined when it is not a language tag. */
-export function canonicalLocale(value: string): string | undefined {
+function canonicalLocale(value: string): string | undefined {
   try {
     const [canonical] = Intl.getCanonicalLocales(value);
     return isLocaleTag(canonical) ? canonical : undefined;

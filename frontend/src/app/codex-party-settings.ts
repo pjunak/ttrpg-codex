@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { renderStoredIcon, storedIconName, uiIcon } from "../ui/icons/index.js";
-import { factionIconChoices } from "./record-field-controls.js";
+import { renderStoredIcon, uiIcon } from "../ui/icons/index.js";
+import { iconPicker } from "./icon-picker.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -69,20 +69,17 @@ export class CodexPartySettings extends LitElement {
         <div class="settings-edit-grid settings-party-fields">
           <label><span>${this.#ui.t("settings.partyName")}</span><input name="partyName" maxlength="200"
             .value=${this.draft.name} ?disabled=${this.#locked} @input=${(event: Event) => this.#input("name", event)} /></label>
-          <label><span>${this.#ui.t("settings.partyIcon")}</span><input name="partyIcon" maxlength="100"
-            .value=${this.draft.icon} ?disabled=${this.#locked} @input=${(event: Event) => this.#input("icon", event)} /></label>
           <label><span>${this.#ui.t("settings.partyColor")}</span><input type="color" name="partyColor"
             .value=${this.draft.color} ?disabled=${this.#locked} @input=${(event: Event) => this.#input("color", event)} /></label>
         </div>
-        <details class="icon-field-choices settings-party-icon-choices">
-          <summary><span class="icon-field-preview" aria-hidden="true">${renderStoredIcon(this.draft.icon)}</span> ${this.#ui.t("Choose an icon")}</summary>
-          <div class="icon-field-grid">${factionIconChoices.map((icon) => {
-            const labelToken = storedIconName(icon) ?? icon;
-            return html`<button type="button" class="icon-field-choice" ?disabled=${this.#locked}
-              aria-label=${this.#ui.t("Use {0}", { "0": labelToken })}
-              @click=${(event: Event) => this.#chooseIcon(icon, event)}>${renderStoredIcon(icon)}</button>`;
-          })}</div>
-        </details>
+        ${iconPicker({
+          name: "partyIcon",
+          label: this.#ui.t("settings.partyIcon"),
+          value: this.draft.icon,
+          fallback: "party",
+          disabled: this.#locked,
+          onChoose: (icon) => this.#change({ icon }),
+        })}
         ${saveFailure(this.error)}
         <div class="settings-edit-actions">
           <button data-ui-variant="primary" type="submit" ?disabled=${this.#locked}>${this.#ui.t(this.saving ? "settings.saving" : "dashboard.save")}</button>
@@ -123,18 +120,14 @@ export class CodexPartySettings extends LitElement {
     this.dirty = dirty;
     reportEditState(this, { dirty });
   }
-  #input(field: "name" | "icon" | "color", event: Event): void {
-    if (this.#locked || this.draft === undefined) return;
-    this.draft = { ...this.draft, [field]: (event.currentTarget as HTMLInputElement).value };
-    this.error = "";
-    this.#setDirty(true);
+  #input(field: "name" | "color", event: Event): void {
+    this.#change({ [field]: (event.currentTarget as HTMLInputElement).value });
   }
-  #chooseIcon(icon: string, event: Event): void {
+  #change(changed: Partial<Pick<CampaignPartySaveDetail, "name" | "icon" | "color">>): void {
     if (this.#locked || this.draft === undefined) return;
-    this.draft = { ...this.draft, icon };
+    this.draft = { ...this.draft, ...changed };
     this.error = "";
     this.#setDirty(true);
-    (event.currentTarget as HTMLElement).closest("details")?.removeAttribute("open");
   }
   readonly #cancel = (): void => {
     if (

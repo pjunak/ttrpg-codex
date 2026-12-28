@@ -617,29 +617,6 @@ codex-record-audience {
   padding: 0.42rem var(--space-2);
 }
 
-.record-editor .boolean-field {
-  grid-template-columns: auto 1fr;
-  gap: var(--space-3);
-  align-items: center;
-  align-self: end;
-  min-height: 2.75rem;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--chrome-field-border);
-  background: var(--bg-raised);
-}
-
-.record-editor .boolean-field input {
-  width: 1.15rem;
-  min-height: 1.15rem;
-  margin: 0;
-  accent-color: var(--accent-gold);
-}
-
-.record-editor .boolean-field > span {
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 /* A colour's picker swatch sits before its hex code, in record and settings forms. */
 .color-field-row {
   display: flex;
@@ -658,17 +635,15 @@ codex-record-audience {
   font-family: var(--font-mono);
 }
 
-/* An icon field's chooser opens a grid of style-pack emblems below it. */
+/* An icon field shows the chosen icon; its chooser opens a grid of the others. */
 .icon-field {
-  display: grid;
-  gap: var(--space-1);
-  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.icon-field-row {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
+.icon-field > legend {
+  padding: 0;
 }
 .icon-field-preview {
   display: inline-flex;
@@ -681,9 +656,6 @@ codex-record-audience {
   background: var(--bg-raised);
   color: var(--accent-gold);
   font-size: var(--text-lg);
-}
-.icon-field input.icon-field-input {
-  font-size: var(--text-base);
 }
 .icon-field-choices > summary {
   display: inline-flex;
@@ -705,21 +677,33 @@ codex-record-audience {
   background: var(--bg-raised);
 }
 .icon-field-choice {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--text-parchment);
   font-size: var(--text-xl);
   line-height: 1;
+  cursor: pointer;
 }
-.icon-field-choice:hover,
-.icon-field-choice:focus-visible {
+.icon-field-choice > input {
+  position: absolute;
+  opacity: 0;
+}
+.icon-field-choice:hover {
   border-color: var(--chrome-field-border);
   background: var(--bg-surface);
+}
+.icon-field-choice:has(> input:checked) {
+  border-color: var(--accent-gold);
+  background: var(--bg-surface);
+}
+.icon-field-choice:has(> input:focus-visible) {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
 }
 
 .record-editor .field-help {
@@ -971,14 +955,6 @@ campaign-relationship-editor {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.05em;
-}
-
-.question-row {
-  grid-template-columns: 2.4rem minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
-}
-
-.question-row.is-answered {
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--color-success) 55%, var(--bg-base));
 }
 
 .location-role-row {
@@ -1654,7 +1630,6 @@ a.faction-chip:hover {
   .structured-editor-heading button {
     width: 100%;
   }
-  .question-row,
   .location-role-row,
   .relationship-row,
   .rank-assignment-fields,
@@ -1819,20 +1794,6 @@ a.faction-chip:hover {
 .creation-context {
   color: var(--text-muted);
   font: var(--text-sm)/1.5 var(--font-ui);
-}
-
-.inline-edit-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  color: var(--text-muted);
-}
-.inline-edit-link:hover {
-  color: var(--accent-gold);
-  background: rgba(var(--accent-gold-rgb), 0.1);
 }
 /* The pencil button beside a value edited in place, wherever that value appears. */
 .inline-edit-button {

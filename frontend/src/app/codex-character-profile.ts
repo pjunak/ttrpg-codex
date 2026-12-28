@@ -165,10 +165,9 @@ export class CodexCharacterProfile extends LitElement {
             source: previewResourceURL(entity.portrait),
             className: `record-portrait${entity.portrait ? "" : " record-portrait-placeholder"}`,
             style: entity.attitudeRing ? `--attitude-ring: ${entity.attitudeRing}` : undefined,
-            fallback:
-              entity.icon && entity.icon !== "🛡"
-                ? html`<span class="record-visual-glyph">${renderStoredIcon(entity.icon)}</span>`
-                : uiArt("fallback-character", { className: "ui-art-fallback" }),
+            fallback: entity.icon
+              ? html`<span class="record-visual-glyph">${renderStoredIcon(entity.icon)}</span>`
+              : uiArt("fallback-character", { className: "ui-art-fallback" }),
           })}${
             this.canEdit
               ? html`<button type="button" class="inline-edit-button record-portrait-edit" aria-label=${uiText("Change portrait")}

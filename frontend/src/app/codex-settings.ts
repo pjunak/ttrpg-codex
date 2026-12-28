@@ -15,6 +15,7 @@ import {
   campaignEnumStarter,
   campaignEnumUsageCount,
   CampaignSettingsEditError,
+  defaultStatusIcon,
   type CampaignEnumItem,
   type CampaignEnumSaveDetail,
   type CampaignSettingField,
@@ -26,12 +27,8 @@ import {
   bundledMarkerSprite,
   type MarkerSprite,
 } from "./campaign-map.js";
-import {
-  choicesControl,
-  colorControl,
-  fewShortChoices,
-  iconControl,
-} from "./record-field-controls.js";
+import { choicesControl, colorControl, fewShortChoices } from "./record-field-controls.js";
+import { iconPicker } from "./icon-picker.js";
 import { definitionMark, definitionPreview } from "./settings-definition-preview.js";
 import { saveFailure } from "./save-failure.js";
 import { confirmDiscardUnsavedEdit, reportEditState } from "./unsaved-edit.js";
@@ -522,8 +519,14 @@ export class CodexSettings extends LitElement {
       return choicesControl(definition, options, text(raw), help, { optional: false });
     if (definition.kind === "color")
       return colorControl({ ...definition, pattern: hexColorPattern }, text(raw), help);
-    if (definition.key === "icon")
-      return iconControl({ ...definition, maximumLength: 16 }, text(raw), help, statusSymbols);
+    if (definition.kind === "icon")
+      return iconPicker({
+        name: definition.key,
+        label: definition.label,
+        value: text(raw),
+        fallback: defaultStatusIcon,
+        help,
+      });
     if (definition.key === "defaultIconId") return markerIconField(definition, text(raw), id);
     if (definition.key === "strength") {
       const strength = Number(inputValue(raw) || 1);
@@ -863,7 +866,7 @@ function newItemDefaults(category: CampaignEnumCategory): Readonly<Record<string
     case "pinTypes":
       return Object.freeze({ label: "", defaultIconId: "", size: 28 });
     case "characterStatuses":
-      return Object.freeze({ label: "", icon: "●", color: "#555555" });
+      return Object.freeze({ label: "", icon: "", color: "#555555" });
     case "eventPriorities":
       return Object.freeze({ label: "", color: "#555555" });
     case "attitudes":
@@ -882,26 +885,6 @@ function itemIcon(item: CampaignEnumItem): string {
 }
 
 const hexColorPattern = "#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?";
-
-/** Symbols that read well as a character's status; any other can be typed. */
-const statusSymbols: readonly string[] = Object.freeze([
-  "icon:heart",
-  "icon:cross",
-  "icon:skull",
-  "icon:star",
-  "icon:blades",
-  "icon:chains",
-  "icon:frost",
-  "icon:moon",
-  "icon:clock",
-  "icon:crown",
-  "icon:flag",
-  "icon:sparkle",
-  "●",
-  "○",
-  "?",
-  "!",
-]);
 
 /**
  * A marker type's bundled icon, picked from the icons the host ships. The

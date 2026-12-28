@@ -110,7 +110,7 @@ async function fixture(
         id: "gate-view",
         label: "Gate interior",
         parentId: "gate",
-        icon: "📍",
+        icon: "",
         bounds: { x1: 0, y1: 0, x2: 0.8, y2: 0.8 },
         extension: true,
       },
@@ -610,7 +610,7 @@ for (const mobile of [false, true]) {
         ],
       },
       { key: "playerParty", revision: 1, value: { color: "#f4b942" } },
-      { key: "pinTypes", revision: 1, value: [{ id: "gem", icon: "💎", size: 48 }] },
+      { key: "pinTypes", revision: 1, value: [{ id: "gem", size: 48 }] },
     );
     record("gate").value.attitudes = [
       { id: "ally", strength: 0 },
@@ -623,7 +623,7 @@ for (const mobile of [false, true]) {
     record("room").value.attitudes = [{ id: "ally" }];
     await changed(page, "settings");
     await marker(page, "Northern Gate").locator(".sc-pin-icon-segment").nth(1).waitFor();
-    await marker(page, "Old Inn").locator(".sc-pin-emoji-segment").nth(2).waitFor();
+    await marker(page, "Old Inn").locator(".sc-pin-glyph-segment").nth(2).waitFor();
     const layers = await marker(page, "Northern Gate")
       .locator(".sc-pin-icon-segment")
       .evaluateAll((nodes) =>
@@ -653,7 +653,7 @@ for (const mobile of [false, true]) {
     );
     assert.equal(
       await marker(page, "Old Inn")
-        .locator(".sc-pin-emoji-segment")
+        .locator(".sc-pin-glyph-segment")
         .first()
         .evaluate((node) => getComputedStyle(node).fontSize),
       "41px",
@@ -1452,7 +1452,8 @@ for (const mobile of [false, true]) {
     await page.getByRole("button", { name: "Edit map", exact: false }).click();
     await page.getByRole("button", { name: "Edit view: Gate interior", exact: true }).click();
     await page.getByLabel("Name this map view").fill("Upper floor");
-    await page.getByLabel("View icon", { exact: true }).fill("🏰");
+    await page.getByText("Choose an icon", { exact: true }).click();
+    await page.getByTitle("fortress", { exact: true }).click();
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
     await page.getByRole("button", { name: "Use current map area", exact: true }).click();
     await page.keyboard.press("Control+k");
@@ -1466,7 +1467,7 @@ for (const mobile of [false, true]) {
       animations: "disabled",
     });
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByRole("button", { name: "🏰 Upper floor", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Upper floor", exact: true }).waitFor();
     const views = fixtureRecord<
       {
         id: string;
@@ -1488,7 +1489,7 @@ for (const mobile of [false, true]) {
       id: "world-view",
       label: "Remote world view",
       parentId: null,
-      icon: "📍",
+      icon: "",
       bounds: { x1: 0, y1: 0, x2: 1, y2: 1 },
       extra: true,
     };

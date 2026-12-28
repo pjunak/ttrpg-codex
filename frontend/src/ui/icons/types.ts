@@ -308,7 +308,7 @@ export interface VectorIconDefinition {
   readonly paths: readonly VectorPath[];
 }
 
-export interface ImageIconDefinition {
+interface ImageIconDefinition {
   readonly kind: "image";
   readonly src: string;
   readonly pixelated?: boolean;

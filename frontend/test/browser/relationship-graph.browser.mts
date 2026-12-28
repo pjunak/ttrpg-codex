@@ -89,7 +89,7 @@ async function fixture(
   collection("factions").records.push({
     key: "watch",
     revision: 1,
-    value: { name: "The Watch", color: "#886633", badge: "♜" },
+    value: { name: "The Watch", color: "#886633", badge: "icon:fortress" },
   });
   collection("settings").records.push(
     {
@@ -126,7 +126,7 @@ async function fixture(
     collection("factions").records.push({
       key: "guild",
       revision: 1,
-      value: { name: "Explorers Guild", color: "#336688", badge: "⚑" },
+      value: { name: "Explorers Guild", color: "#336688", badge: "icon:flag" },
     });
     collection("locations").records.push({
       key: "outpost",

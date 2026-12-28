@@ -2,6 +2,7 @@ import { uiText } from "./ui-localization.js";
 import { requestNavigation } from "./address.js";
 import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
+import { iconPicker } from "./icon-picker.js";
 import { createUiIcon, onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import { markerGlowLayers } from "./campaign-attitude-glow.js";
 import * as L from "leaflet";
@@ -388,7 +389,13 @@ export class CodexMap extends LitElement {
       <form @submit=${this.#saveView} @input=${this.#viewInput}>
         <h2>${this.#ui.t("map.savedView")}</h2>
         <label>${this.#ui.t("map.viewName")}<input name="label" required maxlength="200" .value=${draft.label} ?readonly=${this.#locked} /></label>
-        <label>${this.#ui.t("map.viewIcon")}<input name="icon" maxlength="32" .value=${draft.icon} ?readonly=${this.#locked} /></label>
+        ${iconPicker({
+          name: "icon",
+          label: this.#ui.t("map.viewIcon"),
+          value: draft.icon,
+          fallback: "locations",
+          disabled: this.#locked,
+        })}
         <p class="sc-view-bounds">${this.#ui.t("map.viewBounds", { x1: percent(draft.bounds.x1, 1), y1: percent(draft.bounds.y1, 1), x2: percent(draft.bounds.x2, 1), y2: percent(draft.bounds.y2, 1) })}</p>
         <button class="ui-action" type="button" ?disabled=${this.#locked || this.status !== "ready"} @click=${this.#captureView}>${this.#ui.t("map.captureView")}</button>
         <button class="ui-action" type="button" ?disabled=${this.status !== "ready"} @click=${() => this.#fitView(draft.bounds)}>${this.#ui.t("map.previewView")}</button>
@@ -633,7 +640,7 @@ export class CodexMap extends LitElement {
         const visual = location.markerIcon
           ? document.createElement("img")
           : document.createElement("span");
-        visual.className = `sc-pin-${hasIconVisual ? "icon" : "emoji"}${layers.length > 1 ? "-segment" : ""}${location.markerSprite ? ` ui-marker-sprite${location.markerSprite.pixelated ? " is-pixelated" : ""}` : ""}`;
+        visual.className = `sc-pin-${hasIconVisual ? "icon" : "glyph"}${layers.length > 1 ? "-segment" : ""}${location.markerSprite ? ` ui-marker-sprite${location.markerSprite.pixelated ? " is-pixelated" : ""}` : ""}`;
         if (location.markerSprite) {
           visual.setAttribute("style", location.markerSprite.style);
         }
@@ -644,7 +651,7 @@ export class CodexMap extends LitElement {
           visual.alt = "";
           visual.draggable = false;
         } else if (!location.markerSprite) {
-          visual.textContent = location.markerGlyph;
+          visual.append(createUiIcon(document, "locations"));
           visual.style.fontSize = `${Math.round(location.markerSize * 0.85)}px`;
         }
         node.append(visual);
@@ -1363,7 +1370,7 @@ export class CodexMap extends LitElement {
       action: view === undefined ? "create" : "update",
       id: view?.id ?? createCampaignRecordKey("view"),
       label: view?.label ?? "",
-      icon: view?.icon ?? "📍",
+      icon: view?.icon ?? "",
       expectedRevision: mapViewRecord(this.campaign)?.revision ?? 0,
       parentId: this.route.parentId,
       bounds,
@@ -1442,7 +1449,7 @@ export class CodexMap extends LitElement {
           (
             view,
           ) => html`<span class="sc-view-preset"><button class="ui-action" ?disabled=${this.status !== "ready"}
-          @click=${() => this.#fitView(view.bounds)}>${view.icon && view.icon !== "📍" ? renderStoredIcon(view.icon) : uiIcon("locations")} ${view.label}</button>
+          @click=${() => this.#fitView(view.bounds)}>${renderStoredIcon(view.icon, { fallback: "locations" })} ${view.label}</button>
           ${
             this.editing && this.canManageCampaign
               ? html`<button class="ui-action sc-view-edit" aria-label=${this.#ui.t("map.editView", { name: view.label })}

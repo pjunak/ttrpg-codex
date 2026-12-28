@@ -14,7 +14,7 @@ import {
 } from "./campaign-projection.js";
 import { campaignPages } from "./routes.js";
 import { applyRecordFieldPatch, editorFieldsFor } from "./campaign-record-editor.js";
-import { spriteStyleVars, uiMarker } from "../ui/icons/index.js";
+import { spriteStyleVars, storedIconName, uiMarker } from "../ui/icons/index.js";
 
 export interface MapBounds {
   readonly x1: number;
@@ -198,7 +198,6 @@ export function mapMarkerScale(zoom: number, ratio: number): number {
 export interface LocationMarker {
   readonly markerIcon: string;
   readonly markerSprite?: MarkerSprite;
-  readonly markerGlyph: string;
   readonly markerSize: number;
 }
 
@@ -242,7 +241,6 @@ function markerFor(
   return {
     markerIcon: icon,
     ...(sprite !== undefined ? { markerSprite: sprite } : {}),
-    markerGlyph: text(definition?.icon) || "📍",
     markerSize:
       typeof size === "number" && Number.isFinite(size) ? Math.min(64, Math.max(14, size)) : 28,
   };
@@ -274,7 +272,7 @@ export function mapViews(campaign: CampaignDataset, parentId: string | null): re
           {
             id: text(item["id"]),
             label: text(item["label"]),
-            icon: text(item["icon"]) || "📍",
+            icon: text(item["icon"]),
             bounds: item["bounds"],
           },
         ]
@@ -457,7 +455,7 @@ export function prepareMapSave(
       ...(isRecord(existing) ? existing : {}),
       id: detail.id,
       label: text(detail.label),
-      icon: text(detail.icon) || "📍",
+      icon: storedIconName(detail.icon) ? text(detail.icon) : "",
       parentId: detail.parentId,
       bounds: {
         ...(isRecord(existing) && isRecord(existing["bounds"]) ? existing["bounds"] : {}),

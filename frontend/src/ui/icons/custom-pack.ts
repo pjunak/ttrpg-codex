@@ -18,7 +18,7 @@ import {
 
 export const CUSTOM_ICON_PACK_CONTRACT = "codex-icon-pack.v1";
 export const MAX_CUSTOM_ICON_PACKS = 8;
-export const MAX_PACK_JSON_BYTES = 768 * 1024;
+const MAX_PACK_JSON_BYTES = 768 * 1024;
 export const MAX_ALL_PACKS_JSON_BYTES = 2_500 * 1024;
 
 const MAX_SHEETS_PER_PACK = 8;

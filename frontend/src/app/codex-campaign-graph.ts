@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, svg } from "lit";
 import { renderStoredIcon, uiArt, uiIcon } from "../ui/icons/index.js";
+import { defaultStatusIcon } from "./campaign-settings.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
 import {
@@ -575,7 +576,7 @@ export class CodexCampaignGraph extends LitElement {
       return html`<div class="cm-fact cm-dim">${this.#ui.plural("graph.mysteryCount", node.count)}</div>
       ${node.hint ? html`<div class="cm-fact cm-hint">${node.hint}</div>` : nothing}`;
     // Alive is the ordinary state, and the dead carry a skull beside the name.
-    return html`${node.statusLabel === "" || node.status === "alive" || node.status === "dead" ? nothing : html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${renderStoredIcon(node.statusIcon)}</span> ${node.statusLabel}</div>`}
+    return html`${node.statusLabel === "" || node.status === "alive" || node.status === "dead" ? nothing : html`<div class="cm-status-row"><span style=${`color:${node.statusColor}`}>${renderStoredIcon(node.statusIcon, { fallback: defaultStatusIcon })}</span> ${node.statusLabel}</div>`}
       <div class="cm-fact cm-dim">${this.#ui.plural("graph.connectionCount", node.count)}</div>
       ${node.commonTypes ? html`<div class="cm-fact cm-dim">${node.commonTypes}</div>` : nothing}`;
   }

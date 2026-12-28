@@ -1225,7 +1225,7 @@ describe("campaign record editing", () => {
     );
     expect(character.mutations[0]).toMatchObject({ value: { faction: "neutral" } });
     expect(companion.mutations[0]).toMatchObject({
-      value: { icon: "🐾", ownerType: "none", ownerId: "" },
+      value: { ownerType: "none", ownerId: "" },
     });
   });
 

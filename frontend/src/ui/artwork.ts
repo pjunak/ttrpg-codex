@@ -5,7 +5,7 @@ import { keyed } from "lit/directives/keyed.js";
 interface ArtworkOptions {
   readonly source: string | undefined;
   readonly className: string;
-  readonly fallback: string | TemplateResult;
+  readonly fallback: TemplateResult | typeof nothing;
   readonly style?: string | undefined;
   readonly label?: string | undefined;
   readonly unavailableLabel?: string;

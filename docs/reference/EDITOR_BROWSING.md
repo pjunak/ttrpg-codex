@@ -215,8 +215,8 @@ factions their colour and member count). Character cards and mastheads show
 status and the character's faction (the party included) as a chip: its picture
 or icon and name on the dark surface tinted with the faction's colour, so the
 name stays readable whatever colour is chosen. A faction's form has a colour
-picker beside the hex code, an icon field with a grid of common symbols and a
-live preview of its chip, and a picture upload; colour and icon are edited only
+picker beside the hex code, an icon chosen from a grid and a live
+preview of its chip, and a picture upload; colour and icon are edited only
 there.
 
 Facts edit in place on record pages, the character profile and the dashboard,

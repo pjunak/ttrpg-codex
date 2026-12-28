@@ -1,3 +1,4 @@
+import { nothing } from "lit";
 import { afterEach, describe, expect, it } from "vitest";
 import { articleReference } from "../src/app/article-context.js";
 import { bundledMarkerIcon, bundledMarkerSprite } from "../src/app/campaign-map.js";
@@ -22,7 +23,6 @@ import {
   slugifyPackID,
   starterIconPackTemplate,
   storedIconName,
-  storedIconPlainText,
   storedIconToken,
   uiArt,
   uiIcon,
@@ -150,26 +150,18 @@ describe("icon style packs", () => {
     expect(slugifyPackID("Medieval")).toBe("custom-medieval");
   });
 
-  it("resolves stored icon tokens and default glyphs without touching custom user text", () => {
+  it("resolves stored icon tokens and nothing else", () => {
     expect(storedIconToken("dragon")).toBe("icon:dragon");
     expect(storedIconName("icon:dragon")).toBe("dragon");
-    expect(storedIconName("icon:not-real")).toBeUndefined();
-    expect(storedIconName("🛡")).toBe("party");
-    expect(storedIconName("⚑")).toBe("flag");
-    expect(storedIconName("✝")).toBe("cross");
-    expect(storedIconName("🐾")).toBe("companions");
-    expect(storedIconName("📍")).toBe("locations");
-    // User-authored emojis and plain text stay literal.
-    expect(storedIconName("🦉")).toBeUndefined();
-    expect(storedIconName("⚔")).toBeUndefined();
-    expect(storedIconName("★")).toBeUndefined();
-    expect(renderStoredIcon("🦉")).toBe("🦉");
+    for (const other of ["icon:not-real", "dragon", "★", "Text", "", undefined, 5])
+      expect(storedIconName(other)).toBeUndefined();
+    expect(renderStoredIcon("★")).toBe(nothing);
+    expect(renderStoredIcon("★", { fallback: "flag" })).toMatchObject({
+      values: expect.anything(),
+    });
     expect(typeof renderStoredIcon("icon:dragon")).toBe("object");
-    expect(storedIconPlainText("icon:dragon")).toBe("");
-    expect(storedIconPlainText("🦉")).toBe("🦉");
-    expect(storedIconPlainText("🛡")).toBe("🛡");
 
-    // Semantic icon tokens pass through short-icon guards in projections and article references.
+    // Semantic icon tokens reach projections and article references.
     const campaign: CampaignDataset = {
       contractVersion: "campaign-data.v1",
       collections: [

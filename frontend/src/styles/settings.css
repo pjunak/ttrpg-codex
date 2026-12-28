@@ -275,7 +275,7 @@ codex-sidebar-settings {
 }
 .sb-sec-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 3rem auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: var(--space-2);
   align-items: center;
 }
@@ -295,9 +295,6 @@ codex-sidebar-settings {
   font: var(--text-xs) var(--font-ui);
 }
 .sb-sec-label,
-.sb-sec-icon {
-  width: 100%;
-}
 .sb-sec input.sb-sec-label {
   font-size: var(--text-md);
   font-weight: 600;
@@ -404,7 +401,7 @@ codex-sidebar-settings {
 }
 @media (max-width: 48rem) {
   .sb-sec-head {
-    grid-template-columns: auto minmax(0, 1fr) 3rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .sb-sec-head .sb-order-controls {
     grid-column: 2;
@@ -435,13 +432,8 @@ codex-preparation-settings {
   min-height: 2.65rem;
   padding: var(--space-1);
 }
-.settings-party-icon-choices {
+.settings-party-panel .icon-field {
   margin-bottom: var(--space-4);
-}
-.settings-party-icon-choices .icon-field-preview {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: var(--text-sm);
 }
 .settings-party-members {
   border-top: 1px dashed rgba(var(--accent-gold-rgb), 0.18);
@@ -1503,7 +1495,8 @@ codex-addon-settings {
 .settings-ledger [data-ui-field] > span:first-child,
 .settings-revert-row > label,
 .settings-branding-upload > label,
-.settings-edit-grid .icon-field > label,
+.settings-party-panel .icon-field > legend,
+.sb-sec .icon-field > legend,
 .settings-edit-grid fieldset > legend,
 .settings-range-field,
 .addon-configuration fieldset > label:not(.addon-permission) {

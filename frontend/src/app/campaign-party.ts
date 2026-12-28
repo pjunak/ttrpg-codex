@@ -8,6 +8,7 @@ import {
   type CampaignRecord,
 } from "../core/campaign-data.js";
 import type { CampaignMutation } from "../core/campaign-mutations.js";
+import { storedIconName, storedIconToken } from "../ui/icons/index.js";
 
 export interface CampaignPartyIdentity {
   readonly name: string;
@@ -34,8 +35,8 @@ const defaults: CampaignPartyIdentity = Object.freeze({
   get name() {
     return uiText("Our Party");
   },
-  icon: "🛡",
-  badge: "🛡",
+  icon: "icon:party",
+  badge: "icon:party",
   color: "#f5f0e4",
 });
 
@@ -46,11 +47,11 @@ export function campaignPartyRecord(campaign: CampaignDataset): CampaignRecord |
 export function campaignPartyIdentity(campaign: CampaignDataset): CampaignPartyIdentity {
   const raw = campaignPartyRecord(campaign)?.value;
   const value = isRecord(raw) ? raw : {};
-  const icon = boundedLine(value["icon"], 100) || defaults.icon;
+  const icon = storedIcon(value["icon"]) ?? defaults.icon;
   return Object.freeze({
     name: boundedLine(value["name"], 200) || defaults.name,
     icon,
-    badge: boundedLine(value["badge"], 100) || icon,
+    badge: storedIcon(value["badge"]) ?? icon,
     color: hexColor(value["color"]) ?? defaults.color,
   });
 }
@@ -89,7 +90,7 @@ export function campaignFactionIdentity(
   const value = record.value;
   return Object.freeze({
     name: boundedLine(value["name"], 200) || record.key,
-    icon: boundedLine(value["badge"], 100) || "⚑",
+    icon: storedIcon(value["badge"]) ?? "icon:flag",
     color: hexColor(value["color"]),
     picture: safeMediaURL(value["portrait"]),
     href: recordHref(
@@ -110,8 +111,8 @@ export function prepareCampaignPartySave(
     typeof detail.name !== "string" ||
     typeof detail.icon !== "string" ||
     detail.name.trim().length > 200 ||
-    detail.icon.trim().length > 100 ||
-    /[\r\n]/u.test(detail.name + detail.icon) ||
+    /[\r\n]/u.test(detail.name) ||
+    (detail.icon.trim() !== "" && storedIconName(detail.icon) === undefined) ||
     !hexColor(detail.color)
   ) {
     throw new CampaignPartyEditError("invalid");
@@ -120,7 +121,7 @@ export function prepareCampaignPartySave(
     throw new CampaignPartyEditError("stale");
   const current = record === undefined ? {} : record.value;
   if (!isRecord(current)) throw new CampaignPartyEditError("invalid");
-  const icon = detail.icon.trim() || defaults.icon;
+  const icon = storedIcon(detail.icon) ?? defaults.icon;
   return Object.freeze({
     operation: "put",
     collection: "settings",
@@ -134,6 +135,11 @@ export function prepareCampaignPartySave(
       color: hexColor(detail.color)!,
     }),
   });
+}
+
+function storedIcon(value: unknown): string | undefined {
+  const name = storedIconName(value);
+  return name === undefined ? undefined : storedIconToken(name);
 }
 
 function boundedLine(value: unknown, limit: number): string {

@@ -1,5 +1,4 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { ref } from "lit/directives/ref.js";
 import {
   campaignCollection,
   type CampaignCollectionName,
@@ -13,7 +12,7 @@ import {
 } from "./campaign-record-editor.js";
 import { recordValue, text } from "./campaign-projection.js";
 import { uiText } from "./ui-localization.js";
-import { createUiIcon, renderStoredIcon, storedIconName } from "../ui/icons/index.js";
+import { iconPicker } from "./icon-picker.js";
 
 /** A control's value in the shape its form data submits. */
 export type FieldFormValue = string | readonly string[];
@@ -173,7 +172,14 @@ export function recordFieldControl(
       `;
   }
   if (field.control === "color") return colorControl(field, shownText, help);
-  if (field.control === "icon") return iconControl(field, shownText, help);
+  if (field.control === "icon")
+    return iconPicker({
+      name: field.key,
+      label: field.label,
+      value: shownText,
+      fallback: collection === "factions" ? "flag" : "companions",
+      help,
+    });
   const suggestions =
     field.kind === "line" && field.browse === true && collection !== undefined
       ? fieldSuggestions(campaign, collection, field.key)
@@ -294,88 +300,6 @@ export function colorControl(
       </span>
       ${help}
     </label>`;
-}
-
-/** Styled emblems that read well as a faction or party mark; any emoji or text can still be typed. */
-export const factionIconChoices: readonly string[] = Object.freeze([
-  "icon:shield",
-  "icon:blades",
-  "icon:dagger",
-  "icon:bow",
-  "icon:crown",
-  "icon:fortress",
-  "icon:scales",
-  "icon:artifacts",
-  "icon:history",
-  "icon:candle",
-  "icon:flame",
-  "icon:moon",
-  "icon:sun",
-  "icon:star",
-  "icon:skull",
-  "icon:dragon",
-  "icon:bird",
-  "icon:wolf",
-  "icon:rose",
-  "icon:tree",
-  "icon:anchor",
-  "icon:gem",
-  "icon:coin",
-  "icon:mask",
-  "icon:anvil",
-  "icon:orb",
-  "icon:chains",
-  "icon:flag",
-]);
-
-/**
- * Shows the input's icon beside it. The preview's children are set only here,
- * never by Lit: replacing nodes Lit renders breaks the form's next update.
- */
-function syncIconPreview(input: Element | undefined): void {
-  if (!(input instanceof HTMLInputElement)) return;
-  const preview = input.closest(".icon-field")?.querySelector(".icon-field-preview");
-  if (!preview) return;
-  const resolved = storedIconName(input.value);
-  if (resolved) preview.replaceChildren(createUiIcon(preview.ownerDocument, resolved));
-  else preview.textContent = input.value.trim();
-}
-
-/** A short icon typed freely or chosen from a grid of style-pack emblems. */
-export function iconControl(
-  field: ControlField,
-  shown: string,
-  help: TemplateResult | typeof nothing,
-  choices: readonly string[] = factionIconChoices,
-) {
-  const choose = (event: Event, icon: string): void => {
-    const control = (event.currentTarget as HTMLElement).closest(".icon-field")!;
-    const input = control.querySelector<HTMLInputElement>(".icon-field-input")!;
-    input.value = icon;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    control.querySelector("details")?.removeAttribute("open");
-    input.focus();
-  };
-  // A new callback each render, after `.value`, so a re-render with a new value resyncs.
-  return html`<div data-ui-field class="icon-field">
-      <label><span>${field.label}</span>
-        <span class="icon-field-row">
-          <span class="icon-field-preview" aria-hidden="true"></span>
-          <input class="icon-field-input" name=${field.key} maxlength=${field.maximumLength ?? nothing}
-            .value=${shown} autocomplete="off" ?required=${field.required === true}
-            @input=${(event: Event) => syncIconPreview(event.currentTarget as HTMLInputElement)}
-            ${ref((input) => syncIconPreview(input))} />
-        </span></label>
-      <details class="icon-field-choices">
-        <summary>${uiText("Choose an icon")}</summary>
-        <div class="icon-field-grid">${choices.map((icon) => {
-          const labelToken = storedIconName(icon) ?? icon;
-          return html`<button type="button" class="icon-field-choice" aria-label=${uiText("Use {0}", { "0": labelToken })}
-            @click=${(event: Event) => choose(event, icon)}>${renderStoredIcon(icon)}</button>`;
-        })}</div>
-      </details>
-      ${help}
-    </div>`;
 }
 
 export function editorValue(value: unknown): string {

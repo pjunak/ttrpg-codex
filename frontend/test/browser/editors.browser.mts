@@ -1002,7 +1002,7 @@ void test("a title leads the name, stands in for a missing one and marks replace
         key: "characterStatuses",
         value: [
           { id: "alive", label: "Alive", icon: "●", color: "#4caf50" },
-          { id: "dead", label: "Dead", icon: "✝", color: "#b04040" },
+          { id: "dead", label: "Dead", icon: "icon:skull", color: "#b04040" },
         ],
       },
     ],
@@ -1245,7 +1245,7 @@ void test("a status definition picks its symbol and colour and previews them as 
   await page.locator('[name="label"]').fill("Cursed");
   await preview.getByText("Cursed", { exact: true }).waitFor();
   await page.getByText("Choose an icon", { exact: true }).click();
-  await page.getByRole("button", { name: "Use skull", exact: true }).click();
+  await page.getByTitle("skull", { exact: true }).click();
   await page.locator(".color-field-code").fill("#7744aa");
   await preview.locator('.definition-symbol [data-ui-icon="skull"]').waitFor();
   assert.equal(
