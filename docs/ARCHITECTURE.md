@@ -24,7 +24,7 @@ The campaign runtime is rules-neutral: D&D calculations and character UI live
 in add-ons. The optional first-party service graph is:
 
 ```text
-D&D 2024 Compendium --rules-data v3--> D&D Engine
+D&D 5.5e Compendium --rules-data v3--> D&D Engine
 Homebrew -----------rules-data v3-->          |
                                   rules-engine v6
                                               v

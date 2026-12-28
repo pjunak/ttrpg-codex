@@ -131,6 +131,20 @@ across sources fail with the conflicting providers identified. Names are
 labels, so duplicate names remain usable by ID and ambiguous name-only lookups
 stay unresolved. There is no arbitrary override order or ID rewriting.
 
+One source can still add to another's entries. A record of kind `supplement`
+names entries of other sources and the fields to set or the list values to add,
+such as a book's own name for a spell or one more class on its list. The Engine
+and the Compendium apply the supplements of enabled books, in ID order, and
+ignore targets that are not there. A supplement leaves with its book. The host
+treats it as any other record. Its
+[shape](https://github.com/pjunak/addon-dnd-5.5e-srd/blob/main/data/SCHEMA.md)
+belongs to the rules-data contract.
+
+The Compendium lists the records of every provider together. A record with
+`unlisted: true` stays out of its list, search and links; a source that answers
+links to some of its kinds itself says so with `ownLinks` on its book record,
+because the host leaves a link with two answers unresolved.
+
 The result identity names the complete-profile provider and, for multiple
 providers, carries a content revision hashing every provider's identity,
 generation and effective revision. Record envelopes include their owning

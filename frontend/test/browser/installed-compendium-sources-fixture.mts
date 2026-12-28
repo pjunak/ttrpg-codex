@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test, type TestContext } from "node:test";
 import type { APIRequestContext, Page } from "playwright";
-import { jsonResponse } from "./installed-graph-fixture.mts";
+import { installReviewedPackage, jsonResponse } from "./installed-graph-fixture.mts";
 
 interface Source {
   addonId: string;
@@ -12,10 +13,8 @@ interface Source {
 interface Fixture {
   admin: APIRequestContext;
   csrf: string;
-  output: string;
   open(t: TestContext, role: string, mobile: boolean, locale: string): Promise<Page>;
   go(page: Page, query: string): Promise<void>;
-  fits(page: Page): Promise<void>;
 }
 
 async function setSources(f: Fixture, ids: readonly string[]) {
@@ -38,24 +37,25 @@ async function setSources(f: Fixture, ids: readonly string[]) {
     }),
   );
 }
-async function restoreSources(t: TestContext, f: Fixture) {
-  const initial = await jsonResponse(await f.admin.get("/api/admin/rules-policy"));
-  const ids = (initial.sources as Source[])
-    .filter((source) => source.enabled)
-    .map((source) => source.id);
-  t.after(() => setSources(f, ids));
-}
+const booksPath = process.env.CODEX_BOOKS_ZIP;
+
 export function registerCompendiumSourceTests(enabled: boolean, fixture: () => Fixture) {
   void test(
-    "Compendium class, level and spell browsing follows enabled sources",
-    { skip: !enabled, timeout: 60000 },
+    "Compendium lists the open rules and the enabled books together",
+    { skip: !enabled || !booksPath, timeout: 60000 },
     async (t) => {
       const f = fixture();
-      await restoreSources(t, f);
+      await installReviewedPackage(
+        f.admin,
+        f.csrf,
+        "dnd-2024-books",
+        await readFile(booksPath!),
+        [],
+      );
       const page = await f.open(t, "player", false, "en"),
         pane = page.locator(".comp-reading-pane");
       for (const hof of [false, true, false]) {
-        await setSources(f, hof ? ["phb", "hof"] : ["phb"]);
+        await setSources(f, hof ? ["srd", "phb", "hof"] : ["srd"]);
         await page.reload();
         await pane.getByRole("heading", { level: 1 }).waitFor();
         await f.go(page, "?kind=subclass&id=bladesinger");
@@ -76,7 +76,7 @@ export function registerCompendiumSourceTests(enabled: boolean, fixture: () => F
         await tree.locator('[data-tree-node="domain:characters:class:wizard:level:1"]').click();
         await tree.locator('a[href*="kind=feature&id=wizard-arcane-recovery"]').click();
         await pane.getByRole("heading", { level: 1, name: /Arcane Recovery/u }).waitFor();
-        await f.go(page, "?kind=spell&level=1&classes=wizard&school=Abjuration&q=shield&book=phb");
+        await f.go(page, "?kind=spell&level=1&classes=wizard&school=Abjuration&q=shield");
         const spell = pane
           .locator(".codex-list-copy")
           .filter({ has: page.getByText("Shield", { exact: true }) });
@@ -88,10 +88,14 @@ export function registerCompendiumSourceTests(enabled: boolean, fixture: () => F
           ["level", "1"],
           ["classes", "wizard"],
           ["school", "Abjuration"],
-          ["book", "phb"],
         ]) {
           assert.equal(await pane.locator('[data-filter="' + field + '"]').inputValue(), value);
         }
+        // The book's own name for an open spell, which the open rules may not use.
+        await f.go(page, "?kind=spell&id=bigby-s-hand");
+        await pane
+          .getByRole("heading", { level: 1, name: hof ? "Bigby's Hand" : "Arcane Hand" })
+          .waitFor();
       }
     },
   );

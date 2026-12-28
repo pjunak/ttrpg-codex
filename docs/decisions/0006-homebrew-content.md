@@ -24,7 +24,7 @@ The Engine already loads `armor`, `background`, `class`, `feat`, `feature`,
 subclasses by `classId` across providers. A homebrew subclass therefore needs
 no Engine or Sheets change when it is served as one `subclass` record plus one
 `feature` record per feature, in the Compendium's record shapes
-(`addon-dnd-2024-compendium/data/SCHEMA.md`) with `hb.` ids.
+(`addon-dnd-5.5e-srd/data/SCHEMA.md`) with `hb.` ids.
 
 Two things were open: how much of the feature vocabulary the first subclass
 editor covers, and whether magic weapons and armor ("+1 longsword") come

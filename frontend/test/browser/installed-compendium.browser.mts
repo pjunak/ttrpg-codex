@@ -29,7 +29,8 @@ const archivePath = process.env.CODEX_COMPENDIUM_ZIP;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const output = resolve(root, "frontend/test-results/installed-compendium");
 const id = "dnd-2024-compendium",
-  route = `/addons/${id}/compendium`;
+  route = `/addons/${id}/compendium`,
+  sourcebook = "SRD 5.2.1";
 let directory: string,
   host: ChildProcessByStdio<null, Readable, Readable>,
   browser: Browser,
@@ -147,7 +148,6 @@ async function open(t: TestContext, role = "dm", mobile = false, locale = "en", 
   return page;
 }
 registerCompendiumNavigationTests(!!archivePath, { open, go, fits, output });
-registerCompendiumSourceTests(!!archivePath, () => ({ open, go, fits, output, admin, csrf }));
 
 async function fits(page: Page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -315,8 +315,8 @@ for (const mobile of [false, true])
         await go(page, "");
         if (mobile) await page.locator(".comp-tree-drawer > summary").click();
         await page.getByRole("button", { name: "By source", exact: true }).click();
-        await page.locator(".comp-tree a").filter({ hasText: "Player" }).first().click();
-        await pane.getByRole("heading", { name: /Player/ }).waitFor();
+        await page.locator(".comp-tree a").filter({ hasText: sourcebook }).first().click();
+        await pane.getByRole("heading", { name: sourcebook }).waitFor();
         if (mobile) {
           assert.equal(
             await page
@@ -330,7 +330,7 @@ for (const mobile of [false, true])
           );
         }
         await pane.getByRole("link", { name: /Spells/ }).click();
-        assert.equal(await pane.locator('[data-filter="book"]').inputValue(), "phb");
+        assert.equal(new URL(page.url()).searchParams.get("book"), "srd");
         await fits(page);
       },
     );
@@ -343,7 +343,7 @@ void test(
       pane = page.locator(".comp-reading-pane");
     await pane.getByRole("heading", { name: /Kompendium/ }).waitFor();
     await pane.getByRole("link", { name: /Kouzla/ }).click();
-    await pane.getByLabel("Příručka").waitFor();
+    await pane.getByLabel("Škola").waitFor();
     await pane.getByLabel("Hledat…", { exact: true }).fill("Fireball");
     await pane.locator(".codex-link-row").first().click();
     await pane.getByRole("heading", { name: /Fireball/ }).waitFor();
@@ -442,3 +442,6 @@ for (const mobile of [false, true])
       await fits(page);
     },
   );
+
+// Last, because it installs a second rules source on this host.
+registerCompendiumSourceTests(!!archivePath, () => ({ open, go, admin, csrf }));

@@ -29,19 +29,19 @@ not obvious. Move an entry between sections instead of duplicating it.
   and what may change is in the
   [design note](design/simpler-website-and-notebook.md). **Done when** the
   points raised are fixed and the note is deleted.
-- **Split the rules into an open and a private add-on** `addon-dnd-5.5e-srd`,
-  `addon-dnd-2024-compendium`, `addon-dnd-engine`, `ttrpg-codex` — The open
-  Compendium (SRD 5.2.1 and the browser) is built and keeps the add-on ID
-  `dnd-2024-compendium`, so it must not replace the private one on a site yet.
-  In this order: (1) turn the private repository into a content-only add-on
-  with its own ID, holding just what the SRD lacks; it needs a way to put SRD
-  spells on the Artificer's list and, if wanted, the books' names for spells
-  and items; (2) browse open rules, books and Homebrew in one Compendium list;
-  (3) switch the installed smoke test to the new pair, since seven of its cases
-  look for Player's Handbook records; (4) rehearse the change on a copy of a
-  site and compare every saved character; (5) compare the data with a pinned
-  release of Foundry's D&D system and list differences for review.
-  **Done when** a site runs both add-ons with unchanged characters.
+- **Install the open rules and the books on Aeltera** `addon-dnd-engine`,
+  `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-compendium` —
+  Built and rehearsed on a copy of the site
+  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). Push and
+  release in that order, then the host. On the site: take a backup; update the
+  Engine and Homebrew; link the Compendium to
+  `pjunak/addon-dnd-5.5e-srd` and update it; add the books from
+  `pjunak/addon-dnd-2024-compendium` and enable them all. **Done when** the
+  site runs both and every character reads as before.
+- **Empty creature sections** `addon-dnd-2024-compendium` — 117 creatures only
+  the books have carry headings without text, mostly Spellcasting
+  ([gaps](../../addon-dnd-2024-compendium/data/GAPS.md#creature-sections-without-text)).
+  Fill them from the book when the owner has it at hand.
 - **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
   open a list of the hidden entries, where several can be ticked and revealed
   in one save. Use Hidden/Visible everywhere instead of "DM only"/"Public".
@@ -59,7 +59,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   stored but unseen.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
-  Homebrew. After the rules split, which changes the Compendium list.
+  Homebrew.
 - **Create many entries at once** `ttrpg-codex`, `addon-dnd-homebrew` — Move
   bulk creation from DM Tools into the host: tick several vault notes in the
   note tree, or choose a campaign bundle file, check one review table and
@@ -76,7 +76,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   are revealed whole and can be shown inside any article. The host's page
   holds the readable lore of creatures and peoples and may point to a stat
   block. The Compendium shows the SRD's groups the same way; its records lack
-  the group today. After the rules split.
+  the group today.
 - **Source-text book spot-check** `addon-dnd-2024-compendium` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
@@ -87,7 +87,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   `dmg-guide-mobs` twice, `dmg-guide-traps`, `phb-guide-exploration`) have
   group headings spanning columns that Markdown cannot show; rebuild them from
   the book.
-- **Compendium translation overlay size** `addon-dnd-2024-compendium` —
+- **Compendium translation overlay size** `addon-dnd-5.5e-srd` —
   `data/i18n/` overlays load and apply in the browse UI, and rules-data
   consumers can query `kind: "i18n"`. One overlay is one record, capped at
   2 MiB, while all English `text` is about 3.1 MB, so a full translation does
@@ -133,10 +133,10 @@ not obvious. Move an entry between sections instead of duplicating it.
   one source of rows and commands. Classic implements them separately today
   (Compact parses free-text hit point changes, Classic sends play commands);
   the owner decides whether Classic follows or is retired once Compact is done.
-- **Sacred Weapon target** `addon-dnd-2024-compendium`, `addon-dnd-engine` -
+- **Sacred Weapon target** `addon-dnd-5.5e-srd`, `addon-dnd-engine` -
   The bonus excludes unarmed strikes but still applies to every melee weapon.
   Let the player choose one eligible held weapon when activating it.
-- **Origin languages** `addon-dnd-2024-compendium`, `addon-dnd-engine` — The
+- **Origin languages** `addon-dnd-5.5e-srd`, `addon-dnd-engine` — The
   languages chosen at character creation (Common plus two standard ones) are
   in no record and the Builder offers no choice for them, so a sheet lists only
   languages a feature grants (Thieves' Cant, Druidic) and every test character's
@@ -205,10 +205,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
 ## Later
 
-- **Spell duration wording** `addon-dnd-2024-compendium` — Durations are
-  worded unevenly: Bless reads "Concentration, up to 1 minute-" with a stray
-  dash, others "Concentration up to 10 minutes" without the comma. Clean the
-  data when the spells are next touched.
 - **Language pack gaps** `ttrpg-codex` — Packs translate browser catalogs
   only: pack-translated manifest texts (names, labels) do not reach the add-on
   manager, and add-ons uploaded as ZIPs without a GitHub link get no packs.
@@ -225,7 +221,7 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   magic-item `grants` allowlist checks field names as strings, and many Sheets
   panels read through generic `object()` helpers. Type them when the area is
   next touched.
-- **Align owned-feature filters** `addon-dnd-2024-compendium`,
+- **Align owned-feature filters** `addon-dnd-5.5e-srd`,
   `addon-dnd-engine` — The Compendium's owned-feature filter and the Engine's
   ownership rules can disagree; make them match.
 - **Collapse add-on confirmation flows when next touched** `ttrpg-codex` —
@@ -248,7 +244,7 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   started: turn Builder controls into commands one at a time on the play
   commands' envelope. Start when a second client should build or level up, or
   when character history is wanted; do not rewrite the Builder in one go.
-- **Base forms for the named magic weapons and armor** `addon-dnd-2024-compendium`
+- **Base forms for the named magic weapons and armor** `addon-dnd-5.5e-srd`
   — The DMG's +1/+2/+3 weapon, armor and shield declare `baseItem`; the named
   ones (Flame Tongue, Sun Blade, Elven Chain, Dwarven Plate and the rest) do
   not, so even with DM adjudication they get no attack row or armor AC. Declare

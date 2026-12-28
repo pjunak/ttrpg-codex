@@ -345,7 +345,7 @@ function changedCompendium(archive: Buffer) {
   manifest.version = "3.0.1";
   manifest.content[0].revision = "installed-rules-fixture-2";
   files["addon.json"] = JSON.stringify(manifest);
-  const recordPath = "data/phb/classes/wizard.json",
+  const recordPath = "data/srd/classes/wizard.json",
     record = JSON.parse(files[recordPath].toString());
   assert.equal(record.hitDie, "d6");
   record.hitDie = "d10";
