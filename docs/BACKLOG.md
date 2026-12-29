@@ -33,9 +33,8 @@ not obvious. Move an entry between sections instead of duplicating it.
   `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-books`,
   `addon-dnd-character-sheets` — All are released
   ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). On the site,
-  in this order: take a backup; open and save every sheet with the installed
-  Character Sheets 6.10.0, which converts the ones still in an older format;
-  update the Engine, Homebrew and Sheets; remove the old Compendium; add
+  in this order: take a backup; update the Engine, Homebrew and Sheets (every
+  saved sheet is already in the current format); remove the old Compendium; add
   `pjunak/addon-dnd-5.5e-srd` and `pjunak/addon-dnd-2024-books`; enable them
   all; choose the books and the Compendium's menu visibility again. **Done
   when** the site runs both and every character opens.
