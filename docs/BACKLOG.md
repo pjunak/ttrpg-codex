@@ -29,15 +29,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   and what may change is in the
   [design note](design/simpler-website-and-notebook.md). **Done when** the
   points raised are fixed and the note is deleted.
-- **Install the open rules and the books on Aeltera** `addon-dnd-engine`,
-  `addon-dnd-5.5e-srd`, `addon-dnd-homebrew`, `addon-dnd-2024-books`,
-  `addon-dnd-character-sheets` — All are released
-  ([ADR-0013](decisions/0013-open-rules-and-private-books.md)). On the site,
-  in this order: take a backup; update the Engine, Homebrew and Sheets (every
-  saved sheet is already in the current format); remove the old Compendium; add
-  `pjunak/addon-dnd-5.5e-srd` and `pjunak/addon-dnd-2024-books`; enable them
-  all; choose the books and the Compendium's menu visibility again. **Done
-  when** the site runs both and every character opens.
 - **Tune the icons** `ttrpg-codex`, `ttrpg-companion` — Icons replaced every
   emoji, but the set is a first version: some symbols are hard to tell apart
   when small, several meanings have no icon of their own and share a near one
@@ -65,6 +56,9 @@ not obvious. Move an entry between sections instead of duplicating it.
   today. Convert a campaign file downloaded before a migration when it is
   imported; today its old fields (such as a character's known facts) stay
   stored but unseen.
+- **Sidebar settings on narrow windows** `ttrpg-codex` — In Settings → Sidebar
+  a page name is squeezed to one letter per line when the window is about
+  840 pixels wide. **Done when** names stay readable at every width.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.
