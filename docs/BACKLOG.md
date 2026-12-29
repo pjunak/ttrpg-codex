@@ -56,9 +56,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   today. Convert a campaign file downloaded before a migration when it is
   imported; today its old fields (such as a character's known facts) stay
   stored but unseen.
-- **Sidebar settings on narrow windows** `ttrpg-codex` — In Settings → Sidebar
-  a page name is squeezed to one letter per line when the window is about
-  840 pixels wide. **Done when** names stay readable at every width.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.

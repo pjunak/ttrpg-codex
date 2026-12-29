@@ -428,6 +428,26 @@ void test("sidebar editing preserves original route names and extensions through
   assert.ok(setting("sidebarLayout").value.sections[1].pages.includes("/characters"));
 });
 
+void test("sidebar page names stay readable at every window width", async (t) => {
+  const { page } = await fixture(t);
+  await openCategory(page, "sidebar");
+  const labels = page.locator("codex-sidebar-settings .sb-page-label");
+  await labels.first().waitFor();
+  for (const width of [1280, 1100, 1000, 900, 840, 780, 760, 600, 375, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const lines = await labels.evaluateAll((items) =>
+      items.map(
+        (item) => item.getBoundingClientRect().height / parseFloat(getComputedStyle(item).fontSize),
+      ),
+    );
+    assert.ok(Math.min(...lines) > 0.5, `every page name shows at ${width}px`);
+    assert.ok(Math.max(...lines) < 4, `no page name is squeezed into a column at ${width}px`);
+    if (width === 840)
+      await page.screenshot({ path: `${output}/sidebar-narrow.png`, fullPage: true });
+    assert.ok(await labels.first().isVisible(), `the editor stays visible at ${width}px`);
+  }
+});
+
 void test("phone sidebar conflicts keep the draft and cancel reloads the current layout", async (t) => {
   const { page, writes } = await fixture(t, { mobile: true });
   await openCategory(page, "sidebar");
