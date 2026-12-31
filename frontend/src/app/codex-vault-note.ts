@@ -11,7 +11,9 @@ import {
   type CampaignMarkdownContext,
 } from "./campaign-markdown.js";
 import { recordValue } from "./campaign-projection.js";
+import { saveCampaign } from "./campaign-writes.js";
 import { UiLocalizationController, uiText } from "./ui-localization.js";
+import { entryNote } from "./vault-links.js";
 import { VaultController, vaultErrorKey } from "./vault-controller.js";
 import {
   keptText,
@@ -27,28 +29,29 @@ export class CodexVaultNote extends LitElement {
     campaign: { attribute: false },
     collection: { attribute: false },
     record: { attribute: false },
-    filledFrom: { attribute: false },
     text: { state: true },
     error: { state: true },
     copied: { state: true },
+    saving: { state: true },
   };
   declare campaign: CampaignDataset;
   declare collection: CampaignCollectionName;
   declare record: CampaignRecord;
-  /** The note this entry was just made from; its panel opens by itself. */
-  declare filledFrom: string | undefined;
   /** The note's text, once read. */
   declare private text: string | undefined;
   declare private error: string;
   declare private copied: boolean;
+  declare private saving: boolean;
   #shown = "";
   #open = false;
+  /** The path of the note whose text is shown or being read. */
+  #read: string | undefined;
   readonly #ui = new UiLocalizationController(this);
-  readonly #vault = new VaultController(this, (index) => void this.#read(index));
+  readonly #vault = new VaultController(this, (index) => void this.#readNote(index));
 
   constructor() {
     super();
-    this.filledFrom = undefined;
+    this.saving = false;
     this.#clear();
   }
   protected override createRenderRoot() {
@@ -59,11 +62,17 @@ export class CodexVaultNote extends LitElement {
     this.#open = false;
     this.#clear();
   }
-  protected override willUpdate(): void {
-    if (this.#shown === this.#site) return;
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (this.#shown === this.#site) {
+      // The note may have been linked or unlinked since.
+      const index = this.#vault.index;
+      if (changed.has("campaign") && index !== undefined && this.#note(index)?.path !== this.#read)
+        void this.#readNote(index);
+      return;
+    }
     this.#shown = this.#site;
     this.#clear();
-    this.#open = this.filledFrom !== undefined;
+    this.#open = false;
     this.#vault.close();
   }
 
@@ -82,7 +91,7 @@ export class CodexVaultNote extends LitElement {
   }
 
   #body(index: VaultIndex) {
-    const note = index.noteFor(this.collection, this.record.key);
+    const note = this.#note(index);
     if (note === undefined) return this.#unlinked(index);
     if (this.text === undefined) return nothing;
     const context: CampaignMarkdownContext = {
@@ -92,23 +101,26 @@ export class CodexVaultNote extends LitElement {
     };
     return html`<p class="vault-note-path">${note.path}</p>
       ${parseCampaignMarkdownDocuments([this.text]).map((document) => renderCampaignMarkdown(document, context))}
-      ${this.#vault.tools()}`;
+      <div class="vault-gate-actions">${this.#vault.tools(this.saving)}
+        ${
+          note.sites.includes(this.#site)
+            ? nothing
+            : html`<button class="ui-action" type="button" ?disabled=${this.saving} @click=${() => void this.#link("")}>${this.#ui.t("vault.unlink")}</button>`
+        }</div>`;
   }
 
   /** The line that ties a note to this entry; the site never writes to the vault. */
   #unlinked(index: VaultIndex) {
     const name = recordValue(this.record)["name"];
-    const note =
-      index.notes.find(({ path }) => path === this.filledFrom) ??
-      index.notes.find((candidate) => sameName(name, candidate.name));
+    const note = index.notes.find((candidate) => sameName(name, candidate.name));
     const line = `site: ${this.#site}`;
-    return html`<p>${
+    return html`${
       note === undefined
-        ? this.#ui.t("vault.unlinked")
-        : this.#ui.t(note.sites.length > 0 ? "vault.unlinkedMore" : "vault.unlinkedNote", {
-            note: note.path,
-          })
-    }</p>
+        ? nothing
+        : html`<p>${this.#ui.t("vault.unlinkedNote", { note: note.path })}
+            <button class="ui-action" type="button" ?disabled=${this.saving} @click=${() => void this.#link(note.path)}>${this.#ui.t("vault.link")}</button></p>`
+    }
+      <p>${this.#ui.t(note === undefined ? "vault.unlinked" : "vault.unlinkedOther")}</p>
       <p class="vault-site-line"><code>${line}</code>
         <button class="ui-action" type="button" @click=${() => void this.#copy(line)}>${this.#ui.t(this.copied ? "vault.copied" : "vault.copy")}</button></p>
       ${this.#vault.tools()}`;
@@ -122,14 +134,30 @@ export class CodexVaultNote extends LitElement {
       void this.#vault.open(reading.source, true);
   };
 
-  async #read(index: VaultIndex): Promise<void> {
+  #note(index: VaultIndex): VaultNote | undefined {
+    return entryNote(this.campaign, index, this.collection, this.record.key);
+  }
+
+  /** Remembers the entry's note, or forgets it when the path is empty. */
+  async #link(note: string): Promise<void> {
+    if (this.saving) return;
+    this.saving = true;
+    this.error = "";
+    const { collection, record } = this;
+    const result = await saveCampaign(this, "entry-note", { collection, key: record.key, note });
+    this.saving = false;
+    if (!result.ok && this.record.key === record.key) this.error = result.message;
+  }
+
+  async #readNote(index: VaultIndex): Promise<void> {
     const site = this.#site;
-    const note: VaultNote | undefined = index.noteFor(this.collection, this.record.key);
+    const note = this.#note(index);
     this.#clear();
+    this.#read = note?.path;
     if (note === undefined) return;
     try {
       const source = await (await this.#vault.read(note.path)).text();
-      if (!this.isConnected || this.#site !== site) return;
+      if (!this.isConnected || this.#site !== site || this.#read !== note.path) return;
       const { pieces } = readNoteText(source, note.name, {
         index,
         campaign: this.campaign,
@@ -137,7 +165,8 @@ export class CodexVaultNote extends LitElement {
       });
       this.text = keptText(pieces);
     } catch (cause: unknown) {
-      if (this.isConnected && this.#site === site) this.error = uiText(vaultErrorKey(cause));
+      if (this.isConnected && this.#site === site && this.#read === note.path)
+        this.error = uiText(vaultErrorKey(cause));
     }
   }
 
@@ -151,6 +180,7 @@ export class CodexVaultNote extends LitElement {
   }
 
   #clear(): void {
+    this.#read = undefined;
     this.text = undefined;
     this.error = "";
     this.copied = false;

@@ -18,6 +18,8 @@ import type { CampaignEnumSaveDetail, CampaignEnumStarterDetail } from "./campai
 import type { SidebarSaveDetail } from "./campaign-sidebar.js";
 import type { TimelineDraft } from "./campaign-timeline.js";
 import type { HiddenEntryKey } from "./hidden-entries.js";
+import type { BatchEntry } from "./vault-batch.js";
+import type { EntryNote } from "./vault-links.js";
 import { uiText } from "./ui-localization.js";
 
 /** The campaign writes an editor can ask the app for, by kind. */
@@ -29,6 +31,10 @@ export interface CampaignWrites {
   readonly "record-patch": CampaignCharacterPatch;
   /** One note of the players' notebook, saved into the newest version of its entry. */
   readonly notebook: NotebookWrite;
+  /** The vault note an entry belongs to, or none. */
+  readonly "entry-note": EntryNote;
+  /** New hidden entries made from the DM's notes together. */
+  readonly notes: readonly BatchEntry[];
   /** Hidden entries shown to the players together. */
   readonly reveal: readonly HiddenEntryKey[];
   /** An earlier version of an entry, or a deleted entry, put back. */

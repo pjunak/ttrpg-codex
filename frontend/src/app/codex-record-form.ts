@@ -65,6 +65,8 @@ export interface RecordFormSavedDetail {
 export interface RecordFormPrefill {
   readonly value: Readonly<Record<string, unknown>>;
   readonly portrait?: File;
+  /** The vault note it was filled from. */
+  readonly note?: string;
 }
 
 /** The form ended: cancelled by the user, or its record was deleted. */
@@ -716,6 +718,7 @@ export class CodexRecordForm extends LitElement {
       ...(collectionManagesVisibility(this.page.collection) && this.canManageVisibility
         ? { visibility: data.get("visibility") === "dm" ? ("dm" as const) : ("public" as const) }
         : {}),
+      ...(creating && this.prefill?.note !== undefined ? { note: this.prefill.note } : {}),
     };
     const route = this.route;
     if (route.kind === "create" && route.context && !creationSource(route, this.campaign)?.record) {

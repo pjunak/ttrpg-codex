@@ -24,8 +24,10 @@ and anyone running this project should be able to use their own vault.
 - A new entry can start from a note. The DM ticks the parts players may know,
   the usual form opens with those, and the entry is saved hidden. Parts under
   a secret heading start unticked; Obsidian comments are never offered.
-- After that the entry and the note are separate texts. The site shows the
-  `site` line that links them, and the DM adds it to the note.
+- Several notes can become entries in one save, all hidden, after one review.
+- After that the entry and the note are separate texts. The site remembers the
+  note's path; a `site` line in the note counts before that, because it
+  survives a rename.
 
 ## Consequences
 
@@ -41,4 +43,4 @@ and anyone running this project should be able to use their own vault.
 - **An Obsidian plugin.** Works on one computer and is a second program to
   maintain; the site would still need the same choices.
 - **Writing the `site` property back.** The site would then be able to damage
-  the DM's notes for the sake of one pasted line.
+  the DM's notes, for something it can remember itself.

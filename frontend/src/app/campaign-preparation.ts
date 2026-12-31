@@ -7,10 +7,10 @@ import {
 import type { CampaignMutation } from "../core/campaign-mutations.js";
 import { recordValue, text } from "./campaign-projection.js";
 import { isRecord } from "../core/boundary.js";
+import { preparationKey, rememberedNote } from "./vault-links.js";
 import { defaultSecretWords, isVaultPage, type VaultReading } from "./vault-notes.js";
 
-/** The settings record holding how the DM prepares; players never receive it. */
-const key = "preparation";
+const key = preparationKey;
 export const vaultNameLimit = 200;
 const secretWordLimit = 100;
 
@@ -79,8 +79,9 @@ export function newEntryVisibility(
 }
 
 /**
- * Opens the vault's search for the note whose `site` property names the
- * record, so moving or renaming the note keeps the link working.
+ * Opens the vault's search for the record's note: the one whose `site`
+ * property names the record, wherever it is now, or the one the site remembers,
+ * by its file name so that moving it keeps the link working.
  */
 export function vaultHref(
   campaign: CampaignDataset,
@@ -89,8 +90,12 @@ export function vaultHref(
 ): string | undefined {
   const { vault } = campaignPreparation(campaign);
   if (vault === "") return undefined;
-  const site = `${collection}/${recordKey}`.replace(/[\\"]/gu, "\\$&");
-  return `obsidian://search?vault=${encodeURIComponent(vault)}&query=${encodeURIComponent(`["site":"${site}"]`)}`;
+  const quoted = (words: string) => `"${words.replace(/[\\"]/gu, "\\$&")}"`;
+  const note = rememberedNote(campaign, collection, recordKey);
+  const query =
+    `["site":${quoted(`${collection}/${recordKey}`)}]` +
+    (note === undefined ? "" : ` OR file:${quoted(note.slice(note.lastIndexOf("/") + 1))}`);
+  return `obsidian://search?vault=${encodeURIComponent(vault)}&query=${encodeURIComponent(query)}`;
 }
 
 export function prepareCampaignPreparationSave(

@@ -71,9 +71,9 @@ import { locationPlacementLinks } from "./record-map-links.js";
 import type {
   CodexRecordForm,
   RecordFormClosedDetail,
+  RecordFormPrefill,
   RecordFormSavedDetail,
 } from "./codex-record-form.js";
-import type { VaultFillDetail } from "./codex-vault-picker.js";
 import { isVaultPage } from "./vault-notes.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
@@ -141,9 +141,7 @@ export class CodexRecordPage extends LitElement {
   /** One per opened form, so each form starts from its own snapshot. */
   #session = 0;
   /** The note the open creation form was filled from. */
-  #fill: VaultFillDetail | undefined;
-  /** The entry last made from a note, whose note panel opens to link the two. */
-  #filled: { readonly href: string; readonly note: string } | undefined;
+  #fill: RecordFormPrefill | undefined;
   /** The creation's source entry was already gone when the form would have opened. */
   #sourceMissing = false;
   readonly #inline = new InlineDraftController(this);
@@ -313,7 +311,7 @@ export class CodexRecordPage extends LitElement {
     }${this.#form(route, undefined)}`;
   }
 
-  readonly #fillForm = (event: CustomEvent<VaultFillDetail>): void => {
+  readonly #fillForm = (event: CustomEvent<RecordFormPrefill>): void => {
     const form = this.querySelector<CodexRecordForm>("codex-record-form");
     if (
       !confirmDiscardUnsavedEdit(
@@ -346,7 +344,6 @@ export class CodexRecordPage extends LitElement {
   readonly #formSaved = (event: CustomEvent<RecordFormSavedDetail>): void => {
     event.stopPropagation();
     const { destination, notice } = event.detail;
-    if (this.#fill !== undefined) this.#filled = { href: destination, note: this.#fill.note };
     const edits = this.registry?.edits.state();
     this.dispatchEvent(
       new CustomEvent<CampaignRecordSavedDetail>("campaign-record-saved", {
@@ -625,11 +622,9 @@ export class CodexRecordPage extends LitElement {
     record: CampaignRecord,
     route: Extract<RecordRoute, { kind: "record" }>,
   ) {
-    if (this.actorRole !== "dm") return nothing;
-    const filled =
-      this.#filled?.href === recordHref(route.page, record.key) ? this.#filled : undefined;
-    return html`<codex-vault-note .campaign=${dataset} .collection=${route.page.collection} .record=${record}
-      .filledFrom=${filled?.note}></codex-vault-note>`;
+    return this.actorRole === "dm"
+      ? html`<codex-vault-note .campaign=${dataset} .collection=${route.page.collection} .record=${record}></codex-vault-note>`
+      : nothing;
   }
 
   /** A fact edited in place; its draft lives here, so it survives the fact moving. */

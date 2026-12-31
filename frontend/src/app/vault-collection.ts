@@ -6,13 +6,13 @@ import {
   type CollectionFacet,
   type CollectionModel,
 } from "./collection-model.js";
-import { currentUiLocale, uiText } from "./ui-localization.js";
+import { currentUiLocale, uiCollectionLabel, uiText } from "./ui-localization.js";
+import { siteEntries } from "./vault-links.js";
 import {
   isTemplate,
   noteLink,
   notePage,
   propertyNames,
-  siteEntries,
   type VaultIndex,
   type VaultNote,
   type VaultPage,
@@ -42,7 +42,7 @@ const cueNames = [...propertyNames.characters["title"]!, ...propertyNames.locati
 const linkSteps = ["0", "1", "2", "5"] as const;
 
 /**
- * The notes offered for a page (or every note), with whatever this vault's own
+ * The notes offered for a page, for any page, or every note, with whatever this vault's own
  * folders and properties offer to sort them by. A property counts once two
  * notes share one of its values.
  */
@@ -50,11 +50,13 @@ export function vaultCollection(
   campaign: CampaignDataset,
   index: VaultIndex,
   reading: VaultReading,
-  page: VaultPage | undefined,
+  page: VaultPage | "recognised" | "all",
 ): CollectionModel<VaultListItem> {
-  const notes = index.notes.filter((note) =>
-    page === undefined ? !isTemplate(note) : notePage(note, reading) === page,
-  );
+  const notes = index.notes.filter((note) => {
+    if (page === "all") return !isTemplate(note);
+    const described = notePage(note, reading);
+    return page === "recognised" ? described !== undefined : described === page;
+  });
   const links = linkCounts(index);
   const names = sharedProperties(notes);
   const targets = new Map(names.map((name) => [name, propertyTargets(index, notes, name)]));
@@ -69,7 +71,8 @@ export function vaultCollection(
         .join(", ") ?? "";
     const facets = new Map<string, readonly string[]>([
       ["folder", [note.folder]],
-      ["entry", [siteEntries(campaign, note).length > 0 ? "yes" : "no"]],
+      ["entry", [siteEntries(campaign, index, note).length > 0 ? "yes" : "no"]],
+      ["kind", [notePage(note, reading) ?? ""]],
       ["links", [linkSteps.findLast((step) => count >= Number(step))!]],
       ...names.map((name) => {
         const values = (note.properties.get(name) ?? []).map((value) => valueKey(index, value));
@@ -116,6 +119,13 @@ export function vaultCollection(
       { key: "links", label: uiText("vault.links") },
     ],
     facets: [
+      ...(page === "recognised"
+        ? [
+            facet("kind", uiText("batch.kind"), (value) =>
+              uiCollectionLabel(value as VaultPage, "other"),
+            ),
+          ]
+        : []),
       facet("folder", uiText("vault.folder"), (value) => value || "/", folderParents(notes)),
       ...names.map((name) => {
         const { labels, parents } = targets.get(name)!;

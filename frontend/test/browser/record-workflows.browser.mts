@@ -644,9 +644,17 @@ void test("the DM starts entries from notes in the server's vault, without their
   );
   await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
   await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
-  // The new entry offers the line that ties its note to it.
   const place = new URL(dm.page.url()).pathname.split("/").at(-1)!;
-  await dm.page.getByText(`site: locations/${place}`, { exact: true }).waitFor();
+  // The site remembers the note, so its text opens beneath the entry.
+  const noted = dm.page.locator(".vault-note");
+  await noted.locator("summary").click();
+  await noted.getByText("Places/Harrow Ford.md", { exact: true }).waitFor();
+  await noted.getByText("The boats are sunk by the Salt Guild").waitFor();
+  await noted.getByRole("button", { name: "Unlink this note", exact: true }).click();
+  await noted.getByText("Places/Harrow Ford.md has the same name.").waitFor();
+  await noted.getByText(`site: locations/${place}`, { exact: true }).waitFor();
+  await noted.getByRole("button", { name: "Link this note", exact: true }).click();
+  await noted.getByText("The boats are sunk by the Salt Guild").waitFor();
   const saved = await record(place);
   assert.match(String(saved.value.description), /only crossing/u);
   assert.doesNotMatch(JSON.stringify(saved.value), /sunk|insurance|Secrets/u);
@@ -687,6 +695,7 @@ void test("the DM starts entries from notes in the server's vault, without their
   assert.equal(value.title, "Ferry keeper");
   assert.equal(value.location, place);
   assert.equal(value.visibility, "dm");
+  assert.ok(String(value.description).includes(`[[the ford|locations:${place}]]`));
   assert.match(
     String(value.description),
     /She lost two fingers to a mooring rope\.[^]*She has not left the river in twenty years\./u,
@@ -705,7 +714,7 @@ void test("the DM starts entries from notes in the server's vault, without their
   );
   assert.doesNotMatch(
     JSON.stringify(await jsonResponse(await player.client.get("/api/campaign"))),
-    /Mara Voss|Harrow Ford|vaultReading/u,
+    /Mara Voss|Harrow Ford|vaultReading|vaultNotes/u,
   );
 
   for (const width of [390, 1440]) {
@@ -725,7 +734,7 @@ void test("the DM starts entries from notes in the server's vault, without their
       }
       if (name === "vault-note") {
         await dm.page.locator(".vault-note > summary").click();
-        await dm.page.getByText("To link People/Mara Voss.md to this entry").waitFor();
+        await dm.page.getByText("People/Mara Voss.md", { exact: true }).waitFor();
       }
       assert.equal(
         await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
@@ -736,6 +745,112 @@ void test("the DM starts entries from notes in the server's vault, without their
         await dm.page.screenshot({ path: resolve(output, `${name}-${width}.png`), fullPage: true });
     }
   }
+});
+
+void test("the DM creates several hidden entries from notes at once", async (t) => {
+  const forget = async () => {
+    // Earlier tests may have made entries of the same notes.
+    const { collections } = await jsonResponse(await admin.get("/api/campaign"));
+    const named = collections
+      .filter(({ name }: any) => ["characters", "locations", "factions"].includes(name))
+      .flatMap(({ name, records }: any) =>
+        records
+          .filter(({ value }: any) =>
+            ["Mara Voss", "Harrow Ford", "Salt Guild"].includes(value.name),
+          )
+          .map(({ key, revision }: any) => ({
+            operation: "delete",
+            collection: name,
+            key,
+            expectedRevision: revision,
+          })),
+      );
+    for (const mutation of named)
+      await jsonResponse(
+        await admin.post("/api/campaign/transactions", {
+          headers: { "X-Codex-CSRF": csrf },
+          data: { contractVersion: "campaign-mutation.v1", mutations: [mutation] },
+        }),
+      );
+  };
+  await forget();
+  await put(admin, csrf, "namesake", { name: "Salt Guild", visibility: "public" }, 0, "factions");
+  const dm = await open(t, "dm");
+  const { panel, save } = await connectVault(dm.page, "On the server");
+  await panel.getByText("Characters: 1 · Locations: 1 · Factions: 1").waitFor();
+  await save();
+
+  await dm.page.goto("/dm");
+  const batch = dm.page.locator("codex-vault-batch");
+  const start = batch.getByRole("button", { name: "From Obsidian notes", exact: true });
+  const shoot = async (name: string) => {
+    for (const width of [390, 1440]) {
+      await dm.page.setViewportSize({ width, height: 844 });
+      assert.equal(
+        await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+        false,
+        `${name} at ${width}`,
+      );
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await dm.page.screenshot({ path: resolve(output, `${name}-${width}.png`), fullPage: true });
+    }
+  };
+  await start.click();
+  await batch.getByRole("button", { name: "Tick all 3 listed notes", exact: true }).click();
+  await shoot("vault-batch-pick");
+  await batch.getByRole("button", { name: "Check 3 entries", exact: true }).click();
+  const row = (name: string) =>
+    batch.locator(".vault-batch > li").filter({
+      has: dm.page.locator(".vault-batch-pick strong").getByText(name, { exact: true }),
+    });
+  // One whose name is taken starts left out, and the secret parts are not used.
+  await row("Salt Guild").getByText("An entry with this name already exists.").waitFor();
+  assert.equal(
+    await row("Salt Guild").getByRole("checkbox", { name: "Salt Guild" }).isChecked(),
+    false,
+  );
+  await row("Mara Voss").locator("summary").click();
+  assert.equal(
+    await row("Mara Voss")
+      .getByRole("checkbox", { name: /^Secrets \(DM\)/u })
+      .isChecked(),
+    false,
+  );
+  await row("Mara Voss")
+    .getByRole("checkbox", { name: /^Looks/u })
+    .uncheck();
+  await row("Mara Voss").getByText("Current location: Harrow Ford", { exact: true }).waitFor();
+  await shoot("vault-batch-review");
+  await batch.getByRole("button", { name: "Create 2 hidden entries", exact: true }).click();
+  await batch.getByText("2 hidden entries were created.", { exact: true }).waitFor();
+
+  const { collections } = await jsonResponse(await admin.get("/api/campaign"));
+  const made = (collection: string, name: string) =>
+    collections
+      .find((item: any) => item.name === collection)
+      .records.find(({ value }: any) => value.name === name);
+  const ford = made("locations", "Harrow Ford");
+  const mara = made("characters", "Mara Voss");
+  assert.equal(ford.value.visibility, "dm");
+  assert.equal(mara.value.visibility, "dm");
+  assert.equal(mara.value.location, ford.key);
+  assert.ok(mara.value.description.includes(`[[the ford|locations:${ford.key}]]`));
+  assert.doesNotMatch(
+    JSON.stringify([mara.value, ford.value]),
+    /strongroom|smugglers|oilskin|Voice|insurance/u,
+  );
+  // The hidden list right below has them, and their notes are known.
+  await dm.page
+    .locator("codex-hidden-entries")
+    .getByText("Mara Voss")
+    .waitFor({ state: "attached" });
+  await start.click();
+  await batch.getByRole("button", { name: "Tick the 1 listed note", exact: true }).waitFor();
+  const player = await open(t, "player");
+  assert.doesNotMatch(
+    JSON.stringify(await jsonResponse(await player.client.get("/api/campaign"))),
+    /Mara Voss|Harrow Ford|vaultNotes/u,
+  );
 });
 
 void test("the DM's browser reads a vault folder on this computer and keeps it across visits", async (t) => {

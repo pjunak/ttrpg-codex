@@ -50,6 +50,20 @@ The notes are listed as a tree you can open and close:
 
 The grouping and sorting are remembered in the browser for each kind of entry.
 
+## Create several entries
+
+**Create several entries → From Obsidian notes** on the DM page lists the notes
+of every kind that are not on the site yet, with the same groups, filters and
+search. Tick up to 200 and check them:
+
+- Each entry shows how many parts of its note will be used. Open it to change
+  them; the parts marked secret start unticked, as above.
+- Links and places between the ticked notes become links between their entries.
+- A note whose name an entry already has starts unticked.
+
+All of them are saved together and start hidden, so they appear in **Hidden
+entries** just below. Pictures are not taken; add them on the entry.
+
 | In the note | On the site |
 | --- | --- |
 | File name | Name |
@@ -68,11 +82,16 @@ entry is revealed.
 
 ## Link the note and the entry
 
-After saving, **Your Obsidian note** beneath the entry shows a line such as
-`site: characters/mara-voss-1a2b3c`. Add it to the note's properties. The note
-then opens there for you alone, links to it from other notes become links to
-the entry, and the note is marked **Already on the site**. A note may name
-several entries as a list.
+The site remembers which note an entry was made from. The note opens beneath
+the entry for you alone, links to it from other notes become links to the
+entry, and the note is marked **Already on the site**. A note you move is found
+again by its file name.
+
+For an entry written on the site, **Link this note** beneath it links the note
+of the same name. A line such as `site: characters/mara-voss-1a2b3c` in the
+note's properties does the same, also after the note is renamed, and counts
+before what the site remembers. A note may name several entries as a list.
+**Unlink this note** forgets a remembered one.
 
 ## Routes
 

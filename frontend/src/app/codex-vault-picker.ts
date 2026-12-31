@@ -11,11 +11,6 @@ import {
   type CollectionView,
 } from "./collection-view.js";
 import { campaignPreparation } from "./campaign-preparation.js";
-import {
-  parseCampaignMarkdown,
-  renderCampaignMarkdown,
-  type CampaignMarkdownContext,
-} from "./campaign-markdown.js";
 import type { RecordFormPrefill } from "./codex-record-form.js";
 import { recordPictureKinds, validPortraitFile } from "./record-picture.js";
 import { recordHref } from "./routes.js";
@@ -26,22 +21,20 @@ import {
   uiText,
 } from "./ui-localization.js";
 import { vaultCollection, type VaultListItem } from "./vault-collection.js";
+import { siteEntries } from "./vault-links.js";
 import { VaultController, vaultErrorKey } from "./vault-controller.js";
+import { noteFieldChoices, notePieceChoices, type NoteChoice } from "./vault-note-review.js";
 import {
-  keptText,
+  keptEntry,
   proposedFields,
   readNoteText,
-  siteEntries,
+  suggestedParts,
   vaultCollectionName,
   type NotePiece,
   type ProposedField,
   type VaultNote,
   type VaultPage,
 } from "./vault-notes.js";
-
-export interface VaultFillDetail extends RecordFormPrefill {
-  readonly note: string;
-}
 
 interface OpenNote {
   readonly note: VaultNote;
@@ -158,19 +151,14 @@ export class CodexVaultPicker extends LitElement {
     if (this.#built === undefined || from.some((part, at) => part !== this.#built!.from[at]))
       this.#built = {
         from,
-        model: vaultCollection(
-          this.campaign,
-          index,
-          reading,
-          this.everything ? undefined : this.page,
-        ),
+        model: vaultCollection(this.campaign, index, reading, this.everything ? "all" : this.page),
       };
     return this.#built.model;
   }
 
   readonly #row = (item: CollectionItem) => {
     const { note, cue, links } = item as VaultListItem;
-    const [entry] = siteEntries(this.campaign, note);
+    const [entry] = siteEntries(this.campaign, this.#vault.index!, note);
     return html`<button class="ui-action" data-ui-variant="quiet" type="button" title=${note.path}
         @click=${() => void this.#open(note)}><span>${note.name}</span>${cue === "" ? nothing : html`<small>${cue}</small>`}</button>
       ${links === 0 ? nothing : html`<small title=${this.#ui.t("vault.links")}>${uiIcon("link")} ${links}</small>`}
@@ -190,25 +178,21 @@ export class CodexVaultPicker extends LitElement {
   }
 
   #review({ fields, pieces, pictures }: OpenNote) {
-    const context: CampaignMarkdownContext = {
-      dataset: this.campaign,
-      currentCollection: vaultCollectionName(this.page),
+    const choice: NoteChoice = {
+      campaign: this.campaign,
+      page: this.page,
+      disabled: this.disabled,
+      kept: (part) => this.kept.has(part),
+      keep: (parts, keep) => {
+        const kept = new Set(this.kept);
+        for (const part of parts)
+          if (keep) kept.add(part);
+          else kept.delete(part);
+        this.kept = kept;
+      },
     };
     return html`<p>${this.#ui.t("vault.review")}</p>
-      ${
-        fields.length === 0
-          ? nothing
-          : html`<ul class="vault-fields">${fields.map(
-              ({ key, label, shown, value }) => html`<li><label>
-                <input type="checkbox" .checked=${this.kept.has(key)} ?disabled=${value === undefined}
-                  @change=${() => this.#toggle([key], !this.kept.has(key))} />
-                <span>${label}: ${shown}</span></label>${
-                  value === undefined
-                    ? html`<small>${this.#ui.t("vault.noMatch")}</small>`
-                    : nothing
-                }</li>`,
-            )}</ul>`
-      }
+      ${noteFieldChoices(fields, choice)}
       ${
         pictures.length === 0
           ? nothing
@@ -226,17 +210,7 @@ export class CodexVaultPicker extends LitElement {
                   }} /><img src=${url} alt=${file.name} /></label>`,
               )}</fieldset>`
       }
-      <div class="vault-pieces">${pieces.map((piece) => {
-        const title =
-          piece.heading ||
-          this.#ui.t(piece.within.length > 0 || piece.secret ? "vault.callout" : "vault.beginning");
-        return html`<section class="vault-piece" data-secret=${piece.secret ? "" : nothing}>
-          <label><input type="checkbox" .checked=${this.kept.has(piece.id)}
-            @change=${() => this.#togglePiece(piece, pieces)} /><strong>${title}</strong>
-            ${piece.secret ? html`<small>${this.#ui.t("vault.secret")}</small>` : nothing}</label>
-          ${piece.body === "" ? nothing : renderCampaignMarkdown(parseCampaignMarkdown(piece.body), context)}
-        </section>`;
-      })}</div>
+      ${notePieceChoices(pieces, choice)}
       <div class="vault-gate-actions">
         <button class="ui-action" type="button" @click=${this.#closeNote}>${this.#ui.t("vault.back")}</button>
         <button class="ui-action" data-ui-variant="primary" type="button" ?disabled=${this.disabled} @click=${this.#fill}>${this.#ui.t("vault.use")}</button>
@@ -283,10 +257,7 @@ export class CodexVaultPicker extends LitElement {
       // Another note, or none, may have been asked for while this one loaded.
       if (!this.isConnected || !this.expanded || this.opened !== undefined) return;
       const fields = proposedFields(this.campaign, index, note, this.page, reading);
-      this.kept = new Set<string | number>([
-        ...fields.filter(({ suggested }) => suggested).map(({ key }) => key),
-        ...pieces.filter(({ secret }) => !secret).map(({ id }) => id),
-      ]);
+      this.kept = suggestedParts(fields, pieces);
       this.opened = {
         note,
         fields,
@@ -308,42 +279,16 @@ export class CodexVaultPicker extends LitElement {
     return files.filter(validPortraitFile);
   }
 
-  #toggle(keys: readonly (string | number)[], keep: boolean): void {
-    const kept = new Set(this.kept);
-    for (const key of keys)
-      if (keep) kept.add(key);
-      else kept.delete(key);
-    this.kept = kept;
-  }
-
-  /** A heading brings along what is under it, except the parts marked secret. */
-  #togglePiece(piece: NotePiece, pieces: readonly NotePiece[]): void {
-    const keep = !this.kept.has(piece.id);
-    const under = pieces.filter(
-      ({ within, secret }) => within.includes(piece.id) && (!keep || !secret || piece.secret),
-    );
-    this.#toggle([piece.id, ...under.map(({ id }) => id)], keep);
-  }
-
   readonly #fill = (): void => {
     const opened = this.opened;
     if (opened === undefined || this.disabled) return;
-    const description = keptText(opened.pieces.filter(({ id }) => this.kept.has(id)));
-    const fields = opened.fields.filter(
-      ({ key, value }) => value !== undefined && this.kept.has(key),
-    );
     this.dispatchEvent(
-      new CustomEvent<VaultFillDetail>("vault-fill", {
+      new CustomEvent<RecordFormPrefill>("vault-fill", {
         detail: {
           note: opened.note.path,
-          value: {
-            name: opened.note.name,
-            ...Object.fromEntries(fields.map(({ key, value }) => [key, value])),
-            // The article of a historical event is a field of its own.
-            [this.page === "history" ? "body" : "description"]: description,
-            // Whatever new entries usually do, a note's text is checked before players see it.
-            visibility: "dm",
-          },
+          value: keptEntry(opened.note, this.page, opened.fields, opened.pieces, (part) =>
+            this.kept.has(part),
+          ),
           ...(this.picture === undefined ? {} : { portrait: this.picture }),
         },
       }),

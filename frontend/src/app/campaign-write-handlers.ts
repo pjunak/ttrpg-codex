@@ -55,6 +55,8 @@ import { prepareReveal } from "./hidden-entries.js";
 import { prepareTimelineReorder, TimelineEditError } from "./campaign-timeline.js";
 import type { CampaignWriteKind, CampaignWrites } from "./campaign-writes.js";
 import { attachRecordPicture } from "./record-picture.js";
+import { prepareBatch, VaultBatchError } from "./vault-batch.js";
+import { prepareEntryNotes } from "./vault-links.js";
 import { uiRequestError } from "./ui-errors.js";
 import { uiText, type MessageKey } from "./ui-localization.js";
 
@@ -110,6 +112,13 @@ const maximumNoteAttempts = 4;
 const recordSaveConflict =
   "The entry or its relationships changed. Your draft is kept; copy any notes you need, then cancel and reopen to review the current version.";
 
+function entryNoteMutations(
+  campaign: CampaignDataset,
+  { collection, key, note }: CampaignRecordSaveDetail,
+): readonly CampaignMutation[] {
+  return note === undefined ? [] : [prepareEntryNotes(campaign, [{ collection, key, note }])];
+}
+
 /**
  * A picture belongs to an entry that exists, so a new one is saved first. The
  * entry stays when its picture fails, and the DM hears that it did.
@@ -121,7 +130,10 @@ async function createWithPicture(
 ): Promise<CampaignWriteReceipt> {
   const prepared = prepareCampaignRecordSave(context.campaign, detail, context.canManage);
   const target = { collection: detail.collection, key: detail.key };
-  const created = await context.commit(prepared.mutations);
+  const created = await context.commit([
+    ...prepared.mutations,
+    ...entryNoteMutations(context.campaign, detail),
+  ]);
   try {
     const [entry] = prepared.mutations;
     const saved = created.find(
@@ -155,7 +167,10 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
         context.signal,
       );
       return {
-        results: await context.commit(prepared.mutations),
+        results: await context.commit([
+          ...prepared.mutations,
+          ...entryNoteMutations(context.campaign, detail),
+        ]),
         target: { collection: detail.collection, key: detail.key },
       };
     },
@@ -260,6 +275,36 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
     failure(cause) {
       if (cause instanceof NotebookError) return failed(uiText(`notebook.${cause.kind}`));
       return failed(uiText("The entry could not be saved: {0}", { "0": uiRequestError(cause) }));
+    },
+  },
+  "entry-note": {
+    manage: () => true,
+    async write(context, link) {
+      return { results: await context.commit([prepareEntryNotes(context.campaign, [link])]) };
+    },
+    failure: (cause) =>
+      settingFailure(cause, undefined, {
+        stale: "preparation.stale",
+        invalid: "preparation.invalid",
+        failed: "preparation.failed",
+      }),
+  },
+  notes: {
+    manage: () => true,
+    async write(context, entries) {
+      return { results: await context.commit(prepareBatch(context.campaign, entries)) };
+    },
+    failure(cause) {
+      if (cause instanceof VaultBatchError)
+        return failed(
+          uiText(cause.reason.field === undefined ? "batch.invalid" : "batch.invalidField", {
+            name: cause.entry,
+            ...(cause.reason.field === undefined ? {} : { field: cause.reason.field.label }),
+          }),
+        );
+      return conflictResponse(cause)
+        ? failed(uiText("batch.conflict"), true)
+        : failed(uiText("batch.failed", { "0": uiRequestError(cause) }));
     },
   },
   reveal: {

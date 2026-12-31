@@ -111,6 +111,9 @@ services after reloads.
 
 ## Imports
 
+The DM page creates entries in bulk: vault notes become one ordinary campaign
+transaction prepared in the browser.
+
 DM Tools supplies the visible format-routed Import Center and a planning adapter
 through `codex.import-adapter` v2. Its worker retains the reviewed plan and
 commits guarded add-on mutations through host transactions. A host-owned

@@ -61,6 +61,8 @@ export interface CampaignRecordSaveDetail {
   readonly visibility?: "public" | "dm";
   readonly relationships?: readonly CampaignRelationshipEditDetail[];
   readonly relationshipBase?: readonly Pick<CampaignRecord, "key" | "revision">[];
+  /** The vault note a new entry was filled from, for the site to remember. */
+  readonly note?: string;
 }
 
 export type CampaignRelationshipDirection = "from" | "to" | "both";
@@ -258,6 +260,26 @@ export function editorFieldsFor(
 }
 
 /** Apply a reviewed subset through the same field validators as full record forms. */
+/** What a new entry's fields hold when none is filled in. */
+export function blankRecordFields(
+  collection: CampaignCollectionName,
+): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(
+    editorFieldsFor(collection).map(({ key, kind }) => [
+      key,
+      kind === "tags" ||
+      kind === "references" ||
+      kind === "attitudes" ||
+      kind === "rank-chains" ||
+      kind === "location-roles"
+        ? []
+        : kind === "rank-assignment"
+          ? { chainId: "", rank: "" }
+          : "",
+    ]),
+  );
+}
+
 export function applyRecordFieldPatch(
   campaign: CampaignDataset,
   collection: CampaignCollectionName,

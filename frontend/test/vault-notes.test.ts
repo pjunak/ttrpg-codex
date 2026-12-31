@@ -9,7 +9,6 @@ import {
   parseProperties,
   proposedFields,
   readNoteText,
-  siteEntries,
   suggestReading,
   VaultIndex,
   type VaultReading,
@@ -17,6 +16,7 @@ import {
 import { collectionFacetChoices, queryCollection } from "../src/app/collection-model.js";
 import { collectionTree, type CollectionBranch } from "../src/app/collection-tree.js";
 import { defaultCollectionView } from "../src/app/collection-view.js";
+import { entryNote, siteEntries } from "../src/app/vault-links.js";
 import { vaultCollection } from "../src/app/vault-collection.js";
 
 function campaign(
@@ -271,10 +271,10 @@ describe("the text of a note", () => {
       ].join("\n"),
     );
     const index = new VaultIndex(files);
-    expect(siteEntries(dataset, index.note("Old mill")!).map(({ record }) => record.key)).toEqual([
-      "mill",
-    ]);
-    expect(index.noteFor("locations", "mill")?.name).toBe("Old mill");
+    expect(
+      siteEntries(dataset, index, index.note("Old mill")!).map(({ record }) => record.key),
+    ).toEqual(["mill"]);
+    expect(entryNote(dataset, index, "locations", "mill")?.name).toBe("Old mill");
   });
 
   it("turns the kept parts into the entry's text", () => {

@@ -1328,6 +1328,43 @@
       "dm.revealConflict": "One of these entries just changed, so nothing was revealed. Check the list and try again.",
       "dm.revealFailed": "Nothing was revealed: {0}"
     },
+    "batch": {
+      "batch.title": "Create several entries",
+      "batch.intro": "Everything made here starts hidden. Reveal it later from the list of hidden entries.",
+      "batch.notes": "From Obsidian notes",
+      "batch.cancel": "Cancel",
+      "batch.kind": "Kind",
+      "batch.noNotes": "The vault settings do not say yet which notes describe characters, places and other entries.",
+      "batch.pick": "Tick the notes that should become entries. You check their text in the next step.",
+      "batch.tickListed": {
+        "one": "Tick the {n} listed note",
+        "other": "Tick all {n} listed notes"
+      },
+      "batch.untick": "Untick all",
+      "batch.check": "Check the entries",
+      "batch.checkCount": {
+        "one": "Check {n} entry",
+        "other": "Check {n} entries"
+      },
+      "batch.tooMany": "At most {limit} entries can be created at once.",
+      "batch.review": "Open an entry to choose what players may know once you reveal it. Links between these notes become links between their entries.",
+      "batch.named": "An entry with this name already exists.",
+      "batch.secret": "Includes a part marked secret.",
+      "batch.parts": "{kept} of {total} parts will be used",
+      "batch.create": "Create hidden entries",
+      "batch.createCount": {
+        "one": "Create {n} hidden entry",
+        "other": "Create {n} hidden entries"
+      },
+      "batch.created": {
+        "one": "{n} hidden entry was created.",
+        "other": "{n} hidden entries were created."
+      },
+      "batch.invalid": "Nothing was created: “{name}” contains a value that cannot be saved.",
+      "batch.invalidField": "Nothing was created: {field} of “{name}” cannot be saved as it is in the note.",
+      "batch.conflict": "The campaign changed while saving, so nothing was created. Check the entries and try again.",
+      "batch.failed": "Nothing was created: {0}"
+    },
     "preview": {
       "preview.notice": "Player preview — this tab has player access. Your DM tab remains signed in.",
       "preview.unavailable": "Player preview is unavailable or expired. Open a new preview from your DM tab.",
@@ -1757,9 +1794,11 @@
       "vault.back": "Back to notes",
       "vault.use": "Fill in the form",
       "vault.note": "Your Obsidian note",
-      "vault.unlinked": "No note names this entry. Add this property to its note:",
-      "vault.unlinkedNote": "To link {note} to this entry, add this property to it:",
-      "vault.unlinkedMore": "{note} already names another entry. To link it to this one too, add this to its site property:",
+      "vault.unlinked": "No note is linked to this entry. To link one, add this property to it:",
+      "vault.unlinkedNote": "{note} has the same name. Is it the note of this entry?",
+      "vault.unlinkedOther": "If it is another note, add this property to it:",
+      "vault.link": "Link this note",
+      "vault.unlink": "Unlink this note",
       "vault.copy": "Copy",
       "vault.copied": "Copied",
       "vault.copyFailed": "Copying failed. Select the line and copy it yourself."

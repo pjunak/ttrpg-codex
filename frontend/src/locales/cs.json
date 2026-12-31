@@ -1342,6 +1342,51 @@
       "dm.revealConflict": "Některý z těchto záznamů se právě změnil, takže se nic neodhalilo. Zkontrolujte seznam a zkuste to znovu.",
       "dm.revealFailed": "Nic se neodhalilo: {0}"
     },
+    "batch": {
+      "batch.title": "Založit více záznamů",
+      "batch.intro": "Vše, co tu založíte, začíná skryté. Odhalíte to později v seznamu skrytých záznamů.",
+      "batch.notes": "Z poznámek v Obsidianu",
+      "batch.cancel": "Zrušit",
+      "batch.kind": "Druh",
+      "batch.noNotes": "V nastavení trezoru zatím není určeno, které poznámky popisují postavy, místa a další záznamy.",
+      "batch.pick": "Zaškrtněte poznámky, ze kterých mají být záznamy. Jejich text zkontrolujete v dalším kroku.",
+      "batch.tickListed": {
+        "one": "Zaškrtnout {n} zobrazenou poznámku",
+        "few": "Zaškrtnout všechny {n} zobrazené poznámky",
+        "many": "Zaškrtnout všech {n} zobrazené poznámky",
+        "other": "Zaškrtnout všech {n} zobrazených poznámek"
+      },
+      "batch.untick": "Zrušit výběr",
+      "batch.check": "Zkontrolovat záznamy",
+      "batch.checkCount": {
+        "one": "Zkontrolovat {n} záznam",
+        "few": "Zkontrolovat {n} záznamy",
+        "many": "Zkontrolovat {n} záznamu",
+        "other": "Zkontrolovat {n} záznamů"
+      },
+      "batch.tooMany": "Najednou lze založit nejvýše {limit} záznamů.",
+      "batch.review": "Otevřete záznam a vyberte, co se hráči smí dozvědět, až jej odhalíte. Odkazy mezi těmito poznámkami se změní na odkazy mezi záznamy.",
+      "batch.named": "Záznam s tímto názvem už existuje.",
+      "batch.secret": "Obsahuje část označenou jako tajnou.",
+      "batch.parts": "Použije se částí: {kept} z {total}",
+      "batch.create": "Založit skryté záznamy",
+      "batch.createCount": {
+        "one": "Založit {n} skrytý záznam",
+        "few": "Založit {n} skryté záznamy",
+        "many": "Založit {n} skrytého záznamu",
+        "other": "Založit {n} skrytých záznamů"
+      },
+      "batch.created": {
+        "one": "Byl založen {n} skrytý záznam.",
+        "few": "Byly založeny {n} skryté záznamy.",
+        "many": "Bylo založeno {n} skrytého záznamu.",
+        "other": "Bylo založeno {n} skrytých záznamů."
+      },
+      "batch.invalid": "Nic se nezaložilo: „{name}“ obsahuje hodnotu, kterou nelze uložit.",
+      "batch.invalidField": "Nic se nezaložilo: „{name}“, pole {field} nelze uložit tak, jak je v poznámce.",
+      "batch.conflict": "Kampaň se během ukládání změnila, takže se nic nezaložilo. Zkontrolujte záznamy a zkuste to znovu.",
+      "batch.failed": "Nic se nezaložilo: {0}"
+    },
     "preview": {
       "preview.notice": "Náhled hráče — tato karta má hráčský přístup. Vaše DM karta zůstává přihlášená.",
       "preview.unavailable": "Náhled hráče není dostupný nebo vypršel. Otevřete nový náhled z DM karty.",
@@ -1778,9 +1823,11 @@
       "vault.back": "Zpět na poznámky",
       "vault.use": "Vyplnit formulář",
       "vault.note": "Vaše poznámka v Obsidianu",
-      "vault.unlinked": "Žádná poznámka na tento záznam neodkazuje. Přidejte do ní tuto vlastnost:",
-      "vault.unlinkedNote": "Aby {note} odkazovala na tento záznam, přidejte do ní tuto vlastnost:",
-      "vault.unlinkedMore": "{note} už odkazuje na jiný záznam. Chcete-li ji propojit i s tímto, přidejte toto do její vlastnosti site:",
+      "vault.unlinked": "K tomuto záznamu nepatří žádná poznámka. Chcete-li ji propojit, přidejte do ní tuto vlastnost:",
+      "vault.unlinkedNote": "{note} má stejný název. Patří k tomuto záznamu?",
+      "vault.unlinkedOther": "Pokud je to jiná poznámka, přidejte do ní tuto vlastnost:",
+      "vault.link": "Propojit poznámku",
+      "vault.unlink": "Zrušit propojení",
       "vault.copy": "Kopírovat",
       "vault.copied": "Zkopírováno",
       "vault.copyFailed": "Kopírování se nezdařilo. Označte řádek a zkopírujte jej ručně."

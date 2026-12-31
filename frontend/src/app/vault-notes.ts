@@ -2,7 +2,6 @@ import {
   campaignCollection,
   type CampaignCollectionName,
   type CampaignDataset,
-  type CampaignRecord,
 } from "../core/campaign-data.js";
 import { isRecord } from "../core/boundary.js";
 import type { VaultFile } from "../core/vault.js";
@@ -11,7 +10,8 @@ import {
   editorOptionsFor,
   type CampaignEditorField,
 } from "./campaign-record-editor.js";
-import { campaignPages, type CampaignPageDefinition } from "./routes.js";
+import { campaignPages } from "./routes.js";
+import { siteEntries } from "./vault-links.js";
 
 /** The pages whose entries can start from a note. */
 export const vaultPages = [
@@ -107,7 +107,7 @@ export interface VaultNote {
   readonly name: string;
   readonly folder: string;
   readonly properties: Properties;
-  /** The entries this note describes, as `<collection>/<key>`. */
+  /** The entries its `site` property names, as `<collection>/<key>`. */
   readonly sites: readonly string[];
 }
 
@@ -152,9 +152,8 @@ export class VaultIndex {
     return pictureFile.test(target) ? this.#find(target) : undefined;
   }
 
-  noteFor(collection: string, key: string): VaultNote | undefined {
-    const site = `${collection}/${key}`;
-    return this.notes.find(({ sites }) => sites.includes(site));
+  at(path: string): VaultNote | undefined {
+    return this.#byPath.get(path);
   }
 
   #find(target: string): string | undefined {
@@ -278,26 +277,6 @@ export function notePage(note: VaultNote, reading: VaultReading): VaultPage | un
     folder = folder.slice(0, Math.max(folder.lastIndexOf("/"), 0));
   }
   return undefined;
-}
-
-export interface SiteEntry {
-  readonly page: CampaignPageDefinition;
-  readonly record: CampaignRecord;
-}
-
-/** The entries a note's `site` property names, where the campaign has them. */
-export function siteEntries(campaign: CampaignDataset, note: VaultNote): readonly SiteEntry[] {
-  return note.sites.flatMap((site) => {
-    const slash = site.indexOf("/");
-    const page = campaignPages.find(({ collection }) => collection === site.slice(0, slash));
-    const record =
-      page === undefined
-        ? undefined
-        : campaignCollection(campaign, page.collection).records.find(
-            ({ key }) => key === site.slice(slash + 1),
-          );
-    return page === undefined || record === undefined ? [] : [{ page, record }];
-  });
 }
 
 interface NoteLink {
@@ -476,7 +455,7 @@ function siteMarkdown(
   };
   const link = ({ target, label }: NoteLink, table: boolean): string => {
     const note = target === "" ? undefined : index.note(target);
-    const entry = note === undefined ? undefined : siteEntries(campaign, note)[0];
+    const entry = note === undefined ? undefined : siteEntries(campaign, index, note)[0];
     const words = label.replace(/[[\]|]/gu, " ").trim();
     return entry === undefined
       ? words
@@ -611,6 +590,39 @@ export function proposedFields(
   });
 }
 
+/** What starts ticked: the fields the site can match and every part not marked secret. */
+export function suggestedParts(
+  fields: readonly ProposedField[],
+  pieces: readonly NotePiece[],
+): ReadonlySet<string | number> {
+  return new Set<string | number>([
+    ...fields.filter(({ suggested }) => suggested).map(({ key }) => key),
+    ...pieces.filter(({ secret }) => !secret).map(({ id }) => id),
+  ]);
+}
+
+/** The hidden entry made of the ticked fields and pieces of a note. */
+export function keptEntry(
+  note: VaultNote,
+  page: VaultPage,
+  fields: readonly ProposedField[],
+  pieces: readonly NotePiece[],
+  kept: (part: string | number) => boolean,
+): Readonly<Record<string, unknown>> {
+  return {
+    name: note.name,
+    ...Object.fromEntries(
+      fields
+        .filter(({ key, value }) => value !== undefined && kept(key))
+        .map(({ key, value }) => [key, value]),
+    ),
+    // The article of a historical event is a field of its own.
+    [page === "history" ? "body" : "description"]: keptText(pieces.filter(({ id }) => kept(id))),
+    // Whatever new entries usually do, a note's text is checked before players see it.
+    visibility: "dm",
+  };
+}
+
 function fieldValue(
   campaign: CampaignDataset,
   index: VaultIndex,
@@ -652,7 +664,7 @@ function referencedKey(
   const entry =
     note === undefined
       ? undefined
-      : siteEntries(campaign, note).find(({ page }) => page.collection === collection);
+      : siteEntries(campaign, index, note).find(({ page }) => page.collection === collection);
   if (entry !== undefined) return entry.record.key;
   const name = note?.name ?? link?.label ?? value;
   const named = campaignCollection(campaign, collection).records.filter(

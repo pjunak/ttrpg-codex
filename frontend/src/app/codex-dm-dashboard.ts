@@ -5,7 +5,9 @@ import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import { browserAddonRouteHref } from "../addons/navigation.js";
 import { activeContributionLabel } from "../addons/contribution-label.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
+import { campaignPreparation } from "./campaign-preparation.js";
 import "./codex-hidden-entries.js";
+import "./codex-vault-batch.js";
 import { UiLocalizationController } from "./ui-localization.js";
 
 export interface DmAddonHealth {
@@ -122,6 +124,7 @@ export class CodexDmDashboard extends LitElement {
         ${this.failed || this.degraded ? html`<p class="dm-stub" role="alert">${this.#ui.t("dm.failed")}</p>` : nothing}
         ${this.loading ? html`<p class="dm-stub" role="status">${this.#ui.t("dm.loading")}</p>` : nothing}
         ${this.count === 0 || this.failed || this.degraded ? this.#toolLinks() : nothing}
+        ${this.#newEntries()}
         ${this.#hiddenContent()}
         ${this.#addonStatus()}
       `
@@ -167,6 +170,15 @@ export class CodexDmDashboard extends LitElement {
           }
           <a href="/settings/addons">${this.#ui.t("addons.title")}</a>
         </div>
+      </section>`;
+  }
+  #newEntries() {
+    if (this.campaign === undefined || campaignPreparation(this.campaign).reading === undefined)
+      return nothing;
+    return html`<section class="dm-section" aria-labelledby="dm-batch-title">
+        <h2 id="dm-batch-title">${this.#ui.t("batch.title")}</h2>
+        <p class="dm-section-hint">${this.#ui.t("batch.intro")}</p>
+        <codex-vault-batch .campaign=${this.campaign}></codex-vault-batch>
       </section>`;
   }
   #hiddenContent() {
