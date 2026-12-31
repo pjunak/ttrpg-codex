@@ -58,10 +58,11 @@ named commands and answers with views shaped for their purpose.
    commands it accepts now with the reason when one is refused. It carries no
    explanations, Builder guidance or rules text. An explanation is asked for
    by entry.
-2. **Clients decide layout, not meaning.** The website's Compact layout, print
-   and the companion draw the play view. They keep their own layouts (the
-   companion's glance cards, Compact's floating windows) and stop deriving
-   rows, links and availability from the calculation.
+2. **The companion draws the play view.** It decides layout, not meaning, and
+   derives no rows, links or availability from a calculation. The website's
+   sheet and print keep drawing the calculation: the website receives it whole
+   anyway, with the explanations and Builder guidance the view leaves out. It
+   has one layout; Classic, which built every row a second time, is retired.
 3. **Rules text by reference.** A client fetches a record through
    `dnd5e.rules-engine` `get-record` and keeps it by its hash. The evidence
    summary stays the popover excerpt it was made to be.
@@ -90,11 +91,7 @@ The order, each step releasable on its own:
 2. The companion draws the view and fetches whole rules text by reference.
 3. Commands for authored play state; the companion stops editing raw inputs.
 4. Builder saves limited to `build`; the browser's play-state merge goes.
-5. Classic is retired; Compact, now the only website layout, draws the view
-   panel by panel.
-6. The saved snapshot becomes the play view instead of the Engine's `Sheet`.
-   This is the only step that changes the stored format, and it gets an
-   upgrade like every format change.
+5. The website's Classic layout is retired.
 
 ## Consequences
 
@@ -110,12 +107,18 @@ The order, each step releasable on its own:
   concurrent Builder edits of the same character.
 - Character Sheets' failure-semantics document shrinks as whole-document play
   saves go.
-- Until step 6 the stored state still embeds the Engine's `Sheet`.
+- The stored state still embeds the Engine's `Sheet`, so a change to the
+  Engine's output stays a stored-format change in Character Sheets.
+- A new sheet feature is built for the website from the calculation and for
+  the companion from the view.
 - Add-on features still reach the companion one contract at a time; nothing
   here lets a third-party add-on appear in the app without an app release.
 
 ## Alternatives considered
 
+- **The website sheet and the saved snapshot use the play view too:** planned
+  at first. With Classic gone nothing on the website is built twice, and the
+  view would have to grow explanations by entry for a rewrite nobody sees.
 - **Keep the answer and fix seams one at a time:** every new sheet feature is
   still built once per presentation.
 - **A generic view contract in the host for every add-on:** the only option

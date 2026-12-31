@@ -79,9 +79,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   phone, then delete this entry. Verify both Back actions with a pending save,
   a rules policy change while the sheet stays open, revoked access, and the
   link to the web Builder for an unfinished character.
-- **The website sheet draws the play view** `addon-dnd-character-sheets` — Move
-  it to the view panel by panel, so hit points, combat, equipment and spells have
-  one source of rows and commands with the companion.
 - **Sacred Weapon target** `addon-dnd-5.5e-srd`, `addon-dnd-engine` -
   The bonus excludes unarmed strikes but still applies to every melee weapon.
   Let the player choose one eligible held weapon when activating it.
