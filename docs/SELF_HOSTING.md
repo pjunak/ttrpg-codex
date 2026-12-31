@@ -103,6 +103,7 @@ data/
 ├── addons/<id>/generations/<hash>/        installed add-on packages
 ├── addons/.language-packs/<hash>.zip      downloaded add-on language packs
 ├── credentials/github.db                  saved GitHub tokens (never in backups)
+├── migration-copies/                      the database before each of the last updates that changed it
 └── cache/map-tiles-v1/                    generated map tiles (safe to delete while stopped)
 ```
 
@@ -446,6 +447,23 @@ window receive a reset and reload authoritative state.
 Database migrations are forward-only. Container rollback alone is not a data
 rollback.
 
+### Go back to the version before an update
+
+An update that changes the database first saves a copy of it in the data
+directory and logs `database copied before migration` with its path. To go back
+to the previous version:
+
+1. Stop the service and keep the current `codex.db` elsewhere.
+2. Delete `codex.db`, `codex.db-wal` and `codex.db-shm`, then copy
+   `migration-copies/codex-migration-NNNN.db` with the highest number that the
+   previous version knows to `codex.db`.
+3. Start the previous image.
+
+Everything saved since the update is lost. The copy holds only the database:
+the other files stay as they are, so do this soon after the update, before
+add-ons are updated and their old packages removed. Otherwise restore a full
+archive.
+
 Every host and maintenance binary embeds the SQL migration files and compares
 their exact SHA-256 checksums with the database history before applying any
 pending migration. A `migration checksum drift` error means the binary and the
@@ -456,8 +474,8 @@ by hand or bypass the check.
 
 Check `/api/health`, sign in, open the dashboard and a few records as DM and as
 a player, look at a portrait and a map, and open each active add-on. If
-something is wrong, restore the backup taken before the update (see
-[upgrade and rollback](#upgrade-and-rollback)).
+something is wrong, [go back](#go-back-to-the-version-before-an-update) or
+restore the backup taken before the update.
 
 ## When new features are missing
 

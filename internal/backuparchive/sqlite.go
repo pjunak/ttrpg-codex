@@ -10,61 +10,11 @@ import (
 
 	"github.com/pjunak/ttrpg-codex/internal/storage/blobstore"
 	codexsqlite "github.com/pjunak/ttrpg-codex/internal/storage/sqlite"
-	moderncsqlite "modernc.org/sqlite"
 )
 
-type onlineBackuper interface {
-	NewBackup(string) (*moderncsqlite.Backup, error)
-}
-
 func createDatabaseImage(ctx context.Context, database *sql.DB, destination string) error {
-	if database == nil {
-		return fmt.Errorf("database is required")
-	}
-	if err := os.Remove(destination); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("prepare database image: %w", err)
-	}
-	connection, err := database.Conn(ctx)
-	if err != nil {
-		return fmt.Errorf("reserve database backup connection: %w", err)
-	}
-	defer connection.Close()
-	err = connection.Raw(func(driverConnection any) error {
-		backuper, ok := driverConnection.(onlineBackuper)
-		if !ok {
-			return fmt.Errorf("sqlite driver does not expose online backup")
-		}
-		backup, err := backuper.NewBackup(destination)
-		if err != nil {
-			return err
-		}
-		finished := false
-		defer func() {
-			if !finished {
-				_ = backup.Finish()
-			}
-		}()
-		for {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			more, err := backup.Step(256)
-			if err != nil {
-				return err
-			}
-			if !more {
-				break
-			}
-		}
-		if err := backup.Finish(); err != nil {
-			return err
-		}
-		finished = true
-		return nil
-	})
-	if err != nil {
-		_ = os.Remove(destination)
-		return fmt.Errorf("create online database image: %w", err)
+	if err := codexsqlite.CopyDatabase(ctx, database, destination); err != nil {
+		return err
 	}
 	if err := clearSessions(ctx, destination); err != nil {
 		_ = os.Remove(destination)

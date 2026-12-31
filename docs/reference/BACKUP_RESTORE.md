@@ -1,11 +1,13 @@
 # Backup and restore
 
-There are three layers of recovery, from the finest to the whole server:
+There are four layers of recovery, from the finest to the whole server:
 
 - **Recovery points** keep the campaign and each add-on's data in the database
   and restore one part at a time ([below](#campaign-recovery-points)).
 - **Backup bundles** are what Settings → Backup & recovery downloads and
   imports: the newest point of every part with the files those points use.
+- **Copies before a migration** are the database as it was before an update
+  changed its format ([below](#copies-before-a-migration)).
 - **Full archives** copy the whole data directory, including passwords and
   installed add-on packages. Only the maintenance command makes and restores
   them.
@@ -49,13 +51,13 @@ refuses, with `INVALID_BACKUP` and the reason, a bundle that:
   or media binding whose file is not in the bundle;
 - reuses a file ID that this host has with other content or owner.
 
-An accepted bundle changes no current data. Missing file objects are published
-through the blob store's digest-checked path; missing handles are recorded
 A bundle from an older host is converted first: its parts go into a temporary
 database with the schema of the manifest's `migration`, and the migrations
 applied since run on it, so an imported point changes exactly as a point kept
 on this host did.
 
+An accepted bundle changes no current data. Missing file objects are published
+through the blob store's digest-checked path; missing handles are recorded
 under their original IDs as logically deleted; and each part becomes an
 `imported` recovery point dated when the bundle captured it, all in one
 transaction. The response is `backup-import.v1` (`createdAt`, `parts`). The DM
@@ -64,6 +66,17 @@ first, then add-ons, each of which needs the same build installed (the
 manifest names its release version). A restore revives exactly the files its
 image lists. Other refusals are `PAYLOAD_TOO_LARGE` (413) and
 `BACKUP_UNAVAILABLE` (503); both leave everything unchanged.
+
+## Copies before a migration
+
+When a start finds pending migrations, the host first copies `codex.db` to
+`migration-copies/codex-migration-NNNN.db` in the data directory, where NNNN is
+the newest migration the copy has. If the copy fails, the host does not start
+and the database stays as it was. The newest five are kept, one per migration;
+a start that keeps failing replaces its own copy. They hold password hashes and
+sessions like the database itself. They are not in full archives, and a full
+restore removes them with the rest of the previous data. The operator guide
+describes [going back](../SELF_HOSTING.md#go-back-to-the-version-before-an-update).
 
 ## Full archive
 

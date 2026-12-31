@@ -132,6 +132,15 @@ func run() error {
 	}
 	defer db.Close()
 
+	// Migrations are forward-only, so this copy is the way back to the host
+	// that ran before. Without one the update does not go ahead.
+	copied, err := sqlite.CopyBeforeMigration(ctx, db, migrations.FS, filepath.Join(*dataDirectory, "migration-copies"))
+	if err != nil {
+		return fmt.Errorf("copy database before migration: %w", err)
+	}
+	if copied != "" {
+		logger.Info("database copied before migration", "path", copied)
+	}
 	result, err := sqlite.Migrate(ctx, db, migrations.FS)
 	if err != nil {
 		return fmt.Errorf("migrate database: %w", err)
