@@ -263,7 +263,8 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
         assert.deepEqual(envelope.savedProjection, stored.state.projection);
         assert.equal(envelope.externalHistory, undefined);
         await equipmentView(sheet);
-        await sheet.getByLabel("GP", { exact: true }).fill("12");
+        // Coins are plain text until the reloaded sheet can be edited again.
+        await sheet.locator('input[aria-label="GP"]').fill("12");
         next = await settled();
         await sheet.locator("#dnd-tab-tools").click();
         await review(sheet, locale, envelope, true);
