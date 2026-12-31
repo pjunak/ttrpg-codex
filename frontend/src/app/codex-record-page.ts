@@ -470,17 +470,14 @@ export class CodexRecordPage extends LitElement {
         : nothing;
     const facts = articleFacts(dataset, route.page.collection, value);
     const editable = this.canEdit
-      ? editorFieldsFor(route.page.collection, this.canManageVisibility).filter(
+      ? editorFieldsFor(route.page.collection).filter(
           // Colours and icons need their pickers, which the full form has.
           (field) =>
             inlineFieldKinds.has(field.kind) && field.key !== "name" && field.control === undefined,
         )
       : [];
     const extraFields = editable.filter((field) => !facts.some((fact) => fact[2] === field.key));
-    const sections = [...articleSections(value)];
-    if (route.page.collection === "locations" && this.actorRole === "dm" && text(value["notes"])) {
-      sections.push({ heading: uiText("notes.private"), body: text(value["notes"]) });
-    }
+    const sections = articleSections(value);
     const contextSections = articleContext(dataset, route.page.collection, route.key);
     const documents = parseCampaignMarkdownDocuments(sections.map(({ body }) => body));
     const outline = campaignMarkdownOutline(documents);

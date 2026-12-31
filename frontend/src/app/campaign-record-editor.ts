@@ -42,7 +42,6 @@ export interface CampaignEditorField {
   readonly reservedOptions?: readonly CampaignEditorOption[];
   readonly excludeCurrent?: boolean;
   readonly browse?: boolean;
-  readonly dmOnly?: boolean;
   /** A line shown with a colour picker or an icon chooser instead of a plain text box. */
   readonly control?: "color" | "icon";
 }
@@ -127,9 +126,7 @@ export function prepareCharacterPatch(
     throw new CampaignRecordEditError("stale", "record revision is stale");
   const value = isRecord(current.value) ? { ...current.value } : {};
   const baseline = patch.base.value;
-  const fields = character
-    ? editorFieldsFor(collection)
-    : editorFieldsFor(collection, canManageVisibility);
+  const fields = editorFieldsFor(collection);
   const selected = fields.filter((field) => Object.hasOwn(patch.fields, field.key));
   if (selected.length !== Object.keys(patch.fields).length) throw invalidEdit();
   if (
@@ -256,12 +253,8 @@ export class CampaignRecordEditError extends Error {
 
 export function editorFieldsFor(
   collection: CampaignCollectionName,
-  includeDMFields = true,
 ): readonly CampaignEditorField[] {
-  const fields = editorFields[collection] ?? Object.freeze([]);
-  return includeDMFields || !fields.some((field) => field.dmOnly)
-    ? fields
-    : fields.filter((field) => !field.dmOnly);
+  return editorFields[collection] ?? Object.freeze([]);
 }
 
 /** Apply a reviewed subset through the same field validators as full record forms. */
@@ -311,7 +304,7 @@ export function prepareCampaignRecordSave(
   canManageVisibility: boolean,
 ): PreparedCampaignRecordTransaction {
   const page = campaignPages.find(({ collection }) => collection === detail.collection);
-  const fields = editorFieldsFor(detail.collection, canManageVisibility);
+  const fields = editorFieldsFor(detail.collection);
   if (
     page === undefined ||
     fields.length === 0 ||
@@ -513,7 +506,6 @@ function field(
     ...(options.reservedOptions === undefined ? {} : { reservedOptions: options.reservedOptions }),
     ...(options.excludeCurrent === undefined ? {} : { excludeCurrent: options.excludeCurrent }),
     ...(options.browse === undefined ? {} : { browse: options.browse }),
-    ...(options.dmOnly === undefined ? {} : { dmOnly: options.dmOnly }),
     ...(options.control === undefined ? {} : { control: options.control }),
   };
   // Spreading an accessor would freeze its current translation at module load.
@@ -636,14 +628,6 @@ const editorFields: Readonly<
     description,
     history,
     field("mapNotes", "Map notes", { kind: "text", maximumLength: 200_000 }),
-    field("notes", "notes.private", {
-      kind: "markdown",
-      maximumLength: 200_000,
-      dmOnly: true,
-      get help() {
-        return uiText("notes.privateHelp");
-      },
-    }),
   ]),
   events: Object.freeze([
     name,

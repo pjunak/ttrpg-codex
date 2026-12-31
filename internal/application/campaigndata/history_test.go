@@ -181,14 +181,14 @@ func TestRestoringAVersionKeepsVisibilityAndWhatPlayersCannotSee(t *testing.T) {
 	fixture.put(WriteDM, campaign.Characters, "ghost", `{"id":"ghost","name":"Ghost","visibility":"dm"}`)
 	fixture.put(WriteDM, campaign.Characters, "owl", `{"id":"owl","name":"Owl"}`)
 	fixture.put(WriteDM, campaign.Locations, "inn", `{"id":"inn","name":"Inn","description":"Old","characters":["owl"],"visibility":"public"}`)
-	fixture.put(WriteDM, campaign.Locations, "inn", `{"id":"inn","name":"Inn","description":"New","notes":"Trap","characters":["ghost"],"visibility":"public"}`)
+	fixture.put(WriteDM, campaign.Locations, "inn", `{"id":"inn","name":"Inn","description":"New","characters":["ghost"],"visibility":"public"}`)
 	fixture.remove(WriteDM, campaign.Characters, "owl")
 
 	if _, err := fixture.restore(WritePlayer, campaign.Locations, "inn", 1); err != nil {
 		t.Fatal(err)
 	}
 	value := fixture.value(campaign.Locations, "inn")
-	if value["description"] != "Old" || value["notes"] != "Trap" || !reflect.DeepEqual(value["characters"], []any{"ghost"}) {
+	if value["description"] != "Old" || !reflect.DeepEqual(value["characters"], []any{"ghost"}) {
 		t.Fatalf("restored location = %#v", value)
 	}
 	assertSummary(t, fixture.summary(ViewPublic, campaign.Locations, "inn")[:1], "player updated description")

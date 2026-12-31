@@ -86,8 +86,7 @@ they cannot disclose hidden records. A DM session receives the exact stored
 snapshot. The transport never accepts a requested role; authority comes only
 from the resolved session.
 
-Which fields reference other records, and which fields are DM-only, is
-declared once in [`internal/domain/campaign/references.go`](../../internal/domain/campaign/references.go).
+Which fields reference other records is declared once in [`internal/domain/campaign/references.go`](../../internal/domain/campaign/references.go).
 The public projection, player-save checks and delete cleanup all read that
 table; relationships and companion owners are polymorphic and handled
 separately. A Go test writes the table to
@@ -182,21 +181,9 @@ with their time and the writer's role. Signed-in clients read it through:
 | `GET /api/campaign/deleted` | Entries that are deleted now, newest first |
 | `POST /api/campaign/history/restore` | Writes a version's value back as a new version, through the ordinary mutation policy |
 
-### Private location notes
+### Deleting a list value
 
-The retained location field `notes` is DM-owned Markdown, separate from
-`description` and `mapNotes`. DMs can read it on the location article and
-edit it with the normal revision-checked record form. Public/player projections
-remove it, and public activity summaries never name it. Player writes
-cannot supply it; ordinary public edits preserve its exact stored value,
-including unfamiliar retained shapes. No conversion, migration or public-copy
-operation is needed. Backup/recovery still retains the original field.
-
-`record-workflows.browser.mts` exercises real-host DM editing, reload and player
-edits without losing the private text. Backend tests cover long, empty and
-unrecognized values, forged writes and old activity envelopes.
-
-Settings enum deletion is also an explicit DM operation rather than a generic
+Settings enum deletion is an explicit DM operation rather than a generic
 settings edit. `POST /api/campaign/enums/delete` accepts the exact
 `campaign-enum-delete.v1` contract and one of three unambiguous modes:
 reject if referenced, replace every reference, or clear every reference.

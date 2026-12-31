@@ -16,15 +16,14 @@ var updateReferences = flag.Bool("update-references", false, "rewrite the browse
 func TestBrowserReferenceTableMatches(t *testing.T) {
 	type collectionFields struct {
 		References []ReferenceField `json:"references"`
-		DMOnly     []string         `json:"dmOnly"`
 	}
 	table := make(map[Collection]collectionFields)
 	for _, descriptor := range Descriptors() {
-		references, dmOnly := ReferenceFields(descriptor.Name), DMOnlyFields(descriptor.Name)
-		if len(references) == 0 && len(dmOnly) == 0 {
+		references := ReferenceFields(descriptor.Name)
+		if len(references) == 0 {
 			continue
 		}
-		table[descriptor.Name] = collectionFields{References: references, DMOnly: dmOnly}
+		table[descriptor.Name] = collectionFields{References: references}
 	}
 	encoded, err := json.MarshalIndent(table, "", "  ")
 	if err != nil {

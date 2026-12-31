@@ -213,8 +213,6 @@ func (s *server) writeCampaignMutationError(w http.ResponseWriter, r *http.Reque
 		status, kind, message = http.StatusNotFound, "NOT_FOUND", "campaign record was not found"
 	case errors.Is(err, campaign.ErrConflict):
 		status, kind, message = http.StatusConflict, "WRITE_CONFLICT", "campaign data changed; refresh before retrying"
-	case errors.Is(err, campaigndata.ErrManagedCampaignField):
-		status, kind, message = http.StatusBadRequest, "MANAGED_FIELD", "campaign mutation changes an application-managed field"
 	case errors.Is(err, campaigndata.ErrEnumInUse):
 		status, kind, message = http.StatusConflict, "ENUM_IN_USE", "campaign enum item is still in use"
 	case errors.Is(err, campaigndata.ErrEnumItemMissing):

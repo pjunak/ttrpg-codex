@@ -187,7 +187,7 @@ export class CodexRecordForm extends LitElement {
     if (this.recordKey !== undefined && record === undefined)
       return html`<p class="empty-state">${uiText("This entry is not available in the current campaign view.")}</p>`;
     const collection = this.page.collection;
-    const fields = editorFieldsFor(collection, this.canManageVisibility);
+    const fields = editorFieldsFor(collection);
     this.#firstMarkdownField = fields.find((field) => field.kind === "markdown")?.key;
     const byKey = new Map(fields.map((field) => [field.key, field]));
     const layout = recordFormLayout(collection);
@@ -663,7 +663,7 @@ export class CodexRecordForm extends LitElement {
       ),
     );
     const fields: Record<string, unknown> = {};
-    for (const field of editorFieldsFor(this.page.collection, this.canManageVisibility)) {
+    for (const field of editorFieldsFor(this.page.collection)) {
       if (
         field.kind === "rank-assignment" ||
         field.kind === "rank-chains" ||

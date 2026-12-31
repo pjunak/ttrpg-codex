@@ -57,7 +57,7 @@ its `sitting` and gets an `order` after the session's last event. The host
 forces player writes to public visibility and keeps references the player
 cannot see. Errors: `409 WRITE_CONFLICT` when any expected revision is stale
 (nothing is written; refresh and prepare again), `403 FORBIDDEN`,
-`400 INVALID_REQUEST` or `MANAGED_FIELD`, `404 NOT_FOUND`.
+`400 INVALID_REQUEST`, `404 NOT_FOUND`.
 
 ## Add-on services
 

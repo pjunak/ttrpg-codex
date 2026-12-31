@@ -114,9 +114,8 @@ and ranks need the exact IDs of a faction's rank chain.
 | `mapNotes` | Notes shown with the map marker and on the location page |
 | `attitudes`, `tags` | As for characters |
 
-Leave out `status`, which the location editor does not use. The schema does not
-include a location's private DM notes; put private material in a DM-visibility
-record or in planning.
+Leave out `status`, which the location editor does not use. Put private
+material in a DM-visibility record or in planning.
 
 ### Relationships
 

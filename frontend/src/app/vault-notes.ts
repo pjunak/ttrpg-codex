@@ -591,26 +591,24 @@ export function proposedFields(
   page: VaultPage,
   reading: VaultReading,
 ): readonly ProposedField[] {
-  return editorFieldsFor(vaultCollectionName(page), true).flatMap(
-    (field): readonly ProposedField[] => {
-      const property = propertyNames[page][field.key]?.find(
-        (name) => name !== reading.by && (note.properties.get(name)?.length ?? 0) > 0,
-      );
-      if (property === undefined) return [];
-      const values = note.properties.get(property)!;
-      const value = fieldValue(campaign, index, field, values);
-      return [
-        {
-          key: field.key,
-          label: field.label,
-          shown: values.map((item) => noteLink(item)?.label ?? item).join(", "),
-          value,
-          // Tags often sort notes rather than describe the entry to players.
-          suggested: value !== undefined && field.kind !== "tags",
-        },
-      ];
-    },
-  );
+  return editorFieldsFor(vaultCollectionName(page)).flatMap((field): readonly ProposedField[] => {
+    const property = propertyNames[page][field.key]?.find(
+      (name) => name !== reading.by && (note.properties.get(name)?.length ?? 0) > 0,
+    );
+    if (property === undefined) return [];
+    const values = note.properties.get(property)!;
+    const value = fieldValue(campaign, index, field, values);
+    return [
+      {
+        key: field.key,
+        label: field.label,
+        shown: values.map((item) => noteLink(item)?.label ?? item).join(", "),
+        value,
+        // Tags often sort notes rather than describe the entry to players.
+        suggested: value !== undefined && field.kind !== "tags",
+      },
+    ];
+  });
 }
 
 function fieldValue(

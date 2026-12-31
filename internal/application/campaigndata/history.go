@@ -381,9 +381,6 @@ func (reader *versionReader) showsDeletion(version campaign.Version) bool {
 func (reader *versionReader) project(version campaign.Version) (json.RawMessage, error) {
 	return transformObject(version.Value, func(value map[string]any) {
 		if reader.role == ViewPublic {
-			for _, field := range campaign.DMOnlyFields(version.Collection) {
-				delete(value, field)
-			}
 			authoredText(value, func(_, text string) string { return reader.hidden.unlink(text) })
 			hideClues(value, reader.ids)
 		} else {

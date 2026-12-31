@@ -12,9 +12,8 @@ import (
 const MaximumRequestedMutations = 500
 
 var (
-	ErrInvalidAuthority     = errors.New("invalid campaign mutation authority")
-	ErrMutationForbidden    = errors.New("campaign mutation is forbidden")
-	ErrManagedCampaignField = errors.New("campaign field is application-managed")
+	ErrInvalidAuthority  = errors.New("invalid campaign mutation authority")
+	ErrMutationForbidden = errors.New("campaign mutation is forbidden")
 )
 
 type WriteRole string
@@ -89,14 +88,6 @@ func prepareRecordWrite(
 	}
 
 	if role == WritePlayer {
-		if descriptor.Name == campaign.Locations {
-			if _, supplied := incoming["notes"]; supplied {
-				return nil, ErrManagedCampaignField
-			}
-			if notes, exists := current["notes"]; exists {
-				incoming["notes"] = notes
-			}
-		}
 		visibility := campaign.VisibilityPublic
 		if found {
 			visibility = existing.Visibility

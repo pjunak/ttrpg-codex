@@ -49,7 +49,6 @@ const layouts: Readonly<Partial<Record<CampaignCollectionName, RecordFormLayout>
       { id: "whereabouts", label: "form.whereabouts", fields: ["parentId", "connections"] },
       { id: "map", label: "form.map", fields: ["pinType", "size", "mapNotes"] },
       { ...story, fields: ["description", "history"] },
-      { id: "notes", label: "notes.private", fields: ["notes"] },
     ],
     settings: ["tags"],
   },

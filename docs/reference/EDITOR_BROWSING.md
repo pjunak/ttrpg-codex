@@ -300,9 +300,9 @@ stale failure, retained drafts and Cancel.
 ## The record form
 
 Every collection's full form is one page with the same shell, like the
-Homebrew editor: a head with the title, status chips (unsaved changes, public
-or DM only) and a section bar that jumps to each section; the fields in
-sections (for a location: Basics, Where it is, On the map, Story, DM notes);
+Homebrew editor: a head with the title, status chips (unsaved changes, hidden
+or visible) and a section bar that jumps to each section; the fields in
+sections (for a location: Basics, Where it is, On the map, Story);
 and a side column with the record's portrait or picture and a **Settings**
 panel holding visibility and tags. On narrow pages the side column follows the
 sections. Ctrl+S (Cmd+S) saves, and Save and Cancel stay at the bottom of the

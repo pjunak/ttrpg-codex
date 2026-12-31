@@ -71,17 +71,7 @@ var referenceFields = map[Collection][]ReferenceField{
 	},
 }
 
-// dmOnlyFields never reach the player projection.
-var dmOnlyFields = map[Collection][]string{
-	Locations: {"notes"},
-}
-
 // ReferenceFields returns the declared references held by a collection.
 func ReferenceFields(collection Collection) []ReferenceField {
 	return referenceFields[collection]
-}
-
-// DMOnlyFields returns the fields removed from a collection's player projection.
-func DMOnlyFields(collection Collection) []string {
-	return dmOnlyFields[collection]
 }

@@ -22,7 +22,6 @@ var identityCollections = []campaign.Collection{
 }
 
 func projectPublic(snapshot campaign.Snapshot) (campaign.Snapshot, error) {
-	var err error
 	hidden := findHiddenRecords(snapshot.Records)
 	visible := make([]campaign.Record, 0, len(snapshot.Records))
 	for _, record := range snapshot.Records {
@@ -36,16 +35,6 @@ func projectPublic(snapshot campaign.Snapshot) (campaign.Snapshot, error) {
 		}
 		cloned := record
 		cloned.Value = append(json.RawMessage(nil), record.Value...)
-		if descriptor.VisibilityBearing {
-			cloned.Value, err = transformObject(cloned.Value, func(value map[string]any) {
-				for _, field := range campaign.DMOnlyFields(record.Collection) {
-					delete(value, field)
-				}
-			})
-			if err != nil {
-				return campaign.Snapshot{}, projectionError(record, err)
-			}
-		}
 		visible = append(visible, cloned)
 	}
 

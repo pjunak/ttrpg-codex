@@ -536,9 +536,7 @@
       "creation.event": "Event here",
       "creation.child": "Sub-location",
       "creation.member": "New faction member",
-      "creation.related": "Create related entry",
-      "notes.private": "DM notes",
-      "notes.privateHelp": "Visible only to the DM. Kept separately from the overview and map notes."
+      "creation.related": "Create related entry"
     },
     "notebook": {
       "notebook.questions": "Questions",

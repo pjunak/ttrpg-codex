@@ -12,10 +12,7 @@ interface ReferenceField {
 }
 
 const hostTable = table as unknown as Readonly<
-  Record<
-    string,
-    { readonly references?: readonly ReferenceField[]; readonly dmOnly?: readonly string[] }
-  >
+  Record<string, { readonly references?: readonly ReferenceField[] }>
 >;
 
 // Host references the record forms do not edit.
@@ -46,15 +43,6 @@ describe("campaign reference table", () => {
         .filter((reference) => !editedElsewhere.has(`${collection}.${reference.field}`))
         .map(({ field, target, kind }) => ({ field, target, kind }));
       expect(editorReferences, collection).toEqual(hostReferences);
-    }
-  });
-
-  it("marks the same fields DM-only as the host projection", () => {
-    for (const [collection, declared] of Object.entries(hostTable)) {
-      const editorDMOnly = editorFieldsFor(collection as CampaignCollectionName)
-        .filter((field) => field.dmOnly === true)
-        .map((field) => field.key);
-      expect(editorDMOnly, collection).toEqual(declared.dmOnly ?? []);
     }
   });
 

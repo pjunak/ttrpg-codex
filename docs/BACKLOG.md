@@ -54,8 +54,9 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Safer recovery** `ttrpg-codex` — Copy the database before a migration, and
   count manual recovery points apart from automatic ones, which push them out
   today. Convert a campaign file downloaded before a migration when it is
-  imported; today its old fields (such as a character's known facts) stay
-  stored but unseen.
+  imported; today its old fields (such as a character's known facts or a
+  location's private notes) stay stored but unseen, and players' browsers
+  receive them.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.

@@ -438,48 +438,6 @@ void test("live session loss preserves a private core draft before any save atte
   assert.equal((await record(key)).value.name, "Private session place");
 });
 
-void test("DM location notes round-trip privately through the real editor and public API", async (t) => {
-  const secret = "# Hidden arrangement\n\nKeep this apart from public prose.";
-  await put(admin, csrf, "private-notes-town", {
-    name: "Private notes town",
-    description: "Public overview",
-    mapNotes: "Public map notes",
-    notes: secret,
-  });
-  const dm = await open(t, "dm"),
-    player = await open(t, "player");
-  await dm.page.goto("/locations/private-notes-town");
-  await dm.page.getByRole("heading", { name: "DM notes", exact: true }).waitFor();
-  await dm.page.getByRole("heading", { name: "Hidden arrangement", exact: true }).waitFor();
-  await dm.page.getByRole("button", { name: "Edit", exact: true }).click();
-  const writer = dm.page
-    .getByRole("region", { name: "DM notes", exact: true })
-    .locator("codex-markdown-editor");
-  await writer.getByRole("combobox", { name: "Editor view", exact: true }).selectOption("markdown");
-  await writer.locator(".writer-source").fill(secret + "\n\nEdited by DM.");
-  await dm.page.getByRole("button", { name: "Save entry", exact: true }).last().click();
-  await dm.page.getByRole("heading", { name: "DM notes", exact: true }).waitFor();
-  await dm.page.reload();
-  await dm.page.getByRole("heading", { name: "Hidden arrangement", exact: true }).waitFor();
-  assert.equal((await record("private-notes-town")).value.notes, secret + "\n\nEdited by DM.");
-  await player.page.goto("/locations/private-notes-town");
-  await player.page.getByRole("heading", { name: "Private notes town", exact: true }).waitFor();
-  assert.equal(
-    await player.page.getByRole("heading", { name: "DM notes", exact: true }).count(),
-    0,
-  );
-  const dataset = await jsonResponse(await player.client.get("/api/campaign"));
-  assert.ok(!JSON.stringify(dataset).includes("Hidden arrangement"));
-  await player.page.getByRole("button", { name: "Edit", exact: true }).click();
-  assert.equal(await player.page.locator('[name="notes"]').count(), 0);
-  await player.page.getByLabel("Name", { exact: true }).fill("Player renamed town");
-  await player.page.getByRole("button", { name: "Save entry", exact: true }).last().click();
-  await player.page.getByRole("heading", { name: "Player renamed town", exact: true }).waitFor();
-  const saved = await record("private-notes-town");
-  assert.equal(saved.value.notes, secret + "\n\nEdited by DM.");
-  assert.equal(saved.value.description, "Public overview");
-  assert.equal(saved.value.mapNotes, "Public map notes");
-});
 void test("revealing a record shows it, its links and its companion to players at once", async (t) => {
   await put(
     admin,

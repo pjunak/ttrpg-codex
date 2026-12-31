@@ -11,8 +11,7 @@
         "target": "locations",
         "kind": "one"
       }
-    ],
-    "dmOnly": null
+    ]
   },
   "characters": {
     "references": [
@@ -41,8 +40,7 @@
         "kind": "objects",
         "idField": "locationId"
       }
-    ],
-    "dmOnly": null
+    ]
   },
   "events": {
     "references": [
@@ -70,8 +68,7 @@
           "mapY"
         ]
       }
-    ],
-    "dmOnly": null
+    ]
   },
   "historicalEvents": {
     "references": [
@@ -85,8 +82,7 @@
         "target": "locations",
         "kind": "many"
       }
-    ],
-    "dmOnly": null
+    ]
   },
   "locations": {
     "references": [
@@ -109,9 +105,6 @@
         "target": "characters",
         "kind": "many"
       }
-    ],
-    "dmOnly": [
-      "notes"
     ]
   },
   "mysteries": {
@@ -121,7 +114,6 @@
         "target": "mysteries",
         "kind": "many"
       }
-    ],
-    "dmOnly": null
+    ]
   }
 }

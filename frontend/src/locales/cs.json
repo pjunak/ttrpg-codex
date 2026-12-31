@@ -536,9 +536,7 @@
       "creation.event": "Událost na tomto místě",
       "creation.child": "Podřízené místo",
       "creation.member": "Nový člen frakce",
-      "creation.related": "Vytvořit související záznam",
-      "notes.private": "Poznámky PJ",
-      "notes.privateHelp": "Viditelné pouze pro PJ. Ukládají se odděleně od přehledu a poznámek k mapě."
+      "creation.related": "Vytvořit související záznam"
     },
     "notebook": {
       "notebook.questions": "Otázky",
