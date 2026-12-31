@@ -178,11 +178,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   point or restore over the limit answers a generic "could not complete the
   recovery request". Show the skip in Settings and give `ErrTooLarge` its own
   message.
-- **Saved snapshot as the play view** `addon-dnd-character-sheets` — Last step
-  of [ADR-0009](decisions/0009-sheet-commands-and-views.md): store the play
-  view instead of the Engine's `Sheet`, so print and reading without rules keep
-  working and an Engine output change is no longer a stored-format change.
-  Needs a stored-format upgrade; do it after Compact and print draw the view.
 - **Builder commands** `addon-dnd-character-sheets` — Planned in ADR-0009, not
   started: turn Builder controls into commands one at a time on the play
   commands' envelope. Start when a second client should build or level up, or
