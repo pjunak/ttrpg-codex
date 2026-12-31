@@ -1378,7 +1378,7 @@ void test("relationship rows search long target lists and pick visibility as joi
   await target.fill("Neighbour 7");
   await page.getByRole("option", { name: "Neighbour 7", exact: true }).click();
   assert.equal(await target.getAttribute("aria-expanded"), "false");
-  await row.getByRole("radio", { name: "DM only", exact: true }).check();
+  await row.getByRole("radio", { name: "Hidden", exact: true }).check();
   await page.getByRole("button", { name: "Save entry", exact: true }).click();
   await page.locator(".record-save-confirmation").waitFor();
   const link = await storedRecord(host, "relationships", relationshipKey("ryn", "npc7", "ally"));

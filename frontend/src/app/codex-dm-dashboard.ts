@@ -4,10 +4,9 @@ import { BrowserContributionOutlet } from "../addons/contribution-outlet.js";
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import { browserAddonRouteHref } from "../addons/navigation.js";
 import { activeContributionLabel } from "../addons/contribution-label.js";
-import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
-import { isRecord } from "../core/boundary.js";
-import { campaignPages, collectionHref } from "./routes.js";
-import { UiLocalizationController, uiCollectionLabel } from "./ui-localization.js";
+import type { CampaignDataset } from "../core/campaign-data.js";
+import "./codex-hidden-entries.js";
+import { UiLocalizationController } from "./ui-localization.js";
 
 export interface DmAddonHealth {
   readonly id: string;
@@ -171,46 +170,9 @@ export class CodexDmDashboard extends LitElement {
       </section>`;
   }
   #hiddenContent() {
-    const pages = [
-      "characters",
-      "locations",
-      "events",
-      "mysteries",
-      "pantheon",
-      "artifacts",
-      "history",
-      "factions",
-    ];
-    const counts =
-      this.campaign === undefined
-        ? []
-        : pages.map((id) => {
-            const page = campaignPages.find((page) => page.id === id)!;
-            const records = campaignCollection(this.campaign!, page.collection).records;
-            return {
-              page,
-              total: records.length,
-              hidden: records.filter(
-                (record) => isRecord(record.value) && record.value["visibility"] === "dm",
-              ).length,
-            };
-          });
-    const totalHidden = counts.reduce((sum, count) => sum + count.hidden, 0);
-    const number = (value: number) => new Intl.NumberFormat(this.#ui.locale).format(value);
     return html`<section class="dm-section" aria-labelledby="dm-hidden-title">
         <h2 id="dm-hidden-title">${this.#ui.t("dm.hiddenContent")}</h2>
-        <p class="dm-section-hint">${totalHidden === 0 ? this.#ui.t("dm.hiddenEmpty") : this.#ui.plural("dm.hiddenCount", totalHidden)}</p>
-        <div class="dm-grid">${counts
-          // An empty collection has nothing to hide; its "0 / 0" tile only adds noise.
-          .filter(({ total }) => total > 0)
-          .map(
-            ({ page, total, hidden }) => html`
-          <a class=${`dm-count-card ${hidden ? "has-dm" : ""}`} data-dm-collection=${page.id} href=${page.id === "events" ? "/timeline" : collectionHref(page)}>
-            <span class="dm-count-label">${uiCollectionLabel(page.id, "other")}</span>
-            <span class="dm-count-numbers"><strong>${number(hidden)}</strong> / ${number(total)}</span>
-            <span class="dm-count-meta">${this.#ui.t("dm.onlyDm")}</span>
-          </a>`,
-          )}</div>
+        <codex-hidden-entries .campaign=${this.campaign}></codex-hidden-entries>
       </section>`;
   }
 }

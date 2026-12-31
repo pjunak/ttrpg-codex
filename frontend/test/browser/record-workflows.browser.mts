@@ -438,6 +438,56 @@ void test("live session loss preserves a private core draft before any save atte
   assert.equal((await record(key)).value.name, "Private session place");
 });
 
+void test("the DM reveals several hidden entries in one save", async (t) => {
+  await put(admin, csrf, "crowd-smith", { name: "Crowd smith", visibility: "dm" }, 0, "characters");
+  await put(admin, csrf, "crowd-spy", { name: "Crowd spy", visibility: "dm" }, 0, "characters");
+  await put(admin, csrf, "crowd-mill", { name: "Crowd mill", visibility: "dm" });
+  const dm = await open(t, "dm"),
+    player = await open(t, "player");
+  const playerData = async () =>
+    JSON.stringify(await jsonResponse(await player.client.get("/api/campaign")));
+  await dm.page.goto("/dm");
+  const list = dm.page.locator("codex-hidden-entries"),
+    group = (id: string) => list.locator(`[data-dm-collection="${id}"]`);
+  const reveal = list.getByRole("button", { name: /^Reveal/u });
+  await group("characters").locator("summary").click();
+  await group("locations").locator("summary").click();
+  assert.equal(await reveal.isDisabled(), true);
+  await group("characters").getByRole("checkbox", { name: "Crowd smith", exact: true }).check();
+  await group("locations").getByRole("checkbox", { name: "Crowd mill", exact: true }).check();
+  // An entry saved meanwhile is revealed as it is now, not as the list first showed it.
+  const mill = await record("crowd-mill");
+  await put(
+    admin,
+    csrf,
+    "crowd-mill",
+    { ...mill.value, description: "Grinds at night" },
+    mill.revision,
+  );
+  await dm.page.waitForFunction(
+    (revision) =>
+      document
+        .querySelector<any>("codex-hidden-entries")
+        ?.campaign.collections.find((item: any) => item.name === "locations")
+        .records.find((item: any) => item.key === "crowd-mill")?.revision > revision,
+    mill.revision,
+  );
+  if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+    for (const width of [390, 1440]) {
+      await dm.page.setViewportSize({ width, height: 844 });
+      await dm.page.screenshot({ path: resolve(output, `reveal-${width}.png`), fullPage: true });
+    }
+  await dm.page.getByRole("button", { name: "Reveal 2 entries to players", exact: true }).click();
+  await list.getByText("Players can see 2 more entries now.", { exact: true }).waitFor();
+  assert.equal(await group("characters").getByText("Crowd smith", { exact: true }).count(), 0);
+  assert.equal(await group("characters").getByText("Crowd spy", { exact: true }).count(), 1);
+  assert.equal(await reveal.isDisabled(), true);
+  assert.equal((await record("crowd-mill")).value.description, "Grinds at night");
+  const visible = await playerData();
+  assert.match(visible, /Crowd smith/u);
+  assert.match(visible, /Crowd mill/u);
+  assert.doesNotMatch(visible, /Crowd spy/u);
+});
 void test("revealing a record shows it, its links and its companion to players at once", async (t) => {
   await put(
     admin,
@@ -498,10 +548,7 @@ void test("the DM's new entries start hidden and open their Obsidian note", asyn
 
   await dm.page.goto("/create/locations");
   await dm.page.getByRole("textbox", { name: "Name", exact: true }).fill("Prepared keep");
-  assert.equal(
-    await dm.page.getByRole("radio", { name: "DM only", exact: true }).isChecked(),
-    true,
-  );
+  assert.equal(await dm.page.getByRole("radio", { name: "Hidden", exact: true }).isChecked(), true);
   await dm.page.getByRole("button", { name: "Save entry", exact: true }).click();
   await dm.page.getByTitle("Only you see this entry", { exact: true }).waitFor();
   const key = new URL(dm.page.url()).pathname.split("/").at(-1)!;
@@ -518,8 +565,12 @@ void test("the DM's new entries start hidden and open their Obsidian note", asyn
   await dm.page.getByText("Party characters are always visible", { exact: true }).waitFor();
   assert.equal(await dm.page.locator('input[name="visibility"]').count(), 0);
   await dm.page.locator('select[name="faction"]').selectOption("neutral");
+  assert.equal(await dm.page.getByRole("radio", { name: "Hidden", exact: true }).isChecked(), true);
+
+  // An event records what happened at the table, so it starts visible.
+  await dm.page.goto("/create/events");
   assert.equal(
-    await dm.page.getByRole("radio", { name: "DM only", exact: true }).isChecked(),
+    await dm.page.getByRole("radio", { name: "Visible", exact: true }).isChecked(),
     true,
   );
 

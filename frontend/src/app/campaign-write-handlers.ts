@@ -51,6 +51,7 @@ import {
   prepareSidebarSave,
   SidebarEditError,
 } from "./campaign-sidebar.js";
+import { prepareReveal } from "./hidden-entries.js";
 import { prepareTimelineReorder, TimelineEditError } from "./campaign-timeline.js";
 import type { CampaignWriteKind, CampaignWrites } from "./campaign-writes.js";
 import { attachRecordPicture } from "./record-picture.js";
@@ -259,6 +260,19 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
     failure(cause) {
       if (cause instanceof NotebookError) return failed(uiText(`notebook.${cause.kind}`));
       return failed(uiText("The entry could not be saved: {0}", { "0": uiRequestError(cause) }));
+    },
+  },
+  reveal: {
+    manage: () => true,
+    async write(context, entries) {
+      const mutations = prepareReveal(context.campaign, entries);
+      if (mutations.length === 0) return undefined;
+      return { results: await context.commit(mutations) };
+    },
+    failure(cause) {
+      return conflictResponse(cause)
+        ? failed(uiText("dm.revealConflict"), true)
+        : failed(uiText("dm.revealFailed", { "0": uiRequestError(cause) }));
     },
   },
   restore: {

@@ -310,8 +310,6 @@
       "Choose {0}": "Choose {0}",
       "Custom label": "Custom label",
       "Visibility": "Visibility",
-      "Public": "Public",
-      "DM only": "DM only",
       "Remove relationship": "Remove relationship",
       "This character → target": "This character → target",
       "Target → this character": "Target → this character",
@@ -1311,13 +1309,24 @@
       "dm.state.ready": "Ready",
       "dm.state.blocked": "Blocked",
       "dm.state.failed": "Failed",
-      "dm.hiddenContent": "Hidden content",
-      "dm.hiddenEmpty": "No records are marked as DM-only.",
+      "dm.hiddenContent": "Hidden entries",
+      "dm.hiddenEmpty": "No entry is hidden.",
       "dm.hiddenCount": {
-        "one": "{n} record is marked as DM-only.",
-        "other": "{n} records are marked as DM-only."
+        "one": "Players cannot see {n} entry. Tick what they may see now.",
+        "other": "Players cannot see {n} entries. Tick what they may see now."
       },
-      "dm.onlyDm": "DM-only / total"
+      "dm.open": "Open",
+      "dm.openEntry": "Open {name}",
+      "dm.reveal": {
+        "one": "Reveal {n} entry to players",
+        "other": "Reveal {n} entries to players"
+      },
+      "dm.revealed": {
+        "one": "Players can see {n} more entry now.",
+        "other": "Players can see {n} more entries now."
+      },
+      "dm.revealConflict": "One of these entries just changed, so nothing was revealed. Check the list and try again.",
+      "dm.revealFailed": "Nothing was revealed: {0}"
     },
     "preview": {
       "preview.notice": "Player preview — this tab has player access. Your DM tab remains signed in.",

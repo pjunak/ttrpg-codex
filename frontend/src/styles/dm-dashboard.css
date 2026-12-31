@@ -25,51 +25,60 @@
   font-size: var(--text-sm);
   margin: 0 0 var(--space-4);
 }
-.dm-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-  gap: var(--space-3);
+codex-hidden-entries {
+  display: block;
 }
-.dm-count-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+.dm-hidden-group {
+  max-width: 45rem;
+  margin-bottom: var(--space-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   background: var(--bg-raised);
   color: var(--text-light);
-  text-decoration: none;
-  overflow-wrap: anywhere;
 }
-.dm-count-card:hover {
-  border-color: var(--accent-gold);
+.dm-hidden-group > summary {
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
 }
-.dm-count-card.has-dm {
-  border-color: color-mix(in srgb, var(--status-dead), transparent 50%);
-}
-.dm-count-card.has-dm:hover {
-  border-color: var(--color-danger);
-}
-.dm-count-label {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-.dm-count-numbers {
-  font-size: var(--text-2xl);
-  font-weight: 600;
-}
-.dm-count-numbers strong {
+.dm-hidden-group > summary:hover {
   color: var(--accent-gold);
 }
-.dm-count-card.has-dm .dm-count-numbers strong {
-  color: var(--color-danger-bright);
+.dm-hidden-group strong {
+  margin-left: var(--space-2);
+  color: var(--accent-gold);
 }
-.dm-count-meta {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.dm-hidden-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+}
+.dm-hidden-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+.dm-hidden-group label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dm-hidden-group label > span {
+  min-width: 0;
+}
+.dm-hidden-group li > a {
+  padding: var(--space-2) 0;
+  color: var(--accent-gold);
+}
+.dm-reveal {
+  margin-top: var(--space-4);
 }
 .dm-addon-diagnostics {
   list-style: none;

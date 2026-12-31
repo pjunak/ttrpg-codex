@@ -424,7 +424,7 @@ void test("portrait controls localize, work on a new character and obey signed-i
   const { page } = await open(t, "access", false, "dm");
   await edit(page);
   await page.getByLabel("Choose portrait", { exact: true }).setInputFiles(await picture(page));
-  await page.getByRole("radio", { name: "DM only", exact: true }).check();
+  await page.getByRole("radio", { name: "Hidden", exact: true }).check();
   await save(page);
   assert.equal((await record("access")).value.visibility, "dm");
   await put(

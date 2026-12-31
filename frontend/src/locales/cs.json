@@ -310,8 +310,6 @@
       "Choose {0}": "Vyberte: {0}",
       "Custom label": "Vlastní popisek",
       "Visibility": "Viditelnost",
-      "Public": "Veřejné",
-      "DM only": "Pouze PJ",
       "Remove relationship": "Odstranit vztah",
       "This character → target": "Tato postava → cíl",
       "Target → this character": "Cíl → tato postava",
@@ -1319,14 +1317,30 @@
       "dm.state.ready": "Připraveno",
       "dm.state.blocked": "Blokováno",
       "dm.state.failed": "Chyba",
-      "dm.hiddenContent": "Skrytý obsah",
-      "dm.hiddenEmpty": "Žádný záznam není označen jako pouze pro DM.",
+      "dm.hiddenContent": "Skryté záznamy",
+      "dm.hiddenEmpty": "Žádný záznam není skrytý.",
       "dm.hiddenCount": {
-        "one": "{n} záznam je označen jako pouze pro DM.",
-        "few": "{n} záznamy jsou označené jako pouze pro DM.",
-        "other": "{n} záznamů je označených jako pouze pro DM."
+        "one": "Hráči nevidí {n} záznam. Zaškrtněte, co už vidět mohou.",
+        "few": "Hráči nevidí {n} záznamy. Zaškrtněte, co už vidět mohou.",
+        "many": "Hráči nevidí {n} záznamu. Zaškrtněte, co už vidět mohou.",
+        "other": "Hráči nevidí {n} záznamů. Zaškrtněte, co už vidět mohou."
       },
-      "dm.onlyDm": "Pouze DM / celkem"
+      "dm.open": "Otevřít",
+      "dm.openEntry": "Otevřít {name}",
+      "dm.reveal": {
+        "one": "Odhalit hráčům {n} záznam",
+        "few": "Odhalit hráčům {n} záznamy",
+        "many": "Odhalit hráčům {n} záznamu",
+        "other": "Odhalit hráčům {n} záznamů"
+      },
+      "dm.revealed": {
+        "one": "Hráči teď vidí o {n} záznam víc.",
+        "few": "Hráči teď vidí o {n} záznamy víc.",
+        "many": "Hráči teď vidí o {n} záznamu víc.",
+        "other": "Hráči teď vidí o {n} záznamů víc."
+      },
+      "dm.revealConflict": "Některý z těchto záznamů se právě změnil, takže se nic neodhalilo. Zkontrolujte seznam a zkuste to znovu.",
+      "dm.revealFailed": "Nic se neodhalilo: {0}"
     },
     "preview": {
       "preview.notice": "Náhled hráče — tato karta má hráčský přístup. Vaše DM karta zůstává přihlášená.",

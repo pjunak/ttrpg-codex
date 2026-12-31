@@ -150,7 +150,9 @@ top-right actions: a purple shield (**Hidden**) or a green eye (**Visible**).
 The button and the record's right-click menu reveal or hide it, against the
 revision the menu opened with. Open pages follow without a reload, and every
 reference to the record appears or disappears with it. Party characters are
-always visible. The full form keeps the same choice for creation.
+always visible. The full form keeps the same choice for creation. The DM panel
+lists every hidden entry by page; the DM ticks several and reveals them in one
+transaction, each as it is stored at that moment.
 
 `settings/preparation` (Settings → DM preparation) holds `newEntries`, what the
 DM's new entries start as (hidden unless set to `public`; a map pin placed as a

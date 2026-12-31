@@ -41,16 +41,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
   Add their facts (type, rarity, attunement, base item) and short rules text in
   our own words. **Done when** every item of the book opens in the Compendium.
-- **Reveal several entries at once** `ttrpg-codex` — The DM's hidden counts
-  open a list of the hidden entries, where several can be ticked and revealed
-  in one save. Use Hidden/Visible everywhere instead of "DM only"/"Public".
-- **What happened starts visible** `ttrpg-codex`, `ttrpg-companion` — New
-  timeline events start visible, unlike other new entries, and "Last session"
-  ignores hidden events on the website and phone.
-- **Remove private location notes** `ttrpg-codex` — The last hidden field on a
-  visible entry contradicts
-  [ADR-0010](decisions/0010-one-record-revealed-whole.md). Delete it once no
-  site holds a value; until then a leftover value would become public.
 - **Safer recovery** `ttrpg-codex` — Copy the database before a migration, and
   count manual recovery points apart from automatic ones, which push them out
   today. Convert a campaign file downloaded before a migration when it is

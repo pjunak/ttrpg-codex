@@ -177,13 +177,13 @@ void test("stream hello reconciles campaign changes before initial connection an
     await route.continue();
   });
   await page.goto(origin + "/dm");
-  const hidden = page.locator('[data-dm-collection="events"] .dm-count-numbers strong');
+  const hidden = page.locator('[data-dm-collection="events"] summary strong');
   await hidden.filter({ hasText: /^1$/ }).waitFor();
   // This write precedes the stream's cursor and therefore has no live publication.
   fixtureRecord(collection("events"), "hello-race").value.visibility = "public";
   collection("events").revision++;
   release();
-  await hidden.filter({ hasText: /^0$/ }).waitFor();
+  await hidden.waitFor({ state: "detached" });
   fixtureRecord(collection("events"), "hello-race").value.visibility = "dm";
   collection("events").revision++;
   // oxlint-disable-next-line unicorn/no-useless-spread -- Closing a stream removes it from this live subscription set.

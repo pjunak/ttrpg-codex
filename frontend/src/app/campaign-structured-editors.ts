@@ -490,7 +490,7 @@ export class CampaignRelationshipEditor
               visibility,
             ) => html`<label><input type="radio" name=${`relationship-${index}-visibility`}
               value=${visibility} data-row=${String(index)} data-part="visibility"
-              .checked=${live((row.visibility ?? "public") === visibility)} @change=${this.#updateInput} />${uiText(visibility === "dm" ? "DM only" : "Public")}</label>`,
+              .checked=${live((row.visibility ?? "public") === visibility)} @change=${this.#updateInput} />${uiText(visibility === "dm" ? "audience.stateHidden" : "audience.stateVisible")}</label>`,
           )}
         </fieldset>`
             : nothing

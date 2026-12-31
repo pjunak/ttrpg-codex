@@ -312,7 +312,7 @@ export class CodexRecordForm extends LitElement {
       ${
         visibility === undefined
           ? nothing
-          : html`<span class="record-form-chip" data-tone=${visibility === "dm" ? "muted" : "public"}>${uiText(visibility === "dm" ? "DM only" : "Public")}</span>`
+          : html`<span class="record-form-chip" data-tone=${visibility === "dm" ? "muted" : "public"}>${uiText(visibility === "dm" ? "audience.stateHidden" : "audience.stateVisible")}</span>`
       }`;
   }
 
@@ -500,8 +500,8 @@ export class CodexRecordForm extends LitElement {
     const dm = value["visibility"] === "dm";
     return html`<fieldset data-ui="choices" class="record-choices">
       <legend>${uiText("Visibility")}</legend>
-      <label><input type="radio" name="visibility" value="public" .checked=${!dm} />${uiText("Public")}</label>
-      <label><input type="radio" name="visibility" value="dm" .checked=${dm} />${uiText("DM only")}</label>
+      <label><input type="radio" name="visibility" value="public" .checked=${!dm} />${uiText("audience.stateVisible")}</label>
+      <label><input type="radio" name="visibility" value="dm" .checked=${dm} />${uiText("audience.stateHidden")}</label>
     </fieldset>`;
   }
 

@@ -292,11 +292,11 @@ void test("DM panel preserves the fallback cards and its tool links on desktop a
     assert.equal(
       await page.locator('[data-dm-collection="history"]').count(),
       0,
-      "empty collections have no hidden-content tile",
+      "pages without hidden entries are left out",
     );
     assert.match(
-      await page.locator('[data-dm-collection="events"]').textContent().then(required),
-      /1\s*\/\s*3/u,
+      await page.locator('[data-dm-collection="events"] summary').textContent().then(required),
+      /Events\s*1/u,
     );
     const tool = page.locator(".dm-panel").getByRole("link", { name: /Fixture planner/ });
     await tool.waitFor();
@@ -321,8 +321,9 @@ void test("DM panel preserves the fallback cards and its tool links on desktop a
     await tool.click();
     await page.getByRole("heading", { name: "Fixture planner page" }).waitFor();
     await page.goto("/dm");
-    await page.locator('[data-dm-collection="events"]').click();
-    await page.locator(".tl-shell").waitFor();
+    await page.locator('[data-dm-collection="events"] summary').click();
+    await page.locator('[data-dm-collection="events"] li a').click();
+    await page.waitForURL("**/events/secret-event");
   }
   const dm = await open(t);
   const campaign = await jsonResponse(await admin.get("/api/campaign"));
@@ -346,20 +347,19 @@ void test("DM panel preserves the fallback cards and its tool links on desktop a
       },
     }),
   );
-  await dm
-    .locator('[data-dm-collection="events"] .dm-count-numbers strong')
-    .filter({ hasText: /^0$/u })
-    .waitFor();
+  await dm.locator('[data-dm-collection="events"]').waitFor({ state: "detached" });
   await dm.evaluate(() => localStorage.setItem("codex_lang", "cs"));
   await dm.reload();
-  await dm.getByRole("heading", { name: "Skrytý obsah" }).waitFor();
+  await dm.getByRole("heading", { name: "Skryté záznamy" }).waitFor();
   await dm.evaluate(() => localStorage.setItem("codex_lang", "en"));
   await dm.reload();
   for (const role of ["player", ""]) {
     const page = await open(t, role);
     await page.getByText("This page is available only in DM view.").waitFor();
     assert.equal(
-      await page.locator("[data-dm-dashboard-slot], .dm-count-card, [data-addon-health]").count(),
+      await page
+        .locator("[data-dm-dashboard-slot], codex-hidden-entries, [data-addon-health]")
+        .count(),
       0,
     );
   }
@@ -389,7 +389,7 @@ void test(`installed DM dashboard mounts only in the DM route and cleans up on r
   );
   // A mounted dashboard links its own tools; the host sections stay below it.
   await page.locator("#dm-tools-title").waitFor({ state: "detached" });
-  await page.locator('[data-dm-collection="events"]').waitFor();
+  await page.getByRole("heading", { name: "Hidden entries", exact: true }).waitFor();
   await page.locator(`[data-addon-health="${id}"]`).waitFor();
   await slot.getByLabel("Fixture notes").fill("Keep these notes");
   const campaign = await jsonResponse(await admin.get("/api/campaign"));
@@ -482,7 +482,7 @@ void test("failed dashboard rendering and activation retain useful DM fallback a
       .count(),
     0,
   );
-  await page.locator('[data-dm-collection="events"]').waitFor();
+  await page.getByRole("heading", { name: "Hidden entries", exact: true }).waitFor();
   await installDmPackage(admin, csrf, { id: "dm-healthy" });
   t.after(() => disable("dm-healthy"));
   await slotRoot(page).getByRole("heading", { name: "Fixture DM workspace 1.0.0" }).waitFor();
@@ -1291,7 +1291,7 @@ void test("player preview fails closed after missing storage or DM logout and re
     .locator(".player-preview-notice")
     .filter({ hasText: "unavailable or expired" })
     .waitFor();
-  assert.equal(await blank.locator(".dm-count-card").count(), 0);
+  assert.equal(await blank.locator("codex-hidden-entries").count(), 0);
   assert.equal(await blank.locator('.account-panel input[name="password"]').count(), 0);
   await blank.close();
   await dm.evaluate(() => {
