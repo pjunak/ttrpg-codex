@@ -178,9 +178,10 @@ without a restart.
 A recovery point holds one **part**: the campaign or one add-on. Settings lists
 each part's points separately in English and Czech: manual points, coalesced
 automatic points, reviewed restore/delete, and revert of the last N automatic
-edit groups of the selected part. Each part keeps its newest 50 points of every
-kind (`save`, `manual`, `pre-restore`, `download`, `imported`), so a busy
-add-on never pushes campaign history out. A point contains at most 64 MiB of
+edit groups of the selected part. Each part keeps its newest 50 automatic points
+(`save`) and, counted apart, its newest 50 others (`manual`, `pre-restore`,
+`download`, `imported`), so neither a busy add-on nor a long evening of edits
+pushes out a point the DM made. A point contains at most 64 MiB of
 one part's metadata, not copies of the immutable file bytes. A larger part gets
 no automatic point: the edit is still saved, and the host logs a warning and
 tries again a minute later. Manual points, downloads and restores of it are

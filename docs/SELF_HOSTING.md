@@ -263,7 +263,8 @@ restore/delete review and revert-last-N. Points cover campaign records, add-on
 documents and uploaded media; they preserve current passwords and installed
 add-ons. Each restore keeps a safety copy. The campaign and each add-on have
 their own points: an edit saves only the part it changes, and each part keeps
-its newest 50. Choose Campaign or one add-on in the recovery panel. Campaign
+its newest 50 automatic points and, apart from them, 50 others. Choose Campaign or one
+add-on in the recovery panel. Campaign
 restore works without matching add-ons and leaves their current saves
 untouched. Add-on restore requires its own matching build, schema and linked
 record identities. Deleting an add-on's point leaves the campaign's points

@@ -506,6 +506,36 @@ func TestRetentionPerPartAndCompatibilityFailureAreAtomic(t *testing.T) {
 	}
 }
 
+func TestAutomaticPointsDoNotPushOutOthers(t *testing.T) {
+	store, _ := fixture(t)
+	if err := store.Create(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	insert := func(reason string) {
+		execute(t, store.DB, `INSERT INTO recovery_points(scope, addon_id, created_at, reason, image_json)
+			SELECT scope, addon_id, created_at, ?, image_json FROM recovery_points WHERE scope = 'campaign' ORDER BY point_id LIMIT 1`, reason)
+	}
+	count := func() map[string]int {
+		counts := map[string]int{}
+		for _, point := range listing(t, store).Parts[0].Points {
+			counts[point.Reason]++
+		}
+		return counts
+	}
+	for range MaxPointsPerPart + 5 {
+		insert("save")
+	}
+	if got := count(); got["save"] != MaxPointsPerPart || got["manual"] != 1 {
+		t.Fatalf("after automatic points: %v", got)
+	}
+	for range MaxPointsPerPart {
+		insert("download")
+	}
+	if got := count(); got["save"] != MaxPointsPerPart || got["download"] != MaxPointsPerPart || got["manual"] != 0 {
+		t.Fatalf("after downloads: %v", got)
+	}
+}
+
 type failingJournal struct{ Journal }
 
 func (f failingJournal) Append(context.Context, *sql.Tx, events.Publication) (events.Event, error) {

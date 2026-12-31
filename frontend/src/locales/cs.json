@@ -1163,7 +1163,7 @@
       "recovery.download": "Stáhnout zálohu",
       "recovery.create": "Vytvořit bod obnovy",
       "recovery.refresh": "Obnovit seznam",
-      "recovery.intro": "Kampaň i každý doplněk mají vlastní body obnovy. Úprava uloží bod jen té části, kterou mění, nejvýše jednou za minutu, a každá část uchovává posledních 50 bodů.",
+      "recovery.intro": "Kampaň i každý doplněk mají vlastní body obnovy. Úprava uloží bod jen té části, kterou mění, nejvýše jednou za minutu, a každá část uchovává posledních 50 automatických bodů a zvlášť 50 ostatních.",
       "recovery.scope": "Obnovovaná data",
       "recovery.campaign": "Kampaň",
       "recovery.addon": "Doplněk: {addon}",

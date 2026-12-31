@@ -25,7 +25,8 @@ var (
 // MaxImageBytes is the CHECK limit on recovery_points.image_json (migration 0029).
 const MaxImageBytes = 64 << 20
 
-// MaxPointsPerPart is the retention of the recovery_point_inserted trigger.
+// MaxPointsPerPart is the retention of the recovery_point_inserted trigger,
+// which counts automatic points ("save") apart from all others.
 const MaxPointsPerPart = 50
 
 type Journal interface {

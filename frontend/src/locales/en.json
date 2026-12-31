@@ -1156,7 +1156,7 @@
       "recovery.download": "Download backup",
       "recovery.create": "Create recovery point",
       "recovery.refresh": "Refresh",
-      "recovery.intro": "The campaign and each add-on keep their own recovery points. An edit saves a point of only the part it changes, at most once a minute, and each part keeps its newest 50 points.",
+      "recovery.intro": "The campaign and each add-on keep their own recovery points. An edit saves a point of only the part it changes, at most once a minute, and each part keeps its newest 50 automatic points and, apart from them, 50 others.",
       "recovery.scope": "Recovery data",
       "recovery.campaign": "Campaign",
       "recovery.addon": "Add-on: {addon}",
