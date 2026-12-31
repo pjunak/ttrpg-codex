@@ -275,6 +275,65 @@ void test(
 );
 
 void test(
+  "a character knows languages and Sacred Weapon affects the chosen weapon only",
+  { skip: !enabled },
+  async () => {
+    const paladin = inputs("paladin", 3);
+    const weapon = (id: string, ref: string) => ({
+      id,
+      name: ref,
+      reference: { kind: "weapon", id: ref },
+      quantity: 1,
+      location: "equipped",
+      attuned: false,
+      acquisition: "",
+      notes: "",
+    });
+    const key = "feature:oath-of-devotion-sacred-weapon:sacred-weapon#";
+    const build = {
+      ...paladin.build,
+      baseScores: { STR: 15, DEX: 10, CON: 13, INT: 8, WIS: 12, CHA: 14 },
+      subclasses: { paladin: "oath-of-devotion" },
+      choices: ["elvish", "orc"].map((language, slot) => ({
+        id: "origin:languages",
+        slot,
+        value: language,
+      })),
+    };
+    const sheetWith = async (activeFeatures: Record<string, boolean>) =>
+      (
+        await call("evaluate-character", {
+          contractVersion: "rules-character.v3",
+          inputs: {
+            ...paladin,
+            build,
+            play: {
+              ...paladin.play,
+              activeFeatures,
+              inventory: [weapon("blade", "shortsword"), weapon("stick", "club")],
+            },
+          },
+        })
+      ).evaluation.sheet;
+    const plain = await sheetWith({});
+    assert.deepEqual(plain.languages, ["common", "elvish", "orc"]);
+    const offered = plain.activations.filter((row: { key: string }) => row.key.startsWith(key));
+    assert.deepEqual(
+      offered.map((row: { key: string; name: string }) => [row.key, row.name]),
+      [
+        [key + "blade", "Sacred Weapon: shortsword"],
+        [key + "stick", "Sacred Weapon: club"],
+      ],
+    );
+    const bonus = (sheet: typeof plain, itemId: string) =>
+      sheet.weapons.find((row: { itemId: string }) => row.itemId === itemId).attackBonus;
+    const blessed = await sheetWith({ [key + "blade"]: true });
+    assert.equal(bonus(blessed, "blade") - bonus(plain, "blade"), 2);
+    assert.equal(bonus(blessed, "stick"), bonus(plain, "stick"));
+  },
+);
+
+void test(
   "a missing rules record reaches the companion as a missing resource",
   { skip: !enabled },
   async () => {

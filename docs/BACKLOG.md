@@ -79,14 +79,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   phone, then delete this entry. Verify both Back actions with a pending save,
   a rules policy change while the sheet stays open, revoked access, and the
   link to the web Builder for an unfinished character.
-- **Sacred Weapon target** `addon-dnd-5.5e-srd`, `addon-dnd-engine` -
-  The bonus excludes unarmed strikes but still applies to every melee weapon.
-  Let the player choose one eligible held weapon when activating it.
-- **Origin languages** `addon-dnd-5.5e-srd`, `addon-dnd-engine` — The
-  languages chosen at character creation (Common plus two standard ones) are
-  in no record and the Builder offers no choice for them, so a sheet lists only
-  languages a feature grants (Thieves' Cant, Druidic) and every test character's
-  list is empty. Needs a source field the Engine reads and a Builder choice.
 
 ## Quality pass
 
