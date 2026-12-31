@@ -51,6 +51,7 @@ export async function createCharacter(f: Fixture, key: string) {
   inputs.build.baseScores = { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 };
   return inputs;
 }
+/** Saves whole inputs, play included; a build save would replace only the build. */
 export async function save(
   f: Fixture,
   key: string,
@@ -60,7 +61,7 @@ export async function save(
 ) {
   const result = await f.call("save", {
     key,
-    operation: "build",
+    operation: "adopt-rules",
     operationId: key + "-" + suffix,
     expectedRevision: revision,
     inputs,
