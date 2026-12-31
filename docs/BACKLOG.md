@@ -79,10 +79,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   phone, then delete this entry. Verify both Back actions with a pending save,
   a rules policy change while the sheet stays open, revoked access, and the
   link to the web Builder for an unfinished character.
-- **Names for what a character is trained with** `addon-dnd-character-sheets`,
-  `ttrpg-companion` — The play view lists armor, weapon and tool training as
-  IDs, so the companion reads names from them ("Calligraphers supplies"). Send
-  the rules data's names in the view.
 - **Compact draws the play view** `addon-dnd-character-sheets` — Move Compact
   to the view panel by panel, so hit points, combat, equipment and spells have
   one source of rows and commands. Classic implements them separately today
