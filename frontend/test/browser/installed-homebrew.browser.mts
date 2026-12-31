@@ -20,7 +20,6 @@ import {
   installReviewedPackage,
   enableAllRuleSources,
 } from "./installed-graph-fixture.mts";
-import { dmToolsPermissions } from "./installed-dm-fixture.mts";
 import {
   homebrewBackgroundSample,
   homebrewFeatSample,
@@ -42,8 +41,6 @@ const paths = [
   process.env.CODEX_HOMEBREW_ZIP,
 ];
 const enabled = paths.every(Boolean);
-// DM Tools' Import Center is the consumer the host lends its campaign-bundle adapter to.
-const dmToolsPath = process.env.CODEX_DM_TOOLS_ZIP;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const output = resolve(root, "frontend/test-results/installed-homebrew");
 let directory: string,
@@ -123,14 +120,6 @@ before(async () => {
   await installReviewedPackage(dm, dmCsrf, "dnd-engine", engine, []);
   await installReviewedPackage(dm, dmCsrf, "dnd-sheets", sheets, []);
   await installReviewedPackage(dm, dmCsrf, "dnd-homebrew", homebrew, []);
-  if (dmToolsPath)
-    await installReviewedPackage(
-      dm,
-      dmCsrf,
-      "dm-tools",
-      await readFile(resolve(dmToolsPath)),
-      dmToolsPermissions,
-    );
 });
 after(async () => {
   await dm?.dispose();
@@ -152,7 +141,6 @@ async function connect(
   csrf: string,
   addon: string,
   body: Record<string, unknown>,
-  provider?: string,
 ) {
   const base = `/api/addons/${addon}/generations/${await generation(addon)}/services`;
   const connection = await jsonResponse(
@@ -162,9 +150,7 @@ async function connect(
     }),
   );
   return async (method: string, params: unknown, idempotencyKey?: string) => {
-    const target = provider
-      ? connection.providers.find((entry: { addonId: string }) => entry.addonId === provider)
-      : connection.providers[0];
+    const target = connection.providers[0];
     assert.ok(target, `no provider for ${JSON.stringify(body)}: ${JSON.stringify(connection)}`);
     const response = await request.post(`${base}/call`, {
       headers: { "X-Codex-CSRF": csrf },
@@ -383,7 +369,7 @@ void test(
       contract: "codex.import-adapter",
       own: true,
     });
-    // A rejected preview names the bad entry, so the Import Center can say what to fix.
+    // A rejected preview names the bad entry, so the DM learns what to fix.
     const broken = structuredClone(homebrewSample);
     required(required(broken.items[1]).characterEffects?.[0]).target = "speedy";
     const rejected = await importer("preview", {
@@ -1335,15 +1321,15 @@ void test("the real UI edits, publishes and shows the gallery", { skip: !enabled
 
 void test(
   "a campaign bundle carries homebrew drafts beside campaign records",
-  { skip: !enabled || !dmToolsPath },
+  { skip: !enabled },
   async () => {
-    const bundles = await connect(
-      dm,
-      dmCsrf,
-      "dm-tools",
-      { contract: "codex.import-adapter", range: ">=2.0.0 <4.0.0", cardinality: "many" },
-      "codex-core",
-    );
+    const bundles = async (action: "preview" | "commit", body: Record<string, unknown>) =>
+      jsonResponse(
+        await dm.post(`/api/campaign/bundles/${action}`, {
+          headers: { "X-Codex-CSRF": dmCsrf },
+          data: { contractVersion: `campaign-bundle-${action}.v1`, ...body },
+        }),
+      );
     const document = {
       format: "ttrpg-codex-campaign-bundle",
       schemaVersion: 1,
@@ -1370,13 +1356,7 @@ void test(
         },
       ],
     };
-    const preview = await bundles("preview", {
-      contractVersion: "import-preview.v1",
-      format: "ttrpg-codex-campaign-bundle",
-      document,
-    });
-    assert.equal(preview.status, 200, JSON.stringify(preview.body));
-    const review = preview.body.result as {
+    const review = (await bundles("preview", { document })) as {
       token: string;
       changes: { collection: string; id: string; operation: string; label: string }[];
     };
@@ -1392,13 +1372,7 @@ void test(
     const lantern = async () =>
       (await all("homebrew_items")).documents.find((entry) => entry.key === "forge-lantern");
     assert.equal(await lantern(), undefined, "a preview writes nothing");
-    const commit = await bundles(
-      "commit",
-      { contractVersion: "import-commit.v1", token: review.token },
-      review.token,
-    );
-    assert.equal(commit.status, 200, JSON.stringify(commit.body));
-    assert.equal(commit.body.result.writes, 2);
+    assert.equal((await bundles("commit", { token: review.token })).writes, 2);
     assert.equal(
       ((await lantern())?.value as { name?: string } | undefined)?.name,
       "Forge Lantern",

@@ -30,8 +30,6 @@ Homebrew -----------rules-data v3-->          |
                                               v
                                     Character Sheets
                                  character v4 / schema 6
-
-DM Tools is independent and owns planning/world-building workflows.
 ```
 
 ## Host composition
@@ -116,12 +114,10 @@ transaction prepared in the browser; a campaign bundle file is reviewed and
 written by the host's importer
 ([ADR-0001](decisions/0001-campaign-bundle-imports.md)).
 
-DM Tools supplies a format-routed Import Center and a planning adapter
-through `codex.import-adapter` v2. Its worker retains the reviewed plan and
-commits guarded add-on mutations through host transactions. A host-owned
-campaign-bundle adapter v3 supplies scoped contributor v1 previews, atomic core
-and add-on publication, and receipt reconciliation. The host lends it to the
-Import Center; it owns authorization, exact retained plans and recovery.
+Add-ons add their own part to a bundle through a scoped contributor, and may
+offer their own import through `codex.import-adapter` v2, as Homebrew does. The
+host owns authorization, the exact retained plan and the one transaction that
+writes core and add-on data together.
 
 ## Frontend
 
@@ -142,7 +138,7 @@ The [shared UI foundations](reference/UI_FOUNDATIONS.md) preserve the goal of
 reusable, themeable controls serving both the host and add-ons. The versioned
 `ui.controls.v1` capability lends one implementation of fields, search/comboboxes,
 buttons, states, tabs and modal focus to contributions. Semantic tokens
-style that implementation. DM Tools, Compendium and Character Sheets use it;
+style that implementation. Compendium, Character Sheets and Homebrew use it;
 records, rules, saving and specialized layouts remain with their owners.
 Contribution framing, Markdown and serializable rule details are separate public
 surfaces.

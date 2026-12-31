@@ -17,7 +17,7 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium, request } from "playwright";
 import { installReviewedPackage, graphPackage, jsonResponse } from "./installed-graph-fixture.mts";
-import { unloadBlocked } from "./installed-planner-navigation-fixture.mts";
+import { unloadBlocked } from "./installed-navigation-fixture.mts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const output = resolve(root, "frontend/test-results/recovery");

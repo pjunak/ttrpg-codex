@@ -45,7 +45,6 @@ jobs:
             gh release download --repo "pjunak/$1" --pattern '*.zip' --dir "$RUNNER_TEMP/addons/$2"
             echo "$3=$(ls "$RUNNER_TEMP/addons/$2"/*.zip)" >> "$GITHUB_ENV"
           }
-          download addon-dm-tools dm-tools CODEX_DM_TOOLS_ZIP
           download addon-dnd-engine engine CODEX_ENGINE_ZIP
           download addon-dnd-character-sheets sheets CODEX_SHEETS_ZIP
           download addon-dnd-5.5e-srd compendium CODEX_COMPENDIUM_ZIP

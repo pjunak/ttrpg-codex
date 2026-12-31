@@ -14,7 +14,7 @@ already handles items: DM-only drafts of item sets and items, a **Publish**
 that flattens each item with its set into an `hb.<item id>` `magic-item`
 record, and a worker that serves those records as `dnd5e.rules-data` 3.0.0,
 which the Engine merges with the Compendium. Content is created in the add-on
-or imported in bulk (its own page or the DM Tools Import Center), and it is
+or imported in bulk (its own page or a campaign bundle), and it is
 campaign data stored in the site database, never part of a repository.
 
 The Engine already loads `armor`, `background`, `class`, `feat`, `feature`,

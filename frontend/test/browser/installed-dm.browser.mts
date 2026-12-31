@@ -1,6 +1,5 @@
 import { exerciseSchemaUpgrade } from "./installed-schema-upgrade-fixture.mts";
 import { exercisePackageCleanup } from "./installed-cleanup-fixture.mts";
-import { exercisePlanningReader } from "./installed-planning-reader-fixture.mts";
 import { exerciseRecordPanels } from "./installed-record-panels-fixture.mts";
 import { required } from "./fixture-types.mts";
 import { trackBrowserContext } from "./browser-diagnostics.mts";
@@ -10,10 +9,6 @@ import type { AddressInfo } from "node:net";
 import type { ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import type { FixtureCollection, FixtureRecord } from "./fixture-types.mts";
-import { plannerSection } from "./installed-planner-dialog-fixture.mts";
-import { exercisePlannerActions } from "./installed-planner-actions-fixture.mts";
-import { exerciseCampaignBundle } from "./installed-campaign-bundle-fixture.mts";
-import { exerciseImportCenter } from "./installed-import-center-fixture.mts";
 import { exerciseAddonManager } from "./installed-addon-manager-fixture.mts";
 import { exerciseConfiguration } from "./installed-configuration-fixture.mts";
 import { exerciseDisable } from "./installed-disable-fixture.mts";
@@ -25,7 +20,7 @@ import {
 } from "./installed-settings-fixture.mts";
 import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
-import { mkdir, mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, relative, isAbsolute } from "node:path";
 import { createServer } from "node:net";
@@ -34,14 +29,9 @@ import { promisify } from "node:util";
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium, request as playwrightRequest } from "playwright";
-import { jsonResponse, installReviewedPackage } from "./installed-graph-fixture.mts";
-import { installDmPackage, dmToolsPermissions } from "./installed-dm-fixture.mts";
-import {
-  importQuest,
-  planningImport,
-  replacementImportPackage,
-} from "./installed-import-fixture.mts";
-import { unloadBlocked, attemptNavigation } from "./installed-planner-navigation-fixture.mts";
+import { jsonResponse } from "./installed-graph-fixture.mts";
+import { installDmPackage } from "./installed-dm-fixture.mts";
+import { unloadBlocked, attemptNavigation } from "./installed-navigation-fixture.mts";
 import { openInPlace } from "./app-address.mts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -492,177 +482,6 @@ void test("failed dashboard rendering and activation retain useful DM fallback a
   await page.locator("#dm-tools-title").waitFor({ state: "detached" });
 });
 
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  void test("reviewed DM Tools dashboard preserves the classic layout and opens durable planner links", async (t) => {
-    const archive = await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP)));
-    await installReviewedPackage(admin, csrf, "dm-tools", archive, dmToolsPermissions);
-    t.after(() => disable("dm-tools"));
-    const page = await open(t);
-    const panel = page.locator(".dm-panel");
-    const dashboard = page.locator(".dm-tools-dashboard");
-    await dashboard.getByRole("link", { name: /Story Planner/ }).click();
-    await page.getByRole("heading", { name: "Story Planner", exact: true }).waitFor();
-    await page.getByRole("button", { name: "+ Quest", exact: true }).click();
-    await page.getByLabel("Title", { exact: true }).fill("Northern trail");
-    await page.getByRole("button", { name: "Save details", exact: true }).click();
-    await page.getByText("Details saved.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Enter this canvas", exact: true }).click();
-    await page
-      .locator(".dm-planner-breadcrumbs [aria-current]")
-      .filter({ hasText: "Northern trail" })
-      .waitFor();
-    const questURL = page.url();
-    await page.getByRole("button", { name: "+ Event", exact: true }).click();
-    await page.getByLabel("Title", { exact: true }).fill("Hidden meeting");
-    await page.getByRole("button", { name: "Save details", exact: true }).click();
-    await page.getByText("Details saved.", { exact: true }).waitFor();
-    await plannerSection(page, "Notes");
-    await page.getByRole("button", { name: "Add DM note", exact: true }).click();
-    await page.getByText("DM note added.", { exact: true }).waitFor();
-    await page.goto("/dm");
-    await dashboard
-      .locator('[data-stat="total"] .dm-dashboard-value')
-      .filter({ hasText: /^2$/u })
-      .waitFor();
-    assert.equal(await dashboard.locator(".dm-dashboard-tile").count(), 5);
-    assert.equal(
-      await dashboard
-        .locator('[data-stat="notes"] .dm-dashboard-value')
-        .textContent()
-        .then(required),
-      "1",
-    );
-    assert.equal(
-      await dashboard.locator(".dm-dashboard-recent a strong").first().textContent().then(required),
-      "Hidden meeting",
-    );
-    assert.equal(await dashboard.locator(".dm-dashboard-warning").count(), 0);
-    const recent = dashboard.getByRole("link", { name: /Hidden meeting/ });
-    const eventLink = await recent.getAttribute("href");
-    for (const mobile of [false, true]) {
-      const view = mobile ? await open(t, "dm", true) : page;
-      await view
-        .locator('.dm-tools-dashboard [data-stat="total"] .dm-dashboard-value')
-        .filter({ hasText: /^2$/u })
-        .waitFor();
-      assert.equal(
-        await view.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        true,
-      );
-      const titleStyle = await view.locator(".dm-tools-dashboard h2").evaluate((element) => ({
-        color: getComputedStyle(element).color,
-        font: getComputedStyle(element).fontFamily,
-      }));
-      assert.equal(titleStyle.color, "rgb(200, 160, 64)");
-      assert.match(titleStyle.font, /Cinzel/u);
-      await view.screenshot({
-        path: resolve(output, mobile ? "planning-phone.png" : "planning-desktop.png"),
-        fullPage: true,
-      });
-      if (mobile) {
-        await view.evaluate(() => localStorage.setItem("codex_lang", "cs"));
-        await view.reload();
-        await view.getByRole("heading", { name: "Plánování kampaně", exact: true }).waitFor();
-        await view
-          .locator(".dm-tools-dashboard")
-          .getByRole("link", { name: /Plánovač příběhu/ })
-          .waitFor();
-      }
-    }
-    await recent.click();
-    await page.locator(".dm-plan-card.selected h3").filter({ hasText: "Hidden meeting" }).waitFor();
-    await page.reload();
-    await page.getByRole("button", { name: "Edit item", exact: true }).click();
-    await page.getByLabel("Title", { exact: true }).waitFor();
-    assert.equal(await page.getByLabel("Title", { exact: true }).inputValue(), "Hidden meeting");
-    const secondTab = await page.context().newPage();
-    await secondTab.goto(`${eventLink}`);
-    await secondTab
-      .locator(".dm-plan-card.selected h3")
-      .filter({ hasText: "Hidden meeting" })
-      .waitFor();
-    await secondTab.goto("/dm");
-    await secondTab.locator(".dm-tools-dashboard").waitFor();
-    await secondTab.goto("/addons/dm-tools/planner?item=one&item=two");
-    await secondTab.getByRole("link", { name: "Open campaign canvas" }).click();
-    await secondTab.locator(".dm-plan-card h3").filter({ hasText: "Northern trail" }).waitFor();
-    await secondTab.close();
-    await page.getByLabel("Title", { exact: true }).fill("Unsaved draft");
-    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
-    assert.equal(await page.getByLabel("Title", { exact: true }).inputValue(), "Unsaved draft");
-    await openInPlace(page, questURL);
-    await page
-      .locator(".dm-planner-breadcrumbs [aria-current]")
-      .filter({ hasText: "Northern trail" })
-      .waitFor();
-    await page.getByRole("button", { name: "Campaign", exact: true }).click();
-    await page.locator(".dm-plan-card h3").filter({ hasText: "Northern trail" }).waitFor();
-    await page.goBack();
-    await page
-      .locator(".dm-planner-breadcrumbs [aria-current]")
-      .filter({ hasText: "Northern trail" })
-      .waitFor();
-    await openInPlace(page, "/addons/dm-tools/planner?item=quest-missing");
-    await page.getByText("This planning item no longer exists.", { exact: true }).waitFor();
-    await openInPlace(page, "/addons/dm-tools/planner?item=one&item=two");
-    await page.getByText("Invalid planner link.", { exact: true }).waitFor();
-    assert.equal(await unloadBlocked(page), true);
-    await openInPlace(page, required(eventLink));
-    await page.getByRole("button", { name: "Edit item", exact: true }).click();
-    assert.equal(await page.getByLabel("Title", { exact: true }).inputValue(), "Unsaved draft");
-    await page
-      .getByRole("form", { name: "Planning item details" })
-      .getByRole("button", { name: "Discard edits", exact: true })
-      .click();
-    await page.goto("/addons/dm-tools/planner");
-    await page.locator(".dm-plan-card h3").filter({ hasText: "Northern trail" }).waitFor();
-    const queryPattern = "**/api/addons/dm-tools/generations/*/data/query";
-    await page.route(queryPattern, (route) => route.fulfill({ status: 503, body: "{}" }));
-    await page.goto("/dm");
-    await dashboard.getByRole("alert").waitFor();
-    await dashboard.getByRole("link", { name: /Story Planner/ }).waitFor();
-    await page.unroute(queryPattern);
-    // DM Tools 3.0.0 says "Refresh overview"; later builds offer the retry only after an error.
-    await dashboard.getByRole("button", { name: /^(Refresh overview|Try again)$/u }).click();
-    await dashboard
-      .locator('[data-stat="total"] .dm-dashboard-value')
-      .filter({ hasText: /^2$/u })
-      .waitFor();
-    await page.goto("/dm");
-    await panel.getByRole("link", { name: /Import Center/ }).click();
-    await page.getByRole("heading", { name: "Import Center", exact: true }).waitFor();
-    await page.getByRole("heading", { name: "DM Tools planning", exact: true }).waitFor();
-    for (const role of ["player", ""]) {
-      const visitor = await open(t, role);
-      assert.equal(await visitor.locator(".dm-tools-dashboard").count(), 0);
-      assert.equal(
-        (await visitor.locator(".dm-panel").textContent().then(required)).includes(
-          "Hidden meeting",
-        ),
-        false,
-      );
-    }
-  });
-
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  void test("the Import Center shows each provider's label in the reader's language", async (t) => {
-    const archive = await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP)));
-    await installReviewedPackage(admin, csrf, "dm-tools", archive, dmToolsPermissions);
-    t.after(() => disable("dm-tools"));
-    const page = await open(t);
-    await page
-      .locator(".dm-panel")
-      .getByRole("link", { name: /Import Center/ })
-      .click();
-    await page.getByRole("heading", { name: "Campaign bundle", exact: true }).waitFor();
-    // Providers key their labels in their own catalogs; the host's
-    // campaign-bundle adapter uses the host's.
-    await page.evaluate(() => localStorage.setItem("codex_lang", "cs"));
-    await page.reload();
-    await page.getByRole("heading", { name: "Plánování DM Tools", exact: true }).waitFor();
-    await page.getByRole("heading", { name: "Balíček kampaně", exact: true }).waitFor();
-  });
-
 void test(`installed edit state protects navigation and expires with its mounted view`, async (t) => {
   const id = "dm-edits";
   await installDmPackage(admin, csrf, { id, slot: false, edits: true });
@@ -758,330 +577,6 @@ void test(`installed subscriptions refresh only their package and stop on abort`
   await page.waitForTimeout(250);
   assert.equal(await output.textContent().then(required), before);
 });
-
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  for (const mobile of [false, true])
-    void test(`installed planner action parity creates, connects, resets and explains shortcuts on ${mobile ? "phone" : "desktop"}`, async (t) => {
-      await installReviewedPackage(
-        admin,
-        csrf,
-        "dm-tools",
-        await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP))),
-        dmToolsPermissions,
-      );
-      t.after(() => disable("dm-tools"));
-      await exercisePlannerActions({ t, open, admin, csrf, output, mobile });
-    });
-
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  for (const mobile of [false, true])
-    void test(`Import Center restores routing, review and provider-independent imports on ${mobile ? "phone" : "desktop"}`, async (t) => {
-      await exerciseImportCenter({ t, root, output, open, admin, csrf, disable, mobile });
-    });
-
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  void test("installed planning imports preview, cancel, commit atomically and reject stale reviews", async (t) => {
-    const archive = await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP)));
-    await installReviewedPackage(admin, csrf, "dm-tools", archive, dmToolsPermissions);
-    t.after(() => disable("dm-tools"));
-    const generation = (await jsonResponse(await admin.get("/api/admin/addons/dm-tools"))).state
-      .activeGenerationId;
-    const base = `/api/addons/dm-tools/generations/${generation}`;
-    const headers = { "X-Codex-CSRF": csrf };
-    const records = async (dataBase = base) =>
-      (
-        await jsonResponse(
-          await admin.post(`${dataBase}/data/query`, {
-            headers,
-            data: {
-              contractVersion: "addon-data-query.v1",
-              kind: "collection",
-              dataId: "planning_items",
-              limit: 200,
-              where: [],
-            },
-          }),
-        )
-      ).documents;
-    const page = await open(t);
-    await page.goto("/addons/dm-tools/imports");
-    await page.getByRole("heading", { name: "DM Tools planning", exact: true }).waitFor();
-    const chooser = page.locator('.dm-tools-import input[type="file"]');
-    const select = async (document: unknown) =>
-      chooser.setInputFiles({
-        name: "planning.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(document)),
-      });
-    const preview = async (document: unknown) => {
-      const response = page.waitForResponse(
-        (response) =>
-          response.url().endsWith("/services/call") &&
-          response.request().postDataJSON().method === "preview",
-      );
-      await select(document);
-      const body = await jsonResponse(await response);
-      await page
-        .getByText("Preview ready. No campaign data has changed.", { exact: true })
-        .waitFor();
-      return body.result;
-    };
-    const document = planningImport([importQuest("import-quest", "Imported northern trail")]);
-    const before = await records();
-    const player = await open(t, "player");
-    const playerSession = await jsonResponse(
-      await player
-        .context()
-        .request.post("/api/login", { data: { password: "local-graph-fixture-player" } }),
-    );
-    const forbidden = await player.context().request.post(`${base}/services/call`, {
-      headers: { "X-Codex-CSRF": playerSession.csrfToken },
-      data: {
-        contractVersion: "addon-service-call.v1",
-        contract: "codex.import-adapter",
-        providerAddonId: "dm-tools",
-        providerVersion: "2.0.0",
-        providerGeneration: generation,
-        bindingRevision: 0,
-        method: "preview",
-        params: { contractVersion: "import-preview.v1", format: "dm-tools-planning", document },
-        deadlineMs: 3000,
-      },
-    });
-    assert.equal(forbidden.status(), 403);
-    assert.deepEqual(await records(), before);
-    await preview(document);
-    assert.deepEqual(await records(), before);
-    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
-    await page.getByRole("button", { name: "Cancel preview", exact: true }).click();
-    assert.equal(await page.locator(".dm-import-preview").count(), 0);
-    assert.deepEqual(await records(), before);
-    const reviewed = await preview(document);
-    assert.equal(reviewed.summary.creates, 1);
-    const overviewWatcher = await open(t),
-      plannerWatcher = await open(t);
-    const total = overviewWatcher.locator(
-      '.dm-tools-dashboard [data-stat="total"] .dm-dashboard-value',
-    );
-    await total.waitFor();
-    const previousTotal = Number((await total.textContent().then(required)).replace(/\D/gu, ""));
-    await plannerWatcher.goto("/addons/dm-tools/planner");
-    await plannerWatcher.locator('.dm-planner-shell[aria-busy="false"]').waitFor();
-    const commitResponse = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/services/call") &&
-        response.request().postDataJSON().method === "commit",
-    );
-    await page.getByRole("button", { name: "Commit reviewed import", exact: true }).click();
-    const committed = await jsonResponse(await commitResponse);
-    assert.equal(committed.result.writes, 1);
-    await page.getByText("Import committed: 1 writes and 0 deletions.", { exact: true }).waitFor();
-    await plannerWatcher
-      .locator('.dm-plan-card[data-item-id="import-quest"]')
-      .filter({ hasText: "Imported northern trail" })
-      .waitFor();
-    await total.filter({ hasText: new RegExp(`^${previousTotal + 1}$`, "u") }).waitFor();
-    await overviewWatcher.close();
-    await plannerWatcher.close();
-    const stored = (await records()).find((record: FixtureRecord) => record.key === "import-quest");
-    assert.equal(stored.value.title, "Imported northern trail");
-    assert.equal(stored.value.updatedAt, 1000);
-    const replay = await admin.post(`${base}/services/call`, {
-      headers,
-      data: {
-        contractVersion: "addon-service-call.v1",
-        contract: "codex.import-adapter",
-        providerAddonId: "dm-tools",
-        providerVersion: "2.0.0",
-        providerGeneration: generation,
-        bindingRevision: 0,
-        method: "commit",
-        params: { contractVersion: "import-commit.v1", token: reviewed.token },
-        deadlineMs: 3000,
-        idempotencyKey: reviewed.token,
-      },
-    });
-    assert.equal(replay.status(), 404);
-    assert.deepEqual(
-      (await records()).find((record: FixtureRecord) => record.key === stored.key),
-      stored,
-    );
-
-    const update = {
-      ...importQuest("import-quest", "Overwritten by import"),
-      operation: "update",
-      expectedUpdatedAt: 1000,
-    };
-    await preview(planningImport([update, importQuest("import-atomic-new")], 2000));
-    await jsonResponse(
-      await admin.post(`${base}/data/transactions`, {
-        headers,
-        data: {
-          contractVersion: "addon-data-transaction.v1",
-          mutations: [
-            {
-              operation: "put",
-              kind: "collection",
-              dataId: "planning_items",
-              key: stored.key,
-              expectedRevision: stored.revision,
-              value: { ...stored.value, title: "Concurrent local edit", updatedAt: 3000 },
-            },
-          ],
-        },
-      }),
-    );
-    await page.getByRole("button", { name: "Commit reviewed import", exact: true }).click();
-    await page
-      .getByText("Data changed. Choose the file again to review a new preview.", { exact: true })
-      .waitFor();
-    assert.equal(await page.locator(".dm-import-preview").count(), 0);
-    assert.equal(
-      (await records()).find((record: FixtureRecord) => record.key === "import-quest").value.title,
-      "Concurrent local edit",
-    );
-    assert.equal(
-      (await records()).some((record: FixtureRecord) => record.key === "import-atomic-new"),
-      false,
-    );
-
-    // A new annotation outside the reviewed write set also invalidates the preview.
-    await preview(planningImport([importQuest("import-unseen-conflict")], 3200));
-    await jsonResponse(
-      await admin.post(`${base}/data/transactions`, {
-        headers,
-        data: {
-          contractVersion: "addon-data-transaction.v1",
-          mutations: [
-            {
-              operation: "put",
-              kind: "collection",
-              dataId: "dm_notes",
-              key: "import-unseen-note",
-              expectedRevision: 0,
-              value: {
-                id: "import-unseen-note",
-                schemaVersion: 3,
-                title: "Added after preview",
-                body: "",
-                anchorIds: ["import-quest"],
-                updatedAt: 3201,
-              },
-            },
-          ],
-        },
-      }),
-    );
-    await page.getByRole("button", { name: "Commit reviewed import", exact: true }).click();
-    await page
-      .getByText("Data changed. Choose the file again to review a new preview.", { exact: true })
-      .waitFor();
-    assert.equal(
-      (await records()).some((record: FixtureRecord) => record.key === "import-unseen-conflict"),
-      false,
-    );
-
-    const callPattern = "**/api/addons/dm-tools/generations/*/services/call";
-    await preview(planningImport([importQuest("import-uncertain")], 3500));
-    await page.route(callPattern, async (route) => {
-      if (route.request().postDataJSON().method !== "commit") return route.continue();
-      const response = await route.fetch();
-      assert.equal(response.ok(), true);
-      await route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE" } }),
-      });
-    });
-    await page.getByRole("button", { name: "Commit reviewed import", exact: true }).click();
-    await page
-      .getByText(
-        "Could not confirm the import. Check the destination data before choosing the file again for a new preview.",
-        { exact: true },
-      )
-      .waitFor();
-    await page.unroute(callPattern);
-    assert.equal(
-      (await records()).some((record: FixtureRecord) => record.key === "import-uncertain"),
-      true,
-    );
-    assert.equal(await page.locator(".dm-import-preview").count(), 0);
-
-    const { promise: held, resolve: releaseResponse } = Promise.withResolvers<void>(),
-      { promise: received, resolve: receivedResponse } = Promise.withResolvers<void>();
-    t.after(() => releaseResponse());
-    await page.route(callPattern, async (route) => {
-      if (route.request().postDataJSON().method !== "preview") return route.continue();
-      const response = await route.fetch();
-      receivedResponse();
-      await held;
-      await route.fulfill({ response }).catch(() => {});
-    });
-    await select(planningImport([importQuest("import-cancelled")], 4000));
-    await received;
-    await page.goto("/dm");
-    releaseResponse();
-    await page.unroute(callPattern);
-    await page.goto("/addons/dm-tools/imports");
-    await page.getByRole("heading", { name: "DM Tools planning", exact: true }).waitFor();
-    assert.equal(await page.locator(".dm-import-preview").count(), 0);
-    assert.equal(
-      (await records()).some((record: FixtureRecord) => record.key === "import-cancelled"),
-      false,
-    );
-
-    await preview(planningImport([importQuest("import-replaced")], 5000));
-    await installReviewedPackage(
-      admin,
-      csrf,
-      "dm-tools",
-      replacementImportPackage(archive),
-      dmToolsPermissions,
-    );
-    const newGeneration = (await jsonResponse(await admin.get("/api/admin/addons/dm-tools"))).state
-      .activeGenerationId;
-    assert.notEqual(newGeneration, generation);
-    await page.locator(`dm-tools-import-center-${newGeneration}`).waitFor();
-    await page.getByRole("heading", { name: "DM Tools planning", exact: true }).waitFor();
-    assert.equal(await page.locator(".dm-import-preview").count(), 0);
-    const stale = await admin.post(`${base}/services/connect`, {
-      headers,
-      data: {
-        contractVersion: "addon-service-connect.v1",
-        contract: "codex.import-adapter",
-        range: "^2.0.0",
-        cardinality: "many",
-        includeOwn: true,
-      },
-    });
-    assert.equal(stale.status(), 409);
-    await preview(planningImport([importQuest("import-replaced")], 5000));
-    await page.getByRole("button", { name: "Commit reviewed import", exact: true }).click();
-    await page.getByText("Import committed: 1 writes and 0 deletions.", { exact: true }).waitFor();
-    const newBase = `/api/addons/dm-tools/generations/${newGeneration}`;
-    const beforeReplacement = await records(newBase);
-    const replacement = planningImport([importQuest("import-replaced")], 6000, "replace");
-    const deletionReview = await preview(replacement);
-    assert.ok(deletionReview.summary.deletes > 0);
-    await page
-      .getByRole("button", {
-        name: `Commit replacement with ${deletionReview.summary.deletes} deletions`,
-        exact: true,
-      })
-      .waitFor();
-    await page.getByRole("button", { name: "Cancel preview", exact: true }).click();
-    assert.deepEqual(await records(newBase), beforeReplacement);
-    await preview(replacement);
-    await page.getByRole("button", { name: /^Commit replacement with \d+ deletions$/u }).click();
-    await page
-      .locator('.dm-tools-import [role="status"]')
-      .filter({ hasText: /^Import committed:/u })
-      .waitFor();
-    assert.deepEqual(
-      (await records(newBase)).map((record: FixtureRecord) => record.key),
-      ["import-replaced"],
-    );
-  });
 
 void test("player preview opens in a separate tab with player data, media and live updates while the DM remains signed in", async (t) => {
   await jsonResponse(
@@ -1196,7 +691,7 @@ void test("player preview opens in a separate tab with player data, media and li
     );
     assert.equal((await context.request.get("/api/backup", { headers })).status(), 403);
     assert.equal(
-      (await context.request.get("/api/admin/addons/dm-tools", { headers })).status(),
+      (await context.request.get("/api/admin/addons/dm-dashboard", { headers })).status(),
       403,
     );
     const campaign = await jsonResponse(await context.request.get("/api/campaign", { headers }));
@@ -1448,35 +943,7 @@ void test("installed record panels preserve separate saves and role-visible map 
   await exerciseRecordPanels({ t, open, admin, csrf });
 });
 
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  for (const mobile of [false, true])
-    void test(`installed planning reader renders saved prose and related map content on ${mobile ? "phone" : "desktop"}`, async (t) => {
-      await installReviewedPackage(
-        admin,
-        csrf,
-        "dm-tools",
-        await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP))),
-        dmToolsPermissions,
-      );
-      t.after(() => disable("dm-tools"));
-      await exercisePlanningReader({ t, open, admin, csrf, output, mobile });
-    });
-
 for (const mobile of [false, true])
   void test(`saved package cleanup protects recovery and handles lost responses on ${mobile ? "phone" : "desktop"}`, async (t) => {
     await exercisePackageCleanup({ t, open, admin, csrf, output, mobile });
   });
-
-if (process.env.CODEX_DM_TOOLS_ZIP)
-  for (const mobile of [false, true])
-    void test(`campaign bundle reviews core and planning writes and reconciles receipts on ${mobile ? "phone" : "desktop"}`, async (t) => {
-      await installReviewedPackage(
-        admin,
-        csrf,
-        "dm-tools",
-        await readFile(resolve(required(process.env.CODEX_DM_TOOLS_ZIP))),
-        dmToolsPermissions,
-      );
-      t.after(() => disable("dm-tools"));
-      await exerciseCampaignBundle({ t, open, admin, csrf, output, mobile });
-    });

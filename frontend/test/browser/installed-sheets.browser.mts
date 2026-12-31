@@ -15,7 +15,7 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium, request as playwrightRequest } from "playwright";
 import { jsonResponse, installReviewedPackage } from "./installed-graph-fixture.mts";
-import { unloadBlocked } from "./installed-planner-navigation-fixture.mts";
+import { unloadBlocked } from "./installed-navigation-fixture.mts";
 
 const archivePath = process.env.CODEX_SHEETS_ZIP;
 const root = fileURLToPath(new URL("../../../", import.meta.url));

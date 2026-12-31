@@ -203,19 +203,18 @@ transition completes even if the browser disconnects; the browser must refresh
 the durable outcome instead of automatically repeating the request. Disabling, uninstalling or replacing a generation
 cancels its obsolete retry state; other coordinator changes respect backoff.
 
-A boot-scoped runtime revision contributes to the opaque browser graph revision,
-so same-package restarts and missed intermediate notifications still invalidate
-browser handles. The existing public graph event carries no worker output.
-The existing browser graph reconciliation can remount add-on views; DM Tools
-recovers its own unsaved drafts across a forced replacement. Pending domain
-calls fail with their original outcome; monitoring never replays
+A boot-scoped runtime revision contributes to the opaque browser graph
+revision, so same-package restarts and missed intermediate notifications still
+invalidate browser handles. The existing public graph event carries no worker
+output. The existing browser graph reconciliation can remount add-on views.
+Pending domain calls fail with their original outcome; monitoring never replays
 a domain request, import or save. The coordinator records bounded failure
 categories and detached redacted health/exit/request snapshots; Settings shows
-these alongside tab-local browser diagnostics.
-When the supervisor has already failed, the coordinator retains supported
-monitoring categories, including `TRANSPORT_FAILED`, instead of replacing them
-with `PROCESS_EXITED`. Missing or unsupported monitoring categories use that
-fallback; raw failure text remains excluded.
+these alongside tab-local browser diagnostics. When the supervisor has already
+failed, the coordinator retains supported monitoring categories, including
+`TRANSPORT_FAILED`, instead of replacing them with `PROCESS_EXITED`. Missing or
+unsupported monitoring categories use that fallback; raw failure text remains
+excluded.
 
 If a recovery worker fails during startup, its sanitized snapshot replaces the
 previous process evidence even though the candidate never becomes a live runtime.

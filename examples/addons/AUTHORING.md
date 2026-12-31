@@ -14,7 +14,7 @@ report the mismatch.
 ## Your first package
 
 An add-on lives in its own repository. The first-party add-ons are complete
-examples: [DM Tools](https://github.com/pjunak/addon-dm-tools) (UI, data, Go
+examples: [D&D Homebrew](https://github.com/pjunak/addon-dnd-homebrew) (UI, data, Go
 worker), [D&D Engine](https://github.com/pjunak/addon-dnd-engine) (worker-only
 service) and [Character Sheets](https://github.com/pjunak/addon-dnd-character-sheets)
 (record extension, optional service consumer).

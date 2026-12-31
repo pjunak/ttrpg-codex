@@ -60,7 +60,7 @@ These are independent repositories. Install only the capabilities your group use
 
 | Package | Purpose |
 | --- | --- |
-| [DM Tools](../addon-dm-tools/README.md) | Private story planning and reviewed planning imports |
+| [D&D Homebrew](../addon-dnd-homebrew/README.md) | The DM's own items, subclasses, feats, spells, species and backgrounds |
 | [D&D 5.5e Compendium (SRD)](https://github.com/pjunak/addon-dnd-5.5e-srd) | The open 2024 rules, their complete rules profile and a browser that lists every rules source together |
 | [D&D Rules Engine](../addon-dnd-engine/README.md) | Rules calculations for compatible consumers |
 | [D&D Character Sheets](../addon-dnd-character-sheets/README.md) | Progressive builds, automatic saving, bounded play and DM grants |

@@ -15,8 +15,8 @@ catalogs compiled into the frontend, and each browser picks its language in
 Add-ons learn the language only from `codexContribution.host.locale`
 (`"en" | "cs"`), so each first-party add-on runs its own translation system:
 the Compendium ships flat `locales/*.json` files that nothing in the host
-reads, Character Sheets compiles JSON into its bundle, DM Tools and Homebrew
-keep TypeScript maps, and Character Sheets turns Engine English back into
+reads, Character Sheets compiles JSON into its bundle, Homebrew keeps
+TypeScript maps, and Character Sheets turns Engine English back into
 Czech with regular expressions. The manifest `locales` map exists, but the
 inspector only checks that its files are present and the asset route never
 serves them. The only translatable manifest strings are contribution labels in
@@ -78,8 +78,7 @@ reads can be translated.
   `ui.i18n`) gives the language, `t`, `plural`, `message` and change
   notifications, with catalogs loaded before an add-on mounts. `message`
   translates a `LocalizedText` (`{text, key?, args?, addon?}`) through any
-  active add-on's catalog, so a consumer can show its provider's messages;
-  `addon: "codex-core"` names the host's catalog, for the host's own services.
+  active add-on's catalog, so a consumer can show its provider's messages.
   `host.locale` becomes a BCP 47 string.
 - **Workers stay English and may attach a key.** A worker issue can carry
   `issueKey` and `issueArgs` next to its English `issue`; the browser

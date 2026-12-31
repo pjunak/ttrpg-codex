@@ -97,7 +97,6 @@ the add-ons in their own repositories, then:
 
 ```powershell
 function Get-NewestZip($repo) { (Get-ChildItem ../$repo/dist/*.zip | Sort-Object LastWriteTime)[-1].FullName }
-$env:CODEX_DM_TOOLS_ZIP = Get-NewestZip addon-dm-tools
 $env:CODEX_ENGINE_ZIP = Get-NewestZip addon-dnd-engine
 $env:CODEX_SHEETS_ZIP = Get-NewestZip addon-dnd-character-sheets
 $env:CODEX_COMPENDIUM_ZIP = Get-NewestZip addon-dnd-5.5e-srd
@@ -115,7 +114,7 @@ private books needs the `ADDON_SUITE_TOKEN` secret (read access to their
 repository); the rest runs on the open rules. Traces are not uploaded because
 they can contain private book text.
 
-Detailed character, rules and planner behaviour is tested in each add-on's own
+Detailed character and rules behaviour is tested in each add-on's own
 repository. Add an installed case only for something that needs the real host
 and packages together.
 

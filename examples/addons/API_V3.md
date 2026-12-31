@@ -24,7 +24,7 @@ requirements. Machine-readable definitions live in
 | Shared controls | `ui.controls.v1` lends `ui.enhance(ownRoot)` for native fields, searchable choices, states, actions, tabs and modal focus ([shared UI](../../docs/reference/UI_FOUNDATIONS.md)). |
 | UI contributions | Routes, sidebar items, settings panels, article actions and sections, editor panels, named slots, wiki providers, graph views and graph contributors. |
 | Workers | Native Go workers with lifecycle, health, cancellation, brokered service calls and package data. |
-| Imports | Import adapters (`codex.import-adapter` v2) with reviewed preview and commit; the host's campaign-bundle adapter (v3) with contributor v1. |
+| Imports | Import adapters (`codex.import-adapter` v2) with reviewed preview and commit, and an add-on's part of a campaign bundle (`codex.campaign-bundle-contributor` v1). |
 | Saved-data updates | On update, the DM keeps compatible values or resets the add-on's data, with an optional backup download. |
 | Diagnostics | Worker health, exit and request timing, redacted correlation references and tab-local browser failures in Settings → Add-ons. |
 
@@ -241,7 +241,7 @@ custom element or handler to that declared ID:
 ```ts
 context.ui.bind("planner.route", {
   kind: "element",
-  tag: "dm-tools-planner-page",
+  tag: "story-planner-page",
 });
 ```
 
@@ -479,7 +479,6 @@ Declare `editor-panel` with exact config
 `{ "contractVersion": 1, "slot": "map:pin:panel" }`. Editor collections must have a core record page. The map
 slot belongs to the selected saved location's read-only details. Both require
 an approved `core.data.read` grant for that collection and an allowed role.
-DM Tools' related-planning map list is a first-party consumer.
 
 Elements receive this frozen context:
 
@@ -1006,8 +1005,8 @@ This is browser discovery, not an additional permission or a worker dependency.
 Workers continue to exclude themselves from service resolution and initialization
 bindings. Own-worker calls retain schema validation, deadlines, idempotency,
 host-issued actor lineage, cancellation, and generation checks before and after
-execution. The worker must enforce the method's actor requirements; an installed
-DM Tools worker accepts import methods only for a host-issued DM actor.
+execution. The worker must enforce the method's actor requirements; an import
+adapter, for example, accepts its methods only for a host-issued DM actor.
 
 Worker conflicts return `409 CONFLICT`, missing/expired resources return
 `404 NOT_FOUND`, and forbidden operations return `403 FORBIDDEN`. Validation,
@@ -1164,7 +1163,7 @@ The first request is `codex/initialize`:
   "params": {
     "protocolVersion": "1.0.0",
     "addon": {
-      "id": "dm-tools",
+      "id": "story-planner",
       "version": "1.0.0",
       "generation": "01J..."
     },
@@ -1523,44 +1522,35 @@ executes DDL or edits storage files.
 
 ## Imports and campaign bundles
 
-DM Tools owns the visible Import Center. It discovers compatible `codex.import-adapter` v2/v3
-services and calls `describe` for exact supported JSON `format` strings.
-Unknown or multiply claimed formats are blocked before preview. There is no
-confidence-based probing or live-object `open(File)` contract.
+An add-on that imports a file provides `codex.import-adapter` v2 from its worker
+and shows the choice and review on its own page, which reaches the worker
+through `services.own`. D&D Homebrew is the first-party example. `describe`
+names the exact JSON `format` strings the adapter accepts, `preview` checks a
+document and returns the changes with a token, and `commit` writes them.
 
 The description's `label` and `description` and the preview's `warnings` are
 English. To make them translatable, a provider adds optional `labelKey` and
 `descriptionKey` (keys in its message catalog) and `warningTexts`: the same
-warnings, in order, as `LocalizedText` without `addon`. The Import Center
-shows them, and a rejected preview's `ServiceError.issueText`, with
-`i18n.message` naming the provider. The host's adapter keys its texts in the
-host's catalog under the provider ID `codex-core`.
+warnings, in order, as `LocalizedText` without `addon`. Show them, and a
+rejected preview's `ServiceError.issueText`, with `i18n.message`.
 
-The planning worker supports `dm-tools-planning`. It normalizes the candidate,
-retains exact guarded mutations behind a bounded 15-minute, generation-local
-token, and commits them in one host add-on transaction. Commit consumes the
-token and never reconstructs mutations from the submitted source. Worker
-replacement expires outstanding previews; a lost commit response requires
-checking saved data before another attempt. See [the current import guide](../../../addon-dm-tools/docs/IMPORTING.md).
+Retain the exact guarded mutations behind a short-lived token and commit them in
+one host add-on transaction. Commit consumes the token, which is also its
+idempotency key, and never reconstructs mutations from the submitted source.
+Replacing the worker expires outstanding previews; after a lost commit response,
+check the saved data before another attempt. An add-on's import cannot create
+core records.
 
-The host-owned `codex-core` provider advertises adapter 3.0.0 for
-`ttrpg-codex-campaign-bundle` schema 1. It reserves core IDs, shows resulting
-DM/player views and commits the exact retained core and optional add-on plans
-atomically. Optional description `features` include `record-views`, `cancel`
-and `receipt-status`; the consumer checks those capabilities, not provider IDs.
-`cancel` and `status` accept `{contractVersion:"import-cancel.v1"|"import-status.v1",token}`.
-Commit requires the token as idempotency key; it is single-use even after failure.
-Status reads a durable receipt and never reruns a commit. A missing receipt is
-ambiguous while a request may still be in flight.
-
-Scoped contributors provide `codex.campaign-bundle-contributor` v1. They prepare
-only declared collection mutations under host-issued read-only authority,
-including all dataset guards. Nested calls preserve that authority; the host
-validates schemas and namespace ownership again. See
-[ADR-0001](../../docs/decisions/0001-campaign-bundle-imports.md) for the complete
-format, contribution and transaction contract, and the
-[bundle guide](../../docs/reference/CAMPAIGN_BUNDLES.md) for writing bundles. A standalone planning import
-still cannot create core records. Full backup restoration remains separate.
+Characters, locations and relationships come from a campaign bundle, which the
+host itself reviews and writes on the DM page. An add-on joins in with
+`codex.campaign-bundle-contributor` v1. It prepares only declared collection
+mutations under host-issued read-only authority, including all dataset guards.
+Nested calls preserve that authority; the host validates schemas and namespace
+ownership again and writes the core and add-on parts in one transaction. See
+[ADR-0001](../../docs/decisions/0001-campaign-bundle-imports.md) for the
+contribution and transaction contract, and the
+[bundle guide](../../docs/reference/CAMPAIGN_BUNDLES.md) for writing bundles.
+Full backup restoration remains separate.
 
 ## Content and localization
 
@@ -1696,17 +1686,16 @@ interface LocalizedText {
 }
 ```
 
-The host loads your catalogs for the reader's language and its fallbacks
-before `activate` runs, so these calls answer synchronously. A missing key
-falls back through base languages (`pt-BR`, `pt`) to English and then to the
-key itself. `plural` fills `{n}` with `count` and picks the form with
-`Intl.PluralRules`. `message` translates another add-on's text too, such as a
-provider's `ServiceError.issueText` or a `LocalizedText` it returns in a
-service document; `addon: "codex-core"` names the host's own catalog, which
-the host's services (the campaign-bundle import adapter) use. `onChange` fires after the language changes or more catalogs
-arrive, and stops with the generation; re-render then. The language itself
-follows the site: the DM sets a default and the enabled languages, and each
-browser may choose another enabled one.
+The host loads your catalogs for the reader's language and its fallbacks before
+`activate` runs, so these calls answer synchronously. A missing key falls back
+through base languages (`pt-BR`, `pt`) to English and then to the key itself.
+`plural` fills `{n}` with `count` and picks the form with `Intl.PluralRules`.
+`message` translates another add-on's text too, such as a provider's
+`ServiceError.issueText` or a `LocalizedText` it returns in a service document.
+`onChange` fires after the language changes or more catalogs arrive, and stops
+with the generation; re-render then. The language itself follows the site: the
+DM sets a default and the enabled languages, and each browser may choose
+another enabled one.
 
 ### Contribution labels
 
@@ -1741,7 +1730,7 @@ The first-party packages currently use these profiles:
 | D&D 5.5e Compendium | Integrated TypeScript | None | content sets, locales, nonexclusive `dnd5e.rules-data` v3 provider and consumer of the others; defines `dnd-2024` |
 | D&D Rules Engine | None | Native Go | `dnd5e.rules-engine` v6 provider, optional consumer of all compatible rules-data v3 providers |
 | D&D Character Sheets | Integrated TypeScript | Native Go | optional engine v5 consumer, character service v3 and worker-only schema-5 extension |
-| DM Tools | Integrated TypeScript | Native Go | DM collections, transactions, import-adapter v2 provider/consumer, routes and slots |
+| D&D Homebrew | Integrated TypeScript | Native Go | DM collections, transactions, `dnd5e.rules-data` v3 provider, import-adapter v2 and campaign-bundle contributor v1 |
 
 All four remain optional. Saved character revisions remain readable, printable
 and exportable without an engine; validated mechanical changes require one. The

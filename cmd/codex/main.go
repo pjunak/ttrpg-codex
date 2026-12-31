@@ -362,7 +362,7 @@ func composeHost(
 		logger.Warn("automatic package cleanup will retry", "error", err)
 	}
 
-	campaignImports, err := campaignimport.New(ctx, db, campaignRecords, addonRecords, addonData, addons)
+	campaignImports, err := campaignimport.New(db, campaignRecords, addonRecords, addonData, addons)
 	if err != nil {
 		_ = addons.Shutdown(context.Background())
 		return nil, fmt.Errorf("configure campaign imports: %w", err)
@@ -393,7 +393,7 @@ func composeHost(
 		AddonDataAuthorizer:      httpapi.SessionAddonDataAuthorizer(authentication),
 		AddonContent:             addons,
 		ContentAuthorizer:        httpapi.SessionBrowserAuthorizer,
-		BrowserServices:          httpapi.WithCampaignImports(addons, campaignImports),
+		BrowserServices:          addons,
 		BrowserServiceAuthorizer: httpapi.SessionBrowserServiceAuthorizer(authentication),
 		ClientServices:           addons,
 		AddonLifecycle:           addons, AdminAuthorizer: httpapi.SessionAdminAuthorizer(authentication),

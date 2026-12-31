@@ -122,7 +122,7 @@ records. Disconnect/reconnect disposes and creates a new handle. Disposal remove
 popups, handlers and timers, restores native select/label behavior and retains
 native values. It does not provide durable drafts or recover an entire destroyed
 domain screen; add-ons that need drafts to survive a forced replacement keep
-them themselves, as DM Tools does.
+them themselves.
 
 A minimal composition (all dynamic strings must use textContent/DOM APIs):
 
@@ -186,7 +186,7 @@ select remains present for FormData and constraints.
 | `data-ui-dialog` | Native labelled dialog opened with showModal; shared focus containment/style. Owner supplies cancel/close logic, initial focus and a visible close button. |
 | `data-ui-key` | Unique field key inside this root; restores focus to an equivalent field after owner rerender if focus otherwise fell to the document body. It does not steal focus from another control. |
 | `data-ui-icon="<UIIconName>"` | Decorative or labelled (`aria-label`) icon slot rendered from the active campaign or personal icon pack (`medieval`, `modern`, `scifi` or a custom pack) and updated automatically when the style or `data-ui-icon` changes. Optional `data-ui-icon-size="sm\|lg"` selects the compact or large scale. |
-| `data-ui-skip` | Exclude a specialized subtree such as planner canvas ports from generic control enhancement. |
+| `data-ui-skip` | Exclude a specialized subtree such as a canvas from generic control enhancement. |
 
 List rendering is bounded to 100 matching options with a localized narrowing
 message. Search matches ignore case and combining accents. Query, selected value,
@@ -304,9 +304,6 @@ and requires their final values without an active transition.
   (multi-value references and attitudes use chips in the full editor, in place
   on record pages and in the map's location panel), and existing modal focus
   helpers use the same implementation.
-- **DM Tools:** planner forms, long parent/target lists, actions, tabs, dialog
-  containment and notices; Import Center fields/actions/notices. Canvas geometry,
-  dirty guards, transactions and Markdown remain DM-owned.
 - **Compendium:** search and facet composition, long facet lists and common
   loading/error/empty presentation; source navigation and long-form reading stay local.
 - **Character Sheets:** shared fields, searchable choices, actions, tabs,

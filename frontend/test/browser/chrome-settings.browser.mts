@@ -12,7 +12,7 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { visualCampaign, visualFixturePlugin } from "./visual-fixture.mts";
 import { reportBrowserFailure } from "./failure-diagnostics.mts";
-import { unloadBlocked } from "./installed-planner-navigation-fixture.mts";
+import { unloadBlocked } from "./installed-navigation-fixture.mts";
 
 let server: PreviewServer,
   browser: Browser,

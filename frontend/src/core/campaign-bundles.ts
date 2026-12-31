@@ -95,7 +95,11 @@ export async function commitBundle(
     signal,
     httpError,
   });
-  if (!isRecord(value) || value["committed"] !== true || typeof value["writes"] !== "number")
+  if (
+    !isRecord(value) ||
+    value["contractVersion"] !== "campaign-bundle-receipt.v1" ||
+    typeof value["writes"] !== "number"
+  )
     throw new BoundaryValidationError(boundary, "invalid receipt");
   return value["writes"];
 }
@@ -108,7 +112,7 @@ export async function cancelBundle(token: string, csrfToken: string): Promise<vo
 export function parseBundleReview(value: unknown): BundleReview {
   if (
     !isRecord(value) ||
-    value["contractVersion"] !== "import-preview-result.v1" ||
+    value["contractVersion"] !== "campaign-bundle-review.v1" ||
     typeof value["token"] !== "string" ||
     !Array.isArray(value["changes"])
   )
@@ -130,7 +134,7 @@ export function parseBundleReview(value: unknown): BundleReview {
         id: change["id"],
         operation,
         label: change["label"],
-        value: isRecord(change["dm"]) ? change["dm"] : {},
+        value: isRecord(change["value"]) ? change["value"] : {},
       };
     }),
   };

@@ -2,14 +2,6 @@ import type { APIRequestContext } from "playwright";
 import { createHash } from "node:crypto";
 import { zip, installReviewedPackage } from "./installed-graph-fixture.mts";
 
-export const dmToolsPermissions = [
-  {
-    id: "core.data.read",
-    resources: ["characters", "factions", "locations", "mysteries", "artifacts", "events"],
-    reason: "Choose visible campaign records for planning references and consequence targets.",
-  },
-];
-
 export function installDmPackage(
   request: APIRequestContext,
   csrf: string,

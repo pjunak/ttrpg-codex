@@ -24,9 +24,9 @@ const (
 
 // CampaignBundles reviews and creates the entries of a campaign bundle file.
 type CampaignBundles interface {
-	Preview(context.Context, campaignimport.Owner, json.RawMessage) (campaignimport.Preview, error)
-	Commit(context.Context, campaignimport.Owner, string) (campaignimport.Receipt, error)
-	Cancel(campaignimport.Owner, string) error
+	Preview(ctx context.Context, actorID string, document json.RawMessage) (campaignimport.Preview, error)
+	Commit(ctx context.Context, actorID, token string) (campaignimport.Receipt, error)
+	Cancel(actorID, token string) error
 }
 
 func (s *server) registerBundleRoutes(mux *http.ServeMux) {
@@ -61,7 +61,7 @@ func (s *server) previewBundle(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), bundleTimeout)
 	defer cancel()
-	preview, err := s.campaignBundles.Preview(ctx, campaignimport.Owner{ActorID: authority.ActorID}, request.Document)
+	preview, err := s.campaignBundles.Preview(ctx, authority.ActorID, request.Document)
 	if err != nil {
 		s.writeBundleFailure(w, err)
 		return
@@ -86,7 +86,7 @@ func (s *server) commitBundle(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), bundleTimeout)
 	defer cancel()
-	receipt, err := s.campaignBundles.Commit(ctx, campaignimport.Owner{ActorID: authority.ActorID}, request.Token)
+	receipt, err := s.campaignBundles.Commit(ctx, authority.ActorID, request.Token)
 	if err != nil {
 		s.writeBundleFailure(w, err)
 		return
@@ -105,7 +105,7 @@ func (s *server) cancelBundle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A review that expired or was used is as gone as a cancelled one.
-	_ = s.campaignBundles.Cancel(campaignimport.Owner{ActorID: authority.ActorID}, request.Token)
+	_ = s.campaignBundles.Cancel(authority.ActorID, request.Token)
 	w.WriteHeader(http.StatusNoContent)
 }
 

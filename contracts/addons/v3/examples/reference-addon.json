@@ -1,10 +1,10 @@
 {
   "$schema": "../manifest.schema.json",
   "packageFormat": 1,
-  "id": "dm-tools",
-  "name": "DM Tools",
+  "id": "story-planner",
+  "name": "Story Planner",
   "version": "1.0.0",
-  "description": "DM planning and reviewed import tools.",
+  "description": "Story planning with reviewed imports.",
   "license": "MIT",
   "compatibility": {
     "host": ">=2.0.0 <3.0.0",
@@ -32,9 +32,9 @@
       "type": "native",
       "protocol": "^1.0.0",
       "entrypoints": {
-        "windows-amd64": "worker/windows-amd64/dm-tools.exe",
-        "linux-amd64": "worker/linux-amd64/dm-tools",
-        "linux-arm64": "worker/linux-arm64/dm-tools"
+        "windows-amd64": "worker/windows-amd64/story-planner.exe",
+        "linux-amd64": "worker/linux-amd64/story-planner",
+        "linux-arm64": "worker/linux-arm64/story-planner"
       }
     }
   },
@@ -54,7 +54,7 @@
     {
       "id": "import.provide",
       "resources": ["campaign-bundle", "planning-document"],
-      "reason": "The Import Center previews and commits reviewed planning data."
+      "reason": "The import page previews and commits reviewed planning data."
     }
   ],
   "contributions": [
@@ -80,7 +80,7 @@
     {
       "id": "imports.route",
       "surface": "route",
-      "label": "Import Center",
+      "label": "Imports",
       "roles": ["dm"],
       "config": {
         "path": "imports"

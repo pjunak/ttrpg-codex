@@ -16,7 +16,7 @@ import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium, request } from "playwright";
 import { jsonResponse } from "./installed-graph-fixture.mts";
-import { attemptNavigation, unloadBlocked } from "./installed-planner-navigation-fixture.mts";
+import { attemptNavigation, unloadBlocked } from "./installed-navigation-fixture.mts";
 import { holdCoreWrite } from "./core-write-lifetime-fixture.mts";
 import { trackBrowserContext } from "./browser-diagnostics.mts";
 

@@ -116,12 +116,6 @@ The one exception is `details.issue` on `INVALID_REQUEST` and
 most 300 characters and returns it as `error.issue`, and `service-client.ts`
 keeps it as `AddonServiceHTTPError.issue` only when it still meets those rules.
 
-The installed DM Tools workflow test uploads the actual release ZIP, reviews
-and activates it, then checks read-only preview, cancelled review/request,
-single-use commit, atomic conflicts, DM-only access, and replacement by another
-reviewed package generation. The replacement fixture changes the test manifest
-version while retaining the real worker binaries and recomputing checksums.
-
 The transport registers browser add-on routes only when both a
 `BrowserAddonSource` and `BrowserAuthorizer` are supplied. Partial
 configuration fails at startup, and authorization runs before query, ID, or
@@ -396,8 +390,6 @@ subscribers. Add-ons receive them through `context.data.subscribe`. No document
 payload or internal data revision crosses this interface.
 `data-changes.test.ts` and the installed DM browser
 suite cover parsing, package scoping, reset, errors, cancellation and cleanup.
-The real planner/overview cases also cover automatic refresh, draft conflicts,
-typing during a pending read, and retry after failed reads.
 
 The [DM dashboard contract](../../examples/addons/API_V3.md#dm-dashboard)
 uses `codex-dm-dashboard` at `/dm`. Only DM sessions mount its exact
@@ -410,17 +402,6 @@ messages.
 `installed-dm.browser.mts` covers this boundary through reviewed fixture ZIPs,
 desktop/phone screenshots, live counts, both roles and anonymous access,
 refresh, failure, replacement, disable and retry.
-To additionally exercise the separately built first-party package, set
-`CODEX_DM_TOOLS_ZIP` to its release ZIP before running that browser test. This
-acceptance case uploads, reviews, approves and activates the package, then opens
-the planner and Import Center from the panel.
-
-The Import Center acceptance also installs an independent native test provider
-through the same reviewed lifecycle. Desktop/phone cases cover routing by
-format, provider-owned writes, duplicate format claims, partial/all-provider
-discovery failure and retry, rejected mismatched reviews, preview cancellation,
-pending-commit navigation protection, and English/Czech review presentation.
-The provider fixture is test-only; production installation never compiles it.
 
 ## Timeline contribution outlets
 
@@ -530,12 +511,8 @@ mounted route context without resetting its local draft.
 
 `installed-dm.browser.mts` verifies routes retain drafts across route
 query updates, alongside DM slot authorization, replacement, disable and
-failure recovery. With `CODEX_DM_TOOLS_ZIP` pointing to the rebuilt first-party
-archive it also exercises dashboard counts, desktop/phone styling, Czech copy,
-planner edits and notes, recent-item links, reload/new-tab/back navigation,
-invalid/deleted targets and failed-read retry through an installed package.
-Separate installed route fixtures check grant and player filtering plus context
-refresh; DM Tools' own tests cover planner annotations.
+failure recovery. Separate installed route fixtures check grant and player filtering plus context
+refresh.
 
 Core data and host-issued add-on data/content/service facades share the default
 session transport. In a player-preview tab it supplies independent player
@@ -554,13 +531,9 @@ The core editor never gathers add-on inputs into its Save request. Dirty add-on
 panels survive a successful core save; saving panels block conflicting local
 navigation. Missing/currently hidden records remove their contributions.
 
-DM Tools consumes the map slot to link related planning items. Its reader uses `codex-addon-markdown`, which reuses the host parser/renderer and
-has no campaign-data access. The reader keeps its canvas viewport, offers
-explicit editing and expanded reading, and defers automatic refresh while
-reading. Tests in `installed-record-panels-fixture.mts` exercise contexts,
-grants, role visibility and independent save failures;
-`installed-planning-reader-fixture.mts` exercises the rebuilt DM Tools ZIP,
-safe rendered prose, annotations and desktop/phone reading and editing.
+`codex-addon-markdown` reuses the host parser/renderer and has no
+campaign-data access. Tests in `installed-record-panels-fixture.mts` exercise contexts,
+grants, role visibility and independent save failures.
 
 ## Shared control library
 

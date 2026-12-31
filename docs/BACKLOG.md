@@ -44,10 +44,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.
-- **Retire DM Tools** `addon-dm-tools`, `ttrpg-codex` — The planner, map panel
-  and overview are replaced by the vault, and the Import Center by **Create
-  several entries** on the DM page. Remove them from the host's tests and docs
-  and archive the repository.
 - **Homebrew monsters and a Creatures page** `addon-dnd-homebrew`,
   `ttrpg-codex` — Follow the SRD's shape: one entry per creature with one or
   more complete stat blocks (Goblins: Minion, Warrior, Boss). Every variant is
@@ -140,15 +136,13 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   and its workflows. Provide them from the host (a sync/check command next to
   `codex-addon-inspect`, one package builder, a reusable CI workflow) and drop
   the copies.
-- **One source per contract** `ttrpg-codex`, `addon-dm-tools` — The Go
-  manifest struct drops fields the schema accepts; the protocol schema allows a
-  null `id` that the peer rejects; DM Tools writes each planning contract three
-  times; the frontend reads responses three ways with copied validators.
+- **One source per contract** `ttrpg-codex` — The Go manifest struct drops
+  fields the schema accepts; the protocol schema allows a null `id` that the
+  peer rejects; the frontend reads responses three ways with copied validators.
   Generate the copies or add drift tests (every schema property has a struct
   field), and read every response through one validated reader.
 
 ### Host backend structure
-
 - **Package manager lock scope** `ttrpg-codex` — Staging holds the manager
   lock for the whole upload, activation holds it while workers start and stop,
   and the add-on data write lock spans service publication, so slow operations
@@ -163,12 +157,11 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
 ### UI styling and structure
 
-- **Split the remaining large UI files** `ttrpg-codex`, `addon-dm-tools` —
+- **Split the remaining large UI files** `ttrpg-codex` —
   Split `campaign-record-editor.ts` (field descriptors, parsing, relationship
   planning), the article and collection views out of `codex-record-page.ts`,
-  `codex-map.ts` (one panel state, layers, search), the vocabulary editor out
-  of `codex-settings.ts`, and DM Tools' `planner-element.ts` (canvas, forms,
-  commands, draft session).
+  `codex-map.ts` (one panel state, layers, search), and the vocabulary editor
+  out of `codex-settings.ts`.
 
 ## Undecided
 
@@ -269,7 +262,6 @@ with it.
 These failed once and have not recurred:
 
 - The Timeline page and a phone Settings load timing out at start-up (September).
-- The planner canvas timing out before its first action (September).
 - The rules service briefly reporting rules unavailable (September).
 - The shared-controls and editors browser fixtures timing out at start-up in a
   full `npm run check` (October).

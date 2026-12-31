@@ -12,25 +12,8 @@ import (
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
 
-// AuthorizeCampaignImportConsumer grants the built-in adapter only to an active
-// browser consumer of its compatible, nonexclusive import contract.
-func (manager *Manager) AuthorizeCampaignImportConsumer(ctx context.Context, addonID, generation string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	manager.mu.Lock()
-	defer manager.mu.Unlock()
-	active, ok := manager.browserServiceRuntime(addonID, generation)
-	if !ok {
-		return ErrNotActive
-	}
-	declaration, ok := consumedService(active.report.Manifest, "codex.import-adapter")
-	if !ok || declaration.Cardinality != "many" || !versionSatisfies("3.0.0", declaration.Range) {
-		return ErrServiceResolution
-	}
-	return nil
-}
-
+// PrepareCampaignContribution asks an active add-on what its part of a campaign
+// bundle writes to its own collections.
 func (manager *Manager) PrepareCampaignContribution(ctx context.Context, actor workerrpc.Actor, addonID, contributorID string, document json.RawMessage) (addondatastore.Transaction, error) {
 	manager.mu.Lock()
 	active, ok := manager.runtimes[addonID]

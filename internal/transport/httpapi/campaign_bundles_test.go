@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -17,20 +18,20 @@ import (
 
 type bundleStub struct {
 	err       error
-	owner     campaignimport.Owner
+	actorID   string
 	document  string
 	committed string
 }
 
-func (stub *bundleStub) Preview(_ context.Context, owner campaignimport.Owner, document json.RawMessage) (campaignimport.Preview, error) {
-	stub.owner, stub.document = owner, string(document)
-	return campaignimport.Preview{ContractVersion: "import-preview-result.v1", Token: "token"}, stub.err
+func (stub *bundleStub) Preview(_ context.Context, actorID string, document json.RawMessage) (campaignimport.Preview, error) {
+	stub.actorID, stub.document = actorID, string(document)
+	return campaignimport.Preview{ContractVersion: "campaign-bundle-review.v1", Token: "token"}, stub.err
 }
-func (stub *bundleStub) Commit(_ context.Context, _ campaignimport.Owner, token string) (campaignimport.Receipt, error) {
+func (stub *bundleStub) Commit(_ context.Context, _, token string) (campaignimport.Receipt, error) {
 	stub.committed = token
-	return campaignimport.Receipt{Committed: true, Writes: 2}, stub.err
+	return campaignimport.Receipt{Writes: 2}, stub.err
 }
-func (stub *bundleStub) Cancel(campaignimport.Owner, string) error { return stub.err }
+func (stub *bundleStub) Cancel(string, string) error { return stub.err }
 
 func TestCampaignBundleRoutes(t *testing.T) {
 	t.Parallel()
@@ -59,8 +60,8 @@ func TestCampaignBundleRoutes(t *testing.T) {
 	const commit = `{"contractVersion":"campaign-bundle-commit.v1","token":"token"}`
 
 	if response := send("preview", preview); response.Code != 200 || stub.document != `{"format":"x"}` ||
-		stub.owner != (campaignimport.Owner{ActorID: "session:dm"}) {
-		t.Fatalf("preview = %d %s, owner %+v", response.Code, response.Body, stub.owner)
+		stub.actorID != "session:dm" {
+		t.Fatalf("preview = %d %s, actor %q", response.Code, response.Body, stub.actorID)
 	}
 	if response := send("commit", commit); response.Code != 200 || stub.committed != "token" ||
 		!strings.Contains(response.Body.String(), `"writes":2`) {
@@ -84,6 +85,7 @@ func TestCampaignBundleRoutes(t *testing.T) {
 		"expired":        {rpc(workerrpc.KindNotFound), 409, "CONFLICT"},
 		"changed":        {rpc(workerrpc.KindConflict), 409, "CONFLICT"},
 		"invalid":        {rpc(workerrpc.KindValidationFailed), 400, "INVALID_BUNDLE"},
+		"refused":        {&campaignimport.Refusal{Reason: errors.New("hero: wrong")}, 400, "hero: wrong"},
 		"missing add-on": {packagemanager.ErrNotActive, 400, "INVALID_BUNDLE"},
 		"fault":          {context.DeadlineExceeded, 500, "INTERNAL"},
 	} {

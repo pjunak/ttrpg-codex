@@ -254,7 +254,7 @@ build release archives in each add-on repository and validate them with
 
 All four require a real DM session; mutations require its `X-Codex-CSRF`
 token. A staged ZIP cannot execute. Install providers before their consumers:
-Compendium, Engine, Character Sheets, then DM Tools. The host still resolves and
+Compendium, Engine, then Character Sheets. The host still resolves and
 enforces the actual dependency graph.
 
 ## Backups
@@ -498,7 +498,7 @@ its own result:
 
 The host supplies add-on management, GitHub access, sourcebook/provider controls
 and contributed-settings containers. Installed add-on generations supply their
-own planner, compendium and character-sheet screens. Updating the host does not
+own compendium, homebrew and character-sheet screens. Updating the host does not
 activate new add-on ZIPs, and updating an add-on does not deploy a newer host.
 
 Use the automation below for a host update, then the

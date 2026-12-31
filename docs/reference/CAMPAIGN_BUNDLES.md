@@ -1,17 +1,17 @@
 # Writing campaign bundles
 
 A campaign bundle creates new characters, locations and relationships, and can
-carry a DM Tools planning document and D&D Homebrew drafts, in one reviewed
-import. Use it to bring prepared content into a campaign, whether written by
-hand or by an agent. The DM reviews the exact result on the DM page and creates
-it as a single transaction; nothing is written before that. For notes already
-in Obsidian, [create entries from the notes](OBSIDIAN_VAULT.md#create-several-entries)
-instead.
+carry D&D Homebrew drafts, in one reviewed import. Use it to bring prepared
+content into a campaign, whether written by hand or by an agent. The DM reviews
+the exact result on the DM page and creates it as a single transaction; nothing
+is written before that. For notes already in Obsidian, [create entries from the
+notes](OBSIDIAN_VAULT.md#create-several-entries) instead.
 
-The [schema](../../internal/application/campaignimport/campaign-bundle.schema.json)
-is the authority for fields. [ADR-0001](../decisions/0001-campaign-bundle-imports.md)
-explains ownership, review and the authority model. Planning content follows the
-DM Tools [content-generation guide](../../../addon-dm-tools/docs/AGENT_GENERATION.md).
+The
+[schema](../../internal/application/campaignimport/campaign-bundle.schema.json)
+is the authority for fields.
+[ADR-0001](../decisions/0001-campaign-bundle-imports.md) explains ownership,
+review and the authority model.
 
 ## What a bundle can and cannot do
 
@@ -21,25 +21,20 @@ settings, media or accounts. To change an existing record, edit it on the site.
 
 Choose the file on the DM page, under **Create several entries → From a
 campaign file**. There every new character and location starts hidden, whatever
-the file says, except party members, which cannot be hidden. The DM Tools
-add-on's Import Center takes the same files and keeps the written visibility.
+the file says, except party members, which cannot be hidden.
 
 ## Workflow
 
 1. Collect what the bundle must fit: the story brief, the IDs of existing
    records it refers to, and the campaign's own values for statuses, attitudes,
    relationship types and map markers (see [campaign-defined values](#campaign-defined-values)).
-   For planning, also download a planning export from the Import Center.
 2. Write the bundle as one UTF-8 JSON file of at most 2 MiB.
 3. Validate it against the schema with a JSON Schema draft 2020-12 validator.
-   If it contains planning, run DM Tools' `go run ./cmd/check-plan bundle.json
-   export.json`, which checks the planning document.
 4. On the DM page, choose the file and read what it creates.
 5. Create it all, or cancel and revise.
 
 The DM page says what is wrong with a file and where: the place in the file, or
-the `ref` of a record with a wrong reference. The Import Center reports only that
-the bundle is invalid.
+the `ref` of a record with a wrong reference.
 
 ## Envelope
 
@@ -116,7 +111,7 @@ and ranks need the exact IDs of a faction's rank chain.
 | `attitudes`, `tags` | As for characters |
 
 Leave out `status`, which the location editor does not use. Put private
-material in a DM-visibility record or in planning.
+material in a DM-visibility record.
 
 ### Relationships
 
@@ -156,9 +151,10 @@ name the collection the field expects, and an `$id` record must exist.
 ## Visibility
 
 `public` records are visible to players; `dm` records are visible only to the
-DM, and players do not see relationships that involve them. Party characters
-must be public. Nothing scans prose: a secret written into a description is
-shown to players once the entry is visible.
+DM, and players do not see relationships that involve them. Whatever is written
+here, new entries start hidden. Party characters must be public. Nothing scans
+prose: a secret written into a description is shown to players once the entry
+is visible.
 
 ## Campaign-defined values
 
@@ -177,27 +173,15 @@ An empty list in Settings offers a starter set that the DM can add and edit.
 Its IDs include `alive`, `dead`, `ally`, `enemy`, `city` and `hostile`, but a
 campaign may have changed or replaced them, so read the actual list.
 
-## Planning in the same bundle
+## An add-on's part of the bundle
 
-Add one `addonImports` entry for DM Tools:
+An `addonImports` entry names an installed add-on, its contributor and a
+document in that add-on's own format. Anywhere inside the document, an exact
+`{"$ref": "local-name"}` object is replaced by the final ID of that bundle
+record. Do not use it for relationships. A bundle may have up to eight entries,
+one per add-on.
 
-~~~json
-{
-  "addonId": "dm-tools",
-  "contributorId": "planning-json",
-  "document": { "format": "dm-tools-planning", "schemaVersion": 3, "...": "..." }
-}
-~~~
-
-The document is an ordinary DM Tools planning document with the usual merge
-rules. Anywhere inside it, an exact `{"$ref": "local-name"}` object is replaced
-by the final ID of that bundle record. Use this as the `id` of a core target to
-point planning at a new character or location. Do not use it for
-relationships: their IDs are not valid planning target IDs.
-
-A bundle may have up to eight `addonImports` entries, one per add-on.
-
-## Homebrew in the same bundle
+### Homebrew
 
 With D&D Homebrew installed, add one entry whose document is a `dnd-homebrew`
 import file, such as Homebrew's **Export**:
@@ -223,17 +207,15 @@ and writes drafts; the DM publishes them from Homebrew afterwards.
 | `addonImports` entries | 8, one per add-on |
 | Preview lifetime | 15 minutes, or until the server restarts |
 
-A changed campaign record or planning record between preview and commit
-cancels the commit; choose the file again for a fresh preview. If the reply to
-the commit is lost, look at the hidden entries before trying again: the records
-are written either all or not at all.
+A changed campaign record or add-on document between preview and commit cancels
+the commit; choose the file again for a fresh preview. If the reply to the
+commit is lost, look at the hidden entries before trying again: the records are
+written either all or not at all.
 
 ## Example
 
-This bundle creates a public landing, a DM-only hideout inside it, two
-characters, a DM-only relationship, and a planning quest that references the
-new characters and locations. `ally` stands for one of the campaign's
-relationship types.
+This bundle creates a landing, a hideout inside it, two characters and a
+relationship. `ally` stands for one of the campaign's relationship types.
 
 ~~~json
 {
@@ -299,79 +281,8 @@ relationship types.
         }
       }
     ]
-  },
-  "addonImports": [
-    {
-      "addonId": "dm-tools",
-      "contributorId": "planning-json",
-      "document": {
-        "format": "dm-tools-planning",
-        "schemaVersion": 3,
-        "generatedAt": 1791744000000,
-        "mode": "merge",
-        "items": [
-          {
-            "operation": "create",
-            "id": "ferry-quest",
-            "schemaVersion": 3,
-            "kind": "quest",
-            "parentId": null,
-            "title": "The ferryman's silence",
-            "summary": "Oren knows where the courier is hiding but will not say so to strangers.",
-            "body": "",
-            "objective": "Learn where Ila Brand is hiding.",
-            "setup": "",
-            "resolution": "",
-            "tags": ["ferry"]
-          },
-          {
-            "operation": "create",
-            "id": "ferry-ask-oren",
-            "schemaVersion": 3,
-            "kind": "event",
-            "eventType": "story",
-            "parentId": "ferry-quest",
-            "title": "Ask the ferryman",
-            "summary": "A conversation at the bell post.",
-            "body": "## Approaches\nOren answers honest concern for Ila, not threats or coin.",
-            "objective": "",
-            "setup": "",
-            "resolution": "",
-            "tags": ["ferry"]
-          }
-        ],
-        "flowLinks": [],
-        "references": [
-          {
-            "operation": "create",
-            "id": "ferry-ref-oren",
-            "schemaVersion": 3,
-            "itemId": "ferry-ask-oren",
-            "name": "Oren Vale",
-            "relation": "features",
-            "target": { "scope": "core", "collection": "characters", "id": { "$ref": "oren-vale" } },
-            "quantity": 1,
-            "notes": ""
-          }
-        ],
-        "consequences": [
-          {
-            "operation": "create",
-            "id": "ferry-hollow-revealed",
-            "schemaVersion": 3,
-            "anchor": { "scope": "item", "itemId": "ferry-ask-oren" },
-            "kind": "information",
-            "title": "The hollow",
-            "body": "If Oren trusts the party, he shows them the hollow where Ila is sheltering.",
-            "target": { "scope": "core", "collection": "locations", "id": { "$ref": "smugglers-hollow" } }
-          }
-        ],
-        "notes": []
-      }
-    }
-  ]
+  }
 }
 ~~~
 
-It creates five campaign records and four planning records. Created on the DM
-page, all of them are hidden until the DM reveals them.
+It creates five records, all hidden until the DM reveals them.

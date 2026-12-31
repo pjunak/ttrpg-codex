@@ -71,7 +71,7 @@ is latest activity per record, not a history store or data migration. Labels
 resolve from current authorized records rather than saved historical text.
 It is available to players and anonymous readers through their
 existing role-filtered dataset, with a signed-in empty state. It needs no
-add-on; DM Tools retains its separate private planner activity. The real-host
+add-on. The real-host
 `overview-activity.browser.mts` checks player creation/editing, readable summaries,
 private-reference protection, live refresh, record links, and removal when a
 record becomes private on desktop and phone. See the
@@ -521,9 +521,8 @@ package descriptors are unchanged.
 ## Related services and boundaries
 
 [Authentication and password settings](AUTHENTICATION.md) and campaign recovery
-points are implemented by their owning application services. Planning import
-publication is coordinated by the DM Tools worker through host add-on
-transactions. The [campaign-bundle coordinator](../decisions/0001-campaign-bundle-imports.md)
+points are implemented by their owning application services. The
+[campaign-bundle coordinator](../decisions/0001-campaign-bundle-imports.md)
 retains a host-owned reviewed plan and composes both stores inside one SQLite
 transaction with deferred event notifications. These policies remain above the
 generic record store.

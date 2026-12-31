@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { importPackageFiles } from "./installed-import-fixture.mts";
+import { inflateRawSync } from "node:zlib";
 
 /** The homebrew publish planner, loaded from the package's own browser code. */
 export interface HomebrewModel {
@@ -39,12 +40,46 @@ export interface HomebrewModel {
   parsePublishedBackground(value: unknown): unknown;
 }
 
+/** The files of a package ZIP by name. */
+function packageFiles(archive: Buffer): Record<string, string | Buffer> {
+  const end = archive.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  assert.ok(end >= 0);
+  const count = archive.readUInt16LE(end + 10),
+    files: Record<string, string | Buffer> = Object.create(null);
+  let cursor = archive.readUInt32LE(end + 16),
+    expanded = 0;
+  assert.ok(count < 1000);
+  for (let i = 0; i < count; i++) {
+    assert.equal(archive.readUInt32LE(cursor), 0x02014b50);
+    const method = archive.readUInt16LE(cursor + 10),
+      compressed = archive.readUInt32LE(cursor + 20);
+    const nameSize = archive.readUInt16LE(cursor + 28),
+      extra = archive.readUInt16LE(cursor + 30),
+      comment = archive.readUInt16LE(cursor + 32);
+    const local = archive.readUInt32LE(cursor + 42),
+      name = archive.subarray(cursor + 46, cursor + 46 + nameSize).toString();
+    assert.equal(archive.readUInt32LE(local), 0x04034b50);
+    assert.ok(method === 0 || method === 8);
+    const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
+    const compressedBody = archive.subarray(start, start + compressed);
+    const body =
+      method === 8
+        ? inflateRawSync(compressedBody, { maxOutputLength: 32 * 1024 * 1024 })
+        : compressedBody;
+    expanded += body.length;
+    assert.ok(expanded < 64 * 1024 * 1024);
+    files[name] = body;
+    cursor += 46 + nameSize + extra + comment;
+  }
+  return files;
+}
+
 /**
  * Publishing runs in the browser, so the test drives the same planner the
  * Homebrew page uses: the archive's web/ modules, written out and imported.
  */
 export async function homebrewModel(archive: Buffer, directory: string): Promise<HomebrewModel> {
-  const files = importPackageFiles(archive);
+  const files = packageFiles(archive);
   for (const [name, body] of Object.entries(files)) {
     if (!name.startsWith("web/") || !name.endsWith(".js")) continue;
     const target = resolve(directory, name);
