@@ -11,6 +11,7 @@ export const visualCampaign: FixtureCampaign = {
     "factions",
     "pantheon",
     "artifacts",
+    "creatures",
     "settings",
     "historicalEvents",
     "campaign",

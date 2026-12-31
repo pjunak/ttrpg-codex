@@ -432,6 +432,7 @@ const secondaryFields: Readonly<
   factions: [],
   pantheon: ["domain", "title"],
   artifacts: [],
+  creatures: ["kind"],
   historicalEvents: ["start", "end"],
   companions: ["species", "ownerType"],
 };
@@ -446,6 +447,7 @@ const excerptFields: Readonly<
   factions: ["description"],
   pantheon: ["description"],
   artifacts: ["description"],
+  creatures: ["description"],
   historicalEvents: ["summary", "body"],
   companions: ["note"],
 };

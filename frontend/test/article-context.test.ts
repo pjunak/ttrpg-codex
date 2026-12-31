@@ -14,6 +14,7 @@ function dataset(input: Records) {
       "factions",
       "pantheon",
       "artifacts",
+      "creatures",
       "settings",
       "historicalEvents",
       "campaign",

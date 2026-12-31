@@ -37,6 +37,7 @@ const campaign = parseCampaignDataset({
     "factions",
     "pantheon",
     "artifacts",
+    "creatures",
     "settings",
     "historicalEvents",
     "campaign",

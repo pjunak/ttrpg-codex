@@ -21,6 +21,7 @@ export const campaignPages: readonly CampaignPageDefinition[] = Object.freeze([
   page("factions", "factions", "Faction", "Factions", "factions", "world"),
   page("pantheon", "pantheon", "Deity", "Pantheon", "pantheon", "world"),
   page("artifacts", "artifacts", "Artifact", "Artifacts", "artifacts", "world"),
+  page("creatures", "creatures", "Creature", "Creatures", "monster", "world"),
   page("history", "historicalEvents", "Historical event", "History", "history", "world"),
   page("companions", "companions", "Companion", "Companions", "companions", "campaign"),
 ]);

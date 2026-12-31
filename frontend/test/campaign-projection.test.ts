@@ -222,6 +222,7 @@ function emptyDataset(): CampaignDataset {
     factions: "keyed",
     pantheon: "list",
     artifacts: "list",
+    creatures: "list",
     settings: "keyed",
     historicalEvents: "list",
     campaign: "keyed",
@@ -346,6 +347,7 @@ function records(name: CampaignCollectionName): CampaignCollection["records"] {
         },
       ];
     case "artifacts":
+    case "creatures":
     case "campaign":
     case "historicalEvents":
     case "locations":

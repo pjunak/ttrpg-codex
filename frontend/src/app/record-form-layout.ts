@@ -100,6 +100,13 @@ const layouts: Readonly<Partial<Record<CampaignCollectionName, RecordFormLayout>
     ],
     settings: ["tags"],
   },
+  creatures: {
+    sections: [
+      { id: "basics", label: "form.basics", fields: ["name", "kind", "locations"] },
+      { ...story, fields: ["description"] },
+    ],
+    settings: ["tags"],
+  },
   historicalEvents: {
     sections: [
       { id: "basics", label: "form.basics", fields: ["name", "start", "end"] },

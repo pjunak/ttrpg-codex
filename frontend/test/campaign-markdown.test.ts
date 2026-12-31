@@ -155,6 +155,7 @@ function dataset(
     historicalEvents: "list",
     campaign: "keyed",
     companions: "list",
+    creatures: "list",
   };
   return {
     contractVersion: "campaign-data.v1",

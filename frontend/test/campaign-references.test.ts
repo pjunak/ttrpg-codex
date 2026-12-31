@@ -55,6 +55,7 @@ describe("campaign reference table", () => {
       "factions",
       "pantheon",
       "artifacts",
+      "creatures",
       "historicalEvents",
       "companions",
     ];

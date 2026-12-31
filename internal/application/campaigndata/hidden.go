@@ -26,6 +26,7 @@ var linkPages = []struct {
 	{campaign.Factions, []string{"factions", "faction"}},
 	{campaign.Pantheon, []string{"pantheon", "deity"}},
 	{campaign.Artifacts, []string{"artifacts", "artifact"}},
+	{campaign.Creatures, []string{"creatures", "creature"}},
 	{campaign.HistoricalEvents, []string{"history", "historicalevents", "historical event"}},
 	{campaign.Companions, []string{"companions", "companion"}},
 }

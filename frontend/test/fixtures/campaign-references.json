@@ -42,6 +42,15 @@
       }
     ]
   },
+  "creatures": {
+    "references": [
+      {
+        "field": "locations",
+        "target": "locations",
+        "kind": "many"
+      }
+    ]
+  },
   "events": {
     "references": [
       {

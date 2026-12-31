@@ -208,6 +208,7 @@
       "Region": "Region",
       "Contained in": "Contained in",
       "Changing the parent removes the old map placement. Place the location on its new map after saving.": "Changing the parent removes the old map placement. Place the location on its new map after saving.",
+      "Found in": "Found in",
       "Connected locations": "Connected locations",
       "Connections are kept reciprocal by the host.": "Connections are kept reciprocal by the host.",
       "Attitudes": "Attitudes",
@@ -1555,6 +1556,8 @@
       "collection.artifacts.other": "Artifacts",
       "collection.history.one": "Historical event",
       "collection.history.other": "History",
+      "collection.creatures.one": "Creature",
+      "collection.creatures.other": "Creatures",
       "collection.companions.one": "Companion",
       "collection.companions.other": "Companions"
     },

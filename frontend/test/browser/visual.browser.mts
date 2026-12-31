@@ -585,6 +585,7 @@ for (const scenario of [
       ["events", "events"],
       ["mysteries", "mysteries"],
       ["factions", "factions"],
+      ["creatures", "creatures"],
       ["pantheon", "pantheon"],
       ["artifacts", "artifacts"],
       ["history", "historicalEvents"],

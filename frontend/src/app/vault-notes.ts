@@ -19,6 +19,7 @@ export const vaultPages = [
   "locations",
   "factions",
   "artifacts",
+  "creatures",
   "pantheon",
   "history",
 ] as const;
@@ -224,6 +225,8 @@ const kindWords: Readonly<Record<VaultPage, RegExp>> = {
   locations: /^(?:locations?|places?|lokace|míst[oa]|lokality)$/u,
   factions: /^(?:factions?|organi[sz]ations?|guilds?|frakce|organizace)$/u,
   artifacts: /^(?:artifacts?|items?|relics?|artefakty?|předměty?)$/u,
+  creatures:
+    /^(?:creatures?|monsters?|beasts?|bestiary|species|races?|peoples|tvor(?:ové)?|příšer[ay]|bestiář|druhy|rasy|národy)$/u,
   pantheon: /^(?:pantheon|deity|deities|gods?|božstv[oa]|bůh|bohové)$/u,
   history: /^(?:history|historical events?|historie|dějiny)$/u,
 };
@@ -535,6 +538,11 @@ export const propertyNames: Readonly<
   artifacts: {
     ownerCharacterId: ["holder", "owner", "carried by", "carried_by", "držitel", "vlastník"],
     locationId: ["location", "place", "lokace", "místo"],
+    tags: ["tags"],
+  },
+  creatures: {
+    kind: ["kind", "type", "category", "druh", "typ"],
+    locations: ["locations", "location", "habitat", "found in", "found_in", "lokace", "výskyt"],
     tags: ["tags"],
   },
   pantheon: {

@@ -23,6 +23,7 @@ const names = [
   "locations",
   "factions",
   "artifacts",
+  "creatures",
   "pantheon",
   "historicalEvents",
   "relationships",

@@ -147,6 +147,7 @@ function dataset(settings: CampaignCollection["records"] = []): CampaignDataset 
     "factions",
     "pantheon",
     "artifacts",
+    "creatures",
     "settings",
     "historicalEvents",
     "campaign",

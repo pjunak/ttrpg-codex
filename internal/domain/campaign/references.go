@@ -69,6 +69,9 @@ var referenceFields = map[Collection][]ReferenceField{
 		{Field: "ownerCharacterId", Target: Characters, Kind: ReferenceOne},
 		{Field: "locationId", Target: Locations, Kind: ReferenceOne},
 	},
+	Creatures: {
+		{Field: "locations", Target: Locations, Kind: ReferenceMany},
+	},
 }
 
 // ReferenceFields returns the declared references held by a collection.

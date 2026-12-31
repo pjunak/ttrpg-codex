@@ -21,8 +21,8 @@ Open **Settings → DM preparation** as the DM and choose where the vault is:
 Then check what the site suggests:
 
 - **Recognise notes by** a property such as `type`, or by folder, and say which
-  values or folders are characters, locations, factions, artifacts, deities and
-  history. Notes in a `Templates` folder are never suggested.
+  values or folders are characters, locations, factions, creatures, artifacts,
+  deities and history. Notes in a `Templates` folder are never suggested.
 - **Headings to leave out**, one per line. A part of a note whose heading
   contains one of them starts unticked, with everything under it.
 
@@ -68,7 +68,7 @@ entries** just below. Pictures are not taken; add them on the entry.
 | --- | --- |
 | File name | Name |
 | Properties such as `role`, `species`, `age`, `status`, `location`, `faction`, `kind`, `part_of`, `region` | The matching field; a linked place or faction must already have an entry |
-| An artifact's `holder` and `location`; a deity's `domain`, `symbol` and `alignment`; an event's `start`, `end`, `characters` and `locations` | The matching field; a list is offered only when all of it is on the site |
+| A creature's `kind` and `locations`; an artifact's `holder` and `location`; a deity's `domain`, `symbol` and `alignment`; an event's `start`, `end`, `characters` and `locations` | The matching field; a list is offered only when all of it is on the site |
 | `tags` | Tags, unticked at first |
 | Text under each heading | A part to tick, joined into the description |
 | Pictures | Offered as the portrait or faction picture |

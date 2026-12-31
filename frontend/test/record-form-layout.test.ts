@@ -16,6 +16,7 @@ const collections: readonly CampaignCollectionName[] = [
   "factions",
   "pantheon",
   "artifacts",
+  "creatures",
   "historicalEvents",
   "companions",
 ];

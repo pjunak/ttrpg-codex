@@ -22,6 +22,7 @@ export const defaultCollectionView: CollectionView = Object.freeze({
 const pageGroups: Readonly<Record<string, string>> = Object.freeze({
   characters: "faction",
   locations: "type",
+  creatures: "kind",
 });
 
 /** The facet offered as one-click chips above the search field. */

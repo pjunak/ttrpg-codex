@@ -138,7 +138,12 @@ export function defaultSidebarLayout(): SidebarLayout {
         "/characters",
         "/factions",
       ]),
-      section("compendium", uiText("shell.compendium"), ["/pantheon", "/artifacts", "/history"]),
+      section("compendium", uiText("shell.compendium"), [
+        "/creatures",
+        "/pantheon",
+        "/artifacts",
+        "/history",
+      ]),
     ],
     // Companions open from the party, the Mind Palace from the mysteries.
     hidden: [

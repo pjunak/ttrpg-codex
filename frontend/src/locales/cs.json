@@ -208,6 +208,7 @@
       "Region": "Oblast",
       "Contained in": "Nadřazená lokace",
       "Changing the parent removes the old map placement. Place the location on its new map after saving.": "Změna nadřazené lokace odstraní původní umístění na mapě. Po uložení umístěte lokaci na novou mapu.",
+      "Found in": "Výskyt",
       "Connected locations": "Propojené lokace",
       "Connections are kept reciprocal by the host.": "Propojení se automaticky udržují obousměrná.",
       "Attitudes": "Postoje",
@@ -1583,6 +1584,8 @@
       "collection.artifacts.other": "Artefakty",
       "collection.history.one": "Historická událost",
       "collection.history.other": "Historie",
+      "collection.creatures.one": "Tvor",
+      "collection.creatures.other": "Tvorové",
       "collection.companions.one": "Společník",
       "collection.companions.other": "Společníci"
     },

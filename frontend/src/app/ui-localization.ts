@@ -226,6 +226,10 @@ const collectionKeys: Readonly<Record<string, Readonly<Record<"one" | "other", M
       one: "collection.artifacts.one",
       other: "collection.artifacts.other",
     }),
+    creatures: Object.freeze({
+      one: "collection.creatures.one",
+      other: "collection.creatures.other",
+    }),
     history: Object.freeze({ one: "collection.history.one", other: "collection.history.other" }),
     companions: Object.freeze({
       one: "collection.companions.one",

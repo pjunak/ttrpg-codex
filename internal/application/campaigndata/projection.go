@@ -17,6 +17,7 @@ var identityCollections = []campaign.Collection{
 	campaign.Factions,
 	campaign.Pantheon,
 	campaign.Artifacts,
+	campaign.Creatures,
 	campaign.HistoricalEvents,
 	campaign.Companions,
 }

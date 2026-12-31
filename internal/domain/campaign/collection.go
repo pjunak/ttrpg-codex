@@ -28,6 +28,7 @@ const (
 	Factions         Collection = "factions"
 	Pantheon         Collection = "pantheon"
 	Artifacts        Collection = "artifacts"
+	Creatures        Collection = "creatures"
 	Settings         Collection = "settings"
 	HistoricalEvents Collection = "historicalEvents"
 	Campaign         Collection = "campaign"
@@ -64,6 +65,7 @@ var descriptors = []Descriptor{
 	{Name: Factions, Shape: Keyed, VisibilityBearing: true},
 	{Name: Pantheon, Shape: List, VisibilityBearing: true},
 	{Name: Artifacts, Shape: List, VisibilityBearing: true},
+	{Name: Creatures, Shape: List, VisibilityBearing: true},
 	{Name: Settings, Shape: Keyed, DMOnlyWrite: true},
 	{Name: HistoricalEvents, Shape: List, VisibilityBearing: true},
 	{Name: Campaign, Shape: Keyed, DMOnlyWrite: true},

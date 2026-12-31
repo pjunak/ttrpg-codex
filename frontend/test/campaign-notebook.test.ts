@@ -43,6 +43,7 @@ function dataset(changes: Records): CampaignDataset {
       "factions",
       "pantheon",
       "artifacts",
+      "creatures",
       "settings",
       "historicalEvents",
       "campaign",

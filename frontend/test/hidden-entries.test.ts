@@ -24,7 +24,15 @@ const campaign: CampaignDataset = {
     ]),
     collection("locations", [{ key: "fort", revision: 1, value: { name: "Fort" } }]),
     ...(
-      ["events", "mysteries", "pantheon", "artifacts", "historicalEvents", "factions"] as const
+      [
+        "events",
+        "mysteries",
+        "pantheon",
+        "artifacts",
+        "creatures",
+        "historicalEvents",
+        "factions",
+      ] as const
     ).map((name) => collection(name, [])),
   ],
 };

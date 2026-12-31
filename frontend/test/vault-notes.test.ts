@@ -27,6 +27,7 @@ function campaign(
     "locations",
     "factions",
     "artifacts",
+    "creatures",
     "historicalEvents",
     "settings",
   ] as const;

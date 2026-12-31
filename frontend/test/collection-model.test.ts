@@ -29,6 +29,7 @@ function dataset(changes: Record<string, { key: string; revision: number; value:
       "factions",
       "pantheon",
       "artifacts",
+      "creatures",
       "settings",
       "historicalEvents",
       "campaign",

@@ -707,6 +707,17 @@ const editorFields: Readonly<
     field("tags", "Tags", { kind: "tags", maximumLength: 100, maximumItems: 100 }),
     description,
   ]),
+  creatures: Object.freeze([
+    name,
+    field("kind", "Kind", { browse: true }),
+    field("locations", "Found in", {
+      kind: "references",
+      referenceCollection: "locations",
+      maximumItems: 500,
+    }),
+    field("tags", "Tags", { kind: "tags", maximumLength: 100, maximumItems: 100 }),
+    description,
+  ]),
   historicalEvents: Object.freeze([
     name,
     field("start", "Start"),

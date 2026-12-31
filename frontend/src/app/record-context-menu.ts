@@ -335,6 +335,9 @@ export function recordContextMenu(
     case "artifacts":
       set.push(choose("ownerCharacterId", "characters"), choose("locationId", "locations"));
       break;
+    case "creatures":
+      link.push(toggle("locations", "locations"));
+      break;
     case "campaign":
     case "companions":
     case "pantheon":

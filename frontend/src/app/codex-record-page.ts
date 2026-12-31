@@ -976,6 +976,10 @@ const factDefinitions: Readonly<Record<string, readonly (readonly [string, strin
     ["Holder", "ownerCharacterId", "characters"],
     ["Location", "locationId", "locations"],
   ],
+  creatures: [
+    ["Kind", "kind"],
+    ["Found in", "locations", "locations"],
+  ],
   historicalEvents: [
     ["Start", "start"],
     ["End", "end"],

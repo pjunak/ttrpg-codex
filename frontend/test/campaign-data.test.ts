@@ -19,6 +19,7 @@ const shapes = {
   factions: "keyed",
   pantheon: "list",
   artifacts: "list",
+  creatures: "list",
   settings: "keyed",
   historicalEvents: "list",
   campaign: "keyed",
