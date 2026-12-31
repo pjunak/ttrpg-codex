@@ -22,7 +22,8 @@ players may read, plus entries prepared for a later reveal.
   or, for a link inside a sentence, reduced to the sentence's own words.
 - Revealing is one action. Everything that points to the record appears with it.
 - The DM's new entries start hidden; a setting changes that. Party characters
-  and players' entries are always visible.
+  and players' entries are always visible, and a new timeline event starts
+  visible because it records what already happened.
 - An entry links to its note in the DM's Obsidian vault through the note's
   `site` property. The site reads the vault only when the DM asks, and never
   writes to it ([ADR-0011](0011-reading-an-obsidian-vault.md)).

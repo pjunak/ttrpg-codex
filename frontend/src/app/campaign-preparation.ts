@@ -64,12 +64,18 @@ function vaultReading(value: unknown): VaultReading | undefined {
   });
 }
 
-/** What a new entry starts as. Players' entries are always public. */
+/**
+ * What a new entry starts as. Players' entries are always public, and an event
+ * records what already happened at the table.
+ */
 export function newEntryVisibility(
   campaign: CampaignDataset,
+  collection: CampaignCollectionName,
   canManageVisibility: boolean,
 ): "public" | "dm" {
-  return canManageVisibility ? campaignPreparation(campaign).newEntries : "public";
+  return canManageVisibility && collection !== "events"
+    ? campaignPreparation(campaign).newEntries
+    : "public";
 }
 
 /**

@@ -499,7 +499,7 @@
       "preparation.title": "DM preparation",
       "preparation.intro": "Prepare entries out of sight and reveal them when the moment comes. Only you see these settings.",
       "preparation.newEntries": "Your new entries start",
-      "preparation.newEntriesHint": "Party characters and entries your players create are always visible.",
+      "preparation.newEntriesHint": "Party characters, timeline events and entries your players create start visible.",
       "preparation.vault": "Obsidian vault name",
       "preparation.vaultHint": "Adds an Obsidian button to every entry. It searches the vault for the note whose site property names the entry, for example site: characters/ryn. Leave empty to turn it off.",
       "preparation.openVault": "Find in Obsidian",

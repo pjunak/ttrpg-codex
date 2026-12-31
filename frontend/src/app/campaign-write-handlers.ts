@@ -500,7 +500,7 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
           prepareMapSave(
             context.campaign,
             detail,
-            newEntryVisibility(context.campaign, context.canManage),
+            newEntryVisibility(context.campaign, "locations", context.canManage),
           ),
         ]),
       };

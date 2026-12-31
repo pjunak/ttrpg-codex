@@ -448,7 +448,11 @@ export class CodexRecordForm extends LitElement {
   #startingValue(): Readonly<Record<string, unknown>> {
     const route = this.route;
     if (route.kind !== "create") return {};
-    const visibility = newEntryVisibility(this.#snapshot, this.canManageVisibility);
+    const visibility = newEntryVisibility(
+      this.#snapshot,
+      this.page.collection,
+      this.canManageVisibility,
+    );
     if (route.context) return { visibility, ...contextualCreationFields(route, this.#snapshot) };
     if (route.preset === "party") {
       const status = editorFieldsFor(this.page.collection).find(({ key }) => key === "status");

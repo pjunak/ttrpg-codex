@@ -38,9 +38,13 @@ describe("DM preparation settings", () => {
       newEntries: "dm",
       reading: undefined,
     });
-    expect(newEntryVisibility(dataset(), true)).toBe("dm");
-    expect(newEntryVisibility(dataset({ newEntries: "public" }), true)).toBe("public");
-    expect(newEntryVisibility(dataset(), false)).toBe("public");
+    expect(newEntryVisibility(dataset(), "locations", true)).toBe("dm");
+    expect(newEntryVisibility(dataset({ newEntries: "public" }), "locations", true)).toBe("public");
+    expect(newEntryVisibility(dataset(), "locations", false)).toBe("public");
+  });
+
+  it("starts an event visible, because it records what already happened", () => {
+    expect(newEntryVisibility(dataset({ newEntries: "dm" }), "events", true)).toBe("public");
   });
 
   it("gives a new map pin the chosen visibility", () => {

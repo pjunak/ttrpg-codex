@@ -345,7 +345,7 @@ function newMystery(
   const visibility =
     source && recordValue(current(campaign, source))["visibility"] === "dm"
       ? "dm"
-      : newEntryVisibility(campaign, author.canManage);
+      : newEntryVisibility(campaign, "mysteries", author.canManage);
   return {
     operation: "put",
     collection: "mysteries",

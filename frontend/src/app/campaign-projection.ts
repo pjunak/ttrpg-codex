@@ -248,7 +248,9 @@ export function projectDashboard(dataset: CampaignDataset): DashboardModel {
       locations: stringList(event.raw["locations"]).length,
     }),
   );
-  const lastSession = events.reduce((highest, event) => Math.max(highest, event.sitting), 0);
+  // Events the DM prepared but has not revealed did not happen yet.
+  const happened = events.filter((event) => event.raw["visibility"] !== "dm");
+  const lastSession = happened.reduce((highest, event) => Math.max(highest, event.sitting), 0);
   const recent = recentCampaignActivity(dataset);
   const counts: Record<string, number> = {};
   for (const page of campaignPages) {
@@ -261,7 +263,7 @@ export function projectDashboard(dataset: CampaignDataset): DashboardModel {
     companions: Object.freeze(companions),
     lastSession: lastSession > 0 ? lastSession : undefined,
     lastSessionEvents: Object.freeze(
-      events
+      happened
         .filter((event) => event.sitting === lastSession && lastSession > 0)
         .sort((left, right) => left.order - right.order || left.name.localeCompare(right.name)),
     ),

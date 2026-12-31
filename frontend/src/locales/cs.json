@@ -499,7 +499,7 @@
       "preparation.title": "Příprava PJ",
       "preparation.intro": "Připravte záznamy stranou a odhalte je v pravou chvíli. Toto nastavení vidíte jen vy.",
       "preparation.newEntries": "Vaše nové záznamy začínají jako",
-      "preparation.newEntriesHint": "Postavy družiny a záznamy vytvořené hráči jsou vždy viditelné.",
+      "preparation.newEntriesHint": "Postavy družiny, události na časové ose a záznamy vašich hráčů jsou od začátku viditelné.",
       "preparation.vault": "Název trezoru Obsidian",
       "preparation.vaultHint": "Přidá ke každému záznamu tlačítko Obsidian. V trezoru vyhledá poznámku, jejíž vlastnost site odpovídá záznamu, například site: characters/ryn. Prázdné pole tlačítko vypne.",
       "preparation.openVault": "Najít v Obsidianu",

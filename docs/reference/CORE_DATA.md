@@ -62,7 +62,8 @@ character in the same transaction, preserving the source revision check.
 role, never both stored summaries. A null change means no activity for that role.
 
 The core campaign overview shows the thirty most recently changed visible
-entries beneath the last session. It uses the role-specific summary timestamp;
+entries beneath the last session, which is the newest one with a visible event,
+for the DM too. It uses the role-specific summary timestamp;
 private-only changes do not reorder the public feed. Records without current
 activity metadata use existing numeric/ISO save timestamps and a generic update
 description; specific summaries begin with subsequent meaningful writes. This
@@ -153,7 +154,8 @@ always visible. The full form keeps the same choice for creation.
 
 `settings/preparation` (Settings → DM preparation) holds `newEntries`, what the
 DM's new entries start as (hidden unless set to `public`; a map pin placed as a
-new location follows it too), `vault`, the name of the DM's Obsidian vault, and
+new location follows it too, while a timeline event records what already happened
+and always starts visible), `vault`, the name of the DM's Obsidian vault, and
 `vaultReading`, how the site [reads its notes](OBSIDIAN_VAULT.md) once connected.
 Players never receive this record. With a vault named, every article shows the
 DM an Obsidian link that searches the vault for the note whose `site` property

@@ -47,6 +47,36 @@ describe("campaign product projection", () => {
     expect(Object.isFrozen(model)).toBe(true);
   });
 
+  it("leaves events the DM has not revealed out of the last session", () => {
+    const dataset = fixture();
+    const hide = (keys: readonly string[]): CampaignDataset => ({
+      ...dataset,
+      collections: dataset.collections.map((collection) =>
+        collection.name === "events"
+          ? {
+              ...collection,
+              records: [
+                ...collection.records.map((record) =>
+                  keys.includes(record.key)
+                    ? { ...record, value: { ...(record.value as object), visibility: "dm" } }
+                    : record,
+                ),
+                {
+                  key: "plan",
+                  revision: 1,
+                  value: { id: "plan", name: "Planned ambush", sitting: 8, visibility: "dm" },
+                },
+              ],
+            }
+          : collection,
+      ),
+    });
+    const model = projectDashboard(hide(["camp"]));
+    expect(model.lastSession).toBe(7);
+    expect(model.lastSessionEvents.map(({ name }) => name)).toEqual(["Broken Gate"]);
+    expect(projectDashboard(hide(["camp", "gate"])).lastSession).toBeUndefined();
+  });
+
   it("uses intentional fallbacks and allows only opaque host media URLs", () => {
     expect(projectCampaignIdentity(emptyDataset())).toEqual({ name: "TTRPG Codex", tagline: "" });
     expect(safeMediaURL("/api/media/b_11111111111111111111111111111111")).toContain("/api/media/");
