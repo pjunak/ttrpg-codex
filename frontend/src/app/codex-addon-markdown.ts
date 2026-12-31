@@ -1,4 +1,5 @@
 import { LitElement, html } from "lit";
+import "./codex-addon-rule-card.js";
 import { parseCampaignMarkdown, renderCampaignMarkdown } from "./campaign-markdown.js";
 import { UiLocalizationController } from "./ui-localization.js";
 

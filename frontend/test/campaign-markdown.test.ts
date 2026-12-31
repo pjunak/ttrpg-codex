@@ -22,6 +22,10 @@ describe("campaign markdown", () => {
       ),
     ).toBe("Motivace Chce ochránit Anežka a Radov. jedna dvě");
     expect(campaignMarkdownText("Plain text stays as it is.")).toBe("Plain text stays as it is.");
+    // The reader may not be allowed to see an entry shown whole, so its name stays out.
+    expect(campaignMarkdownText("Lights.\n\n![[Clockwork Heron|monster:hb.heron]]\n\nReeds.")).toBe(
+      "Lights. Reeds.",
+    );
   });
   it("offers only unresolved visible wiki references to the add-on resolver", () => {
     const addonWiki = vi.fn(() => ({
@@ -151,11 +155,11 @@ function dataset(
     factions: "keyed",
     pantheon: "list",
     artifacts: "list",
+    creatures: "list",
     settings: "keyed",
     historicalEvents: "list",
     campaign: "keyed",
     companions: "list",
-    creatures: "list",
   };
   return {
     contractVersion: "campaign-data.v1",

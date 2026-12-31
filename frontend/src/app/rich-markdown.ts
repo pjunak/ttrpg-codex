@@ -12,7 +12,11 @@ import {
 } from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
 import type { Token, Tokens } from "marked";
-import { parseCampaignMarkdown, safeCampaignMarkdownLink } from "./campaign-markdown.js";
+import {
+  embedTokenType,
+  parseCampaignMarkdown,
+  safeCampaignMarkdownLink,
+} from "./campaign-markdown.js";
 import { markdownFormatClose, parseMarkdownFormat } from "./markdown-formats.js";
 
 function formatMark(kind: string, tag = "span"): MarkSpec {
@@ -73,6 +77,32 @@ const nodes: Record<string, NodeSpec> = {
         class: "wiki-link writer-wiki-link",
         "data-md-wiki-label": node.attrs["label"],
         "data-md-wiki-hint": node.attrs["hint"],
+      },
+      String(node.attrs["label"]),
+    ],
+  },
+  embed: {
+    group: "block",
+    atom: true,
+    attrs: { label: {}, hint: {} },
+    parseDOM: [
+      {
+        tag: "div[data-md-embed-label]",
+        getAttrs: (element) => {
+          const label = element.getAttribute("data-md-embed-label") ?? "",
+            hint = element.getAttribute("data-md-embed-hint") ?? "";
+          return /^[^[\]|\n]{1,200}$/u.test(label) && /^[^\]\n]{1,300}$/u.test(hint)
+            ? { label, hint }
+            : false;
+        },
+      },
+    ],
+    toDOM: (node) => [
+      "div",
+      {
+        class: "writer-embed",
+        "data-md-embed-label": node.attrs["label"],
+        "data-md-embed-hint": node.attrs["hint"],
       },
       String(node.attrs["label"]),
     ],
@@ -180,6 +210,10 @@ const richMarkdownSerializer = new MarkdownSerializer(
       state.write(
         `[[${node.attrs["label"]}${node.attrs["hint"] ? `|${node.attrs["hint"]}` : ""}]]`,
       ),
+    embed: (state, node) => {
+      state.write(`![[${node.attrs["label"]}|${node.attrs["hint"]}]]`);
+      state.closeBlock(node);
+    },
     raw_inline: (state, node) => state.write(String(node.attrs["source"])),
     raw_block: (state, node) => {
       state.write(String(node.attrs["source"]));
@@ -289,6 +323,10 @@ function block(token: Token): RichNode {
       );
     case "hr":
       return schema.node("horizontal_rule");
+    case embedTokenType: {
+      const { label, hint } = token as Tokens.Generic;
+      return schema.node("embed", { label, hint });
+    }
     case "blockquote":
       return schema.node(
         "blockquote",

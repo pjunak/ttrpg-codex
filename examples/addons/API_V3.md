@@ -534,6 +534,7 @@ unsafe URLs do not become links. Heading IDs are unique per component. The
 component receives no campaign data, so wiki references never link campaign
 records: each `[[Label|kind:id]]` becomes a [rule-details](../../docs/reference/RULE_DETAILS.md)
 link resolved through the active [wiki providers](#wiki-references-and-library-search),
+`![[Label|kind:id]]` shows that provider's [preview card](#preview-cards) in place,
 and a reference no provider resolves says so when opened. Invalid/oversized
 input shows an error without truncating or changing stored text. It is a
 browser component, not an HTML-returning service.
@@ -632,7 +633,8 @@ A provider declaring `preview: true` also answers, for a reference it resolved:
 with `{ "contractVersion": "wiki-links.v1", "preview": { … } }`, or without
 `preview` when it has no card. The host asks only the provider that resolved
 the reference, the first time a reader hovers, focuses or opens it, and caches
-the card like resolved links. The card (`WikiPreview` in
+the card like resolved links. An article can also show the card in place, with
+`![[Label|kind:id]]`. The card (`WikiPreview` in
 [browser-sdk.d.ts](../../contracts/addons/v3/browser-sdk.d.ts)) is data the host
 lays out; it never carries HTML:
 

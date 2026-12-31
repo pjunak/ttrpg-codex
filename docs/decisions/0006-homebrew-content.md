@@ -60,7 +60,13 @@ add its attack, damage or Armor Class bonus.
   import file still carries anything the schema allows.
 - Order after magic gear: several kinds in one publish, then subclasses, then
   feats and spells, then species and backgrounds, then campaign bundles
-  (`codex.campaign-bundle-contributor`) carrying homebrew drafts.
+  (`codex.campaign-bundle-contributor`) carrying homebrew drafts, then
+  creatures.
+- **A creature is one draft with one or more complete stat blocks**, as the open
+  rules print Goblins, published as one `monster` record per block. No sheet
+  depends on it, so unlike the other kinds a hidden creature is not published:
+  a wiki provider declared for the DM alone answers links to it. The host's
+  Creatures page holds the readable lore and can show a stat block in its text.
 
 ## Consequences
 

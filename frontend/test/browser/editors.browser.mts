@@ -1554,3 +1554,32 @@ void test("the writer links selected words, typed brackets and right-clicked tex
   assert.match(await source(), /^\[\[Guarded\]\] by the old watch\. Ask/u);
   assert.equal(writes.length, 0);
 });
+
+void test("a rule link in the writer can show the whole entry and turn back into a link", async (t) => {
+  const host = await campaign(t, {});
+  const { page } = await open(t, host, "/creatures");
+  await page.getByRole("button", { name: "Add creature", exact: true }).click();
+  const writer = page.locator("codex-markdown-editor").first();
+  const view = (mode: string) =>
+    writer.getByRole("combobox", { name: "Editor view", exact: true }).selectOption(mode);
+  const source = writer.locator(".writer-source");
+  await view("markdown");
+  await source.fill("Lights at dusk.\n\n[[Goblin Boss|monster:goblin-boss]]");
+  await view("formatted");
+  const bar = page.getByRole("toolbar", { name: "Selected text", exact: true });
+  await writer.locator(".writer-wiki-link", { hasText: "Goblin Boss" }).click();
+  await bar.getByRole("button", { name: "Show the whole entry", exact: true }).click();
+  await view("markdown");
+  assert.equal(
+    (await source.inputValue()).trim(),
+    "Lights at dusk.\n\n![[Goblin Boss|monster:goblin-boss]]",
+  );
+  await view("formatted");
+  await writer.locator(".ProseMirror").getByText("Goblin Boss").click();
+  await bar.getByRole("button", { name: "Show as a link", exact: true }).click();
+  await view("markdown");
+  assert.equal(
+    (await source.inputValue()).trim(),
+    "Lights at dusk.\n\n[[Goblin Boss|monster:goblin-boss]]",
+  );
+});

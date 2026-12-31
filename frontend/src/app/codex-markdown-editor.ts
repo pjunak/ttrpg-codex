@@ -26,6 +26,7 @@ import {
   markdownSizes,
 } from "./markdown-formats.js";
 import {
+  isCampaignScope,
   parseCampaignMarkdown,
   renderCampaignMarkdown,
   safeCampaignMarkdownLink,
@@ -96,7 +97,12 @@ export class CodexMarkdownEditor extends LitElement {
   declare quietIdle: boolean;
   /** "campaign" links records and rules; "rules" (add-on prose) links add-on references only. */
   declare linkScope: "campaign" | "rules";
-  declare private selectionBar: (LinkAnchor & { readonly wiki: boolean }) | undefined;
+  declare private selectionBar:
+    | (LinkAnchor & {
+        readonly reference: "wiki" | "embed" | undefined;
+        readonly canShowWhole: boolean;
+      })
+    | undefined;
   declare private recoveryBusy: boolean;
   declare private recoveryMessage: string;
   declare private mode: Mode;
@@ -924,7 +930,7 @@ export class CodexMarkdownEditor extends LitElement {
     return anchorOf(this.querySelector<HTMLElement>(".writer-source") ?? this);
   }
   #openLinkSearch(range: LinkRange, anchor: LinkAnchor = this.#anchorFor(range)): void {
-    if (this.disabled) return;
+    if (this.disabled || (!range.source && this.#selectedReference() === "embed")) return;
     this.menu = "";
     this.selectionBar = undefined;
     const subject = range.subject.trim().replace(/\s+/gu, " ");
@@ -990,6 +996,57 @@ export class CodexMarkdownEditor extends LitElement {
     );
     view.focus();
   };
+  /** What is selected as one whole: a link inside text, or an entry shown whole. */
+  #selectedReference(): "wiki" | "embed" | undefined {
+    const selection = this.#view?.state.selection;
+    const name = selection instanceof NodeSelection ? selection.node.type.name : "";
+    return name === "wiki" || name === "embed" ? name : undefined;
+  }
+  /** Only an add-on's entries have a card to show; campaign records stay links. */
+  #canShowWhole(): boolean {
+    const selection = this.#view?.state.selection;
+    if (!(selection instanceof NodeSelection) || this.#selectedReference() !== "wiki") return false;
+    const hint = String(selection.node.attrs["hint"]);
+    return hint.includes(":") && !isCampaignScope(hint);
+  }
+  /** A link alone in its paragraph becomes the entry; one in a sentence stays, with the entry below. */
+  readonly #showWhole = (): void => {
+    const view = this.#view,
+      selection = view?.state.selection;
+    if (!view || this.disabled || !(selection instanceof NodeSelection) || !this.#canShowWhole())
+      return;
+    const { label, hint } = selection.node.attrs,
+      { $from } = selection,
+      embed = schema.node("embed", { label, hint }),
+      alone = $from.depth === 1 && $from.parent.childCount === 1,
+      at = alone ? $from.before(1) : $from.after(1);
+    const transaction = view.state.tr.replaceWith(at, alone ? $from.after(1) : at, embed);
+    view.dispatch(
+      transaction.setSelection(NodeSelection.create(transaction.doc, at)).scrollIntoView(),
+    );
+    view.focus();
+  };
+  readonly #showAsLink = (): void => {
+    const view = this.#view,
+      selection = view?.state.selection;
+    if (
+      !view ||
+      this.disabled ||
+      !(selection instanceof NodeSelection) ||
+      this.#selectedReference() !== "embed"
+    )
+      return;
+    const { label, hint } = selection.node.attrs,
+      transaction = view.state.tr.replaceWith(
+        selection.from,
+        selection.to,
+        schema.node("paragraph", null, schema.node("wiki", { label, hint })),
+      );
+    view.dispatch(
+      transaction.setSelection(NodeSelection.create(transaction.doc, selection.from + 1)),
+    );
+    view.focus();
+  };
   #contextMenu(view: EditorView, event: MouseEvent): boolean {
     // Shift+right-click keeps the browser's own menu (spelling, paste). Menus outside a
     // modal dialog would be inert, so the full-screen writer keeps the browser menu too.
@@ -1002,8 +1059,21 @@ export class CodexMarkdownEditor extends LitElement {
       return false;
     event.preventDefault();
     const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
-    if (at && at.inside >= 0 && view.state.doc.nodeAt(at.inside)?.type.name === "wiki")
+    if (
+      at &&
+      at.inside >= 0 &&
+      ["wiki", "embed"].includes(view.state.doc.nodeAt(at.inside)?.type.name ?? "")
+    )
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at.inside)));
+    if (this.#selectedReference() === "embed") {
+      openContextMenu(
+        this.ownerDocument,
+        { x: event.clientX, y: event.clientY },
+        [{ label: uiText("Show as a link"), run: this.#showAsLink }],
+        { returnFocus: view.dom },
+      );
+      return true;
+    }
     const range = this.#currentLinkRange();
     if (!range) return true;
     const wiki = view.state.selection instanceof NodeSelection,
@@ -1016,6 +1086,9 @@ export class CodexMarkdownEditor extends LitElement {
         run: () => this.#openLinkSearch(range, point),
       },
       ...(wiki ? [{ label: uiText("Unlink"), run: this.#unlink }] : []),
+      ...(this.#canShowWhole()
+        ? [{ label: uiText("Show the whole entry"), run: this.#showWhole }]
+        : []),
       {
         label: uiText("Bold"),
         detail: "Ctrl+B",
@@ -1054,7 +1127,8 @@ export class CodexMarkdownEditor extends LitElement {
     if (!range) return;
     this.selectionBar = {
       ...this.#anchorFor(range),
-      wiki: view.state.selection instanceof NodeSelection,
+      reference: this.#selectedReference(),
+      canShowWhole: this.#canShowWhole(),
     };
   }
   #selectionToolbar() {
@@ -1068,10 +1142,13 @@ export class CodexMarkdownEditor extends LitElement {
     return html`<div class="writer-selection-bar" popover="manual" role="toolbar"
       aria-label=${uiText("Selected text")} @pointerdown=${(event: Event) => event.preventDefault()}>
       ${
-        bar.wiki
-          ? html`<button type="button" tabindex="-1" @click=${link}>${uiIcon("search")} ${uiText("Change link…")}</button>
-            <button type="button" tabindex="-1" @click=${this.#unlink}>${uiText("Unlink")}</button>`
-          : html`<button type="button" tabindex="-1" aria-label=${uiText("Bold")} title=${uiText("Bold")}
+        bar.reference === "embed"
+          ? html`<button type="button" tabindex="-1" @click=${this.#showAsLink}>${uiText("Show as a link")}</button>`
+          : bar.reference === "wiki"
+            ? html`<button type="button" tabindex="-1" @click=${link}>${uiIcon("search")} ${uiText("Change link…")}</button>
+            <button type="button" tabindex="-1" @click=${this.#unlink}>${uiText("Unlink")}</button>
+            ${bar.canShowWhole ? html`<button type="button" tabindex="-1" @click=${this.#showWhole}>${uiText("Show the whole entry")}</button>` : nothing}`
+            : html`<button type="button" tabindex="-1" aria-label=${uiText("Bold")} title=${uiText("Bold")}
               @click=${() => this.#format("strong")}><b>B</b></button>
             <button type="button" tabindex="-1" aria-label=${uiText("Italic")} title=${uiText("Italic")}
               @click=${() => this.#format("em")}><i>I</i></button>

@@ -14,6 +14,8 @@ import { linkableTitle, recordNaming } from "./record-name.js";
 import { parseMarkdownFormat, markdownFormatClose } from "./markdown-formats.js";
 
 const wikiTokenType = "campaign-wiki-link";
+/** `![[Label|kind:id]]` on its own line shows the whole entry in its place. */
+export const embedTokenType = "campaign-embed";
 const markdown = new Marked({
   gfm: true,
   breaks: false,
@@ -36,6 +38,21 @@ const markdown = new Marked({
           label,
           ...(hint === undefined || hint === "" ? {} : { hint }),
         };
+      },
+    },
+    {
+      name: embedTokenType,
+      level: "block",
+      start(source) {
+        const index = source.indexOf("\n![[");
+        return index === -1 ? undefined : index;
+      },
+      tokenizer(source) {
+        const match = /^!\[\[([^\]|\n]{1,200})\|([^\]\n]{1,300})\]\][ \t]*(?:\n+|$)/u.exec(source);
+        const label = match?.[1]?.trim() ?? "",
+          hint = match?.[2]?.trim() ?? "";
+        if (match === null || label === "" || hint === "") return undefined;
+        return { type: embedTokenType, raw: match[0], label, hint };
       },
     },
   ],
@@ -101,7 +118,8 @@ const plainTextCache = new Map<string, string>();
 
 /**
  * A Markdown source's readable words on one line, for excerpts and search:
- * no heading marks, emphasis markers or link syntax. Projections call this for
+ * no heading marks, emphasis markers or link syntax. A rule entry shown whole is
+ * left out, because this reader may not be allowed to see it. Projections call this for
  * every record on each search, so results are cached by source.
  */
 export function campaignMarkdownText(source: string): string {
@@ -111,7 +129,7 @@ export function campaignMarkdownText(source: string): string {
     tokens.flatMap((token) =>
       token.type === "list"
         ? (token as Tokens.List).items.flatMap((item) => blocks(item.tokens))
-        : token.type === "space" || token.type === "hr" || token.type === "html"
+        : ["space", "hr", "html", embedTokenType].includes(token.type)
           ? []
           : [inlineText([token])],
     );
@@ -364,6 +382,12 @@ function renderBlockToken(
     }
     case "hr":
       return html`<hr />`;
+    case embedTokenType: {
+      const { label, hint, raw } = token as Tokens.Generic & { label: string; hint: string };
+      return isCampaignScope(hint)
+        ? html`<p>${renderInlineToken({ type: wikiTokenType, raw, label, hint }, context)}</p>`
+        : html`<codex-addon-rule-card .reference=${{ label, hint }}></codex-addon-rule-card>`;
+    }
     case "table":
       return renderTable(token as Tokens.Table, context);
     case "html":
@@ -545,6 +569,11 @@ function pageForScope(scope: string): CampaignPageDefinition | undefined {
       (candidate) => normalizeIdentity(candidate) === normalized,
     ),
   );
+}
+
+/** Whether a link's hint names one of the campaign's own pages rather than an add-on's kind. */
+export function isCampaignScope(hint: string): boolean {
+  return pageForScope(hint.split(":", 1)[0]!) !== undefined;
 }
 
 /** Who a linked character is, title and name, for readers who forgot one of them. */

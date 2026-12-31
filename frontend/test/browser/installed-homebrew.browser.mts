@@ -22,6 +22,7 @@ import {
 } from "./installed-graph-fixture.mts";
 import {
   homebrewBackgroundSample,
+  homebrewCreatureSample,
   homebrewFeatSample,
   homebrewModel,
   homebrewFocusSample,
@@ -220,6 +221,8 @@ async function publish(): Promise<number> {
     "homebrew_published_species",
     "homebrew_backgrounds",
     "homebrew_published_backgrounds",
+    "homebrew_creatures",
+    "homebrew_published_creatures",
   ];
   const read = await Promise.all(collections.map(all));
   const [
@@ -237,6 +240,8 @@ async function publish(): Promise<number> {
     publishedSpecies,
     backgrounds,
     publishedBackgrounds,
+    creatures,
+    publishedCreatures,
   ] = read;
   const plan = model.planPublish(
     sets!.documents.map((document) => document.value),
@@ -284,6 +289,13 @@ async function publish(): Promise<number> {
       publishedBackgrounds!.documents.map((document) => [
         document.key,
         { value: model.parsePublishedBackground(document.value), revision: document.revision },
+      ]),
+    ),
+    creatures!.documents.map((document) => document.value),
+    new Map(
+      publishedCreatures!.documents.map((document) => [
+        document.key,
+        { value: model.parsePublishedCreature(document.value), revision: document.revision },
       ]),
     ),
   );
@@ -1074,6 +1086,117 @@ void test(
     // Hearth Warden's origin feat is this campaign's Hearthborn.
     const warden = await evaluate({ background: "hb.hearth-warden" });
     assert.ok(warden.sheet["feats"].some((feat: { id: string }) => feat.id === "hb.hearthborn"));
+  },
+);
+
+void test(
+  "an article shows stat blocks whole, and a hidden creature only to the DM",
+  { skip: !enabled },
+  async () => {
+    const importer = await connect(dm, dmCsrf, "dnd-homebrew", {
+      contract: "codex.import-adapter",
+      own: true,
+    });
+    const preview = await importer("preview", {
+      contractVersion: "import-preview.v1",
+      format: "dnd-homebrew",
+      document: homebrewCreatureSample,
+    });
+    assert.equal(preview.status, 200, JSON.stringify(preview.body));
+    const commit = await importer(
+      "commit",
+      { contractVersion: "import-commit.v1", token: preview.body.result.token },
+      "import-creatures",
+    );
+    assert.equal(commit.status, 200, JSON.stringify(commit.body));
+    assert.equal(await publish(), 2, "the visible creature and the metadata");
+    const stored = JSON.stringify((await all("homebrew_published_creatures")).documents);
+    assert.match(stored, /Elder Mire Lantern/u);
+    assert.doesNotMatch(stored, /clockwork-heron/u);
+
+    await jsonResponse(
+      await dm.post("/api/campaign/transactions", {
+        headers: { "X-Codex-CSRF": dmCsrf },
+        data: {
+          contractVersion: "campaign-mutation.v1",
+          mutations: [
+            {
+              operation: "put",
+              collection: "creatures",
+              key: "marsh-folk",
+              expectedRevision: 0,
+              value: {
+                id: "marsh-folk",
+                name: "Marsh folk",
+                visibility: "public",
+                description: [
+                  "Lights drift over the reeds at dusk.",
+                  "![[Elder Mire Lantern|monster:hb.mire-lanterns.elder]]",
+                  "![[Goblin Warrior|monster:goblin-warrior]]",
+                  "![[Clockwork Heron|monster:hb.clockwork-heron.clockwork-heron]]",
+                ].join("\n\n"),
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const { chromium } = await import("playwright");
+    const shots = process.env.HOMEBREW_SHOTS;
+    const origin = (await dm.get("/api/health")).url().replace("/api/health", "");
+    const browser = await chromium.launch();
+    try {
+      const errors: string[] = [];
+      const open = async (request: APIRequestContext) => {
+        const page = await (
+          await browser.newContext({
+            storageState: await request.storageState(),
+            viewport: { width: 1360, height: 950 },
+          })
+        ).newPage();
+        page.on("pageerror", (error) => errors.push(error.message));
+        return page;
+      };
+      const page = await open(dm);
+      await page.goto(`${origin}/creatures/marsh-folk`);
+      const cards = page.locator("codex-addon-rule-card section");
+      await cards.nth(2).waitFor();
+      assert.deepEqual(await cards.locator("h3").allInnerTexts(), [
+        "Elder Mire Lantern",
+        "Goblin Warrior",
+        "Clockwork Heron",
+      ]);
+      await cards.nth(2).getByText("Hidden", { exact: true }).waitFor();
+      if (shots)
+        await page.screenshot({ path: `${shots}/creature-article-dm.png`, fullPage: true });
+      // The hidden one leads the DM to its draft.
+      await cards.nth(2).getByRole("link", { name: "Clockwork Heron" }).click();
+      await page.locator(".hb-stat-block").first().waitFor();
+      assert.equal(await page.locator('input[name="name"]').inputValue(), "Clockwork Heron");
+      if (shots) await page.screenshot({ path: `${shots}/creature-editor.png`, fullPage: true });
+
+      const reader = await open(player);
+      await reader.goto(`${origin}/creatures/marsh-folk`);
+      const shown = reader.locator("codex-addon-rule-card section");
+      await shown.nth(1).waitFor();
+      await reader.waitForLoadState("networkidle");
+      assert.deepEqual(await shown.locator("h3").allInnerTexts(), [
+        "Elder Mire Lantern",
+        "Goblin Warrior",
+      ]);
+      assert.equal(await reader.getByText("Clockwork Heron").count(), 0);
+      if (shots)
+        await reader.screenshot({ path: `${shots}/creature-article-player.png`, fullPage: true });
+      // The Compendium lists the creature's stat blocks together.
+      await shown.first().getByRole("link", { name: "Elder Mire Lantern" }).click();
+      await reader.getByText("Mire Lantern", { exact: true }).first().waitFor();
+      await reader.getByText("Mire Lanterns", { exact: true }).first().waitFor();
+      if (shots)
+        await reader.screenshot({ path: `${shots}/creature-compendium.png`, fullPage: true });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
   },
 );
 

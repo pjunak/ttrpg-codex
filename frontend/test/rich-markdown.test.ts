@@ -47,6 +47,22 @@ describe("formatted Markdown editing", () => {
     expect(parseCampaignMarkdown(output).tokens.some((token) => token.type === "table")).toBe(true);
   });
 
+  it("keeps an entry shown whole as one block of its own", () => {
+    const source = "Guards wait here.\n![[Goblins|monster:goblin-warrior]]\n\nThey are bored.";
+    const parsed = parseRichMarkdown(source);
+    expect(parsed.doc.children.map((node) => node.type.name)).toEqual([
+      "paragraph",
+      "embed",
+      "paragraph",
+    ]);
+    expect(serializeRichMarkdown(parsed.doc)).toBe(
+      "Guards wait here.\n\n![[Goblins|monster:goblin-warrior]]\n\nThey are bored.",
+    );
+    // In a sentence, or without an entry to show, the words stay as written.
+    for (const plain of ["See ![[Goblins|monster:goblin-warrior]] here", "![[map.png]]"])
+      expect(parseRichMarkdown(plain).doc.firstChild?.type.name).toBe("paragraph");
+  });
+
   it("keeps unsafe and unknown HTML inert instead of turning it into editor DOM", () => {
     const parsed = parseRichMarkdown(
       'Hello <span onclick="alert(1)">world</span> [bad](javascript:alert) ![bad](javascript:alert)',

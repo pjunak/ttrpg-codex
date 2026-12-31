@@ -22,6 +22,8 @@ export interface HomebrewModel {
     publishedSpecies: Map<string, unknown>,
     backgrounds: unknown[],
     publishedBackgrounds: Map<string, unknown>,
+    creatures: unknown[],
+    publishedCreatures: Map<string, unknown>,
   ): {
     problems: unknown[];
     mutations: {
@@ -38,6 +40,7 @@ export interface HomebrewModel {
   parsePublishedSpell(value: unknown): unknown;
   parsePublishedSpecies(value: unknown): unknown;
   parsePublishedBackground(value: unknown): unknown;
+  parsePublishedCreature(value: unknown): unknown;
 }
 
 /** The files of a package ZIP by name. */
@@ -849,6 +852,101 @@ export const homebrewBackgroundSample = {
         languages: ["dwarvish"],
       },
       text: "You tended the common hearth of a mountain hold, where every traveler was fed and every quarrel settled by the fire.",
+    },
+  ],
+};
+
+/** A creature with two stat blocks players see, and one only the DM does: sample-creatures.json. */
+export const homebrewCreatureSample = {
+  format: "dnd-homebrew",
+  schemaVersion: 1,
+  mode: "merge",
+  sets: [],
+  items: [],
+  creatures: [
+    {
+      id: "mire-lanterns",
+      name: "Mire Lanterns",
+      playerVisible: true,
+      blocks: [
+        {
+          id: "mire-lantern",
+          name: "Mire Lantern",
+          size: "Small",
+          creatureType: "Fey",
+          alignment: "Chaotic Neutral",
+          ac: 13,
+          hp: "10 (3d6)",
+          speed: "5 ft., Fly 30 ft. (hover)",
+          cr: "1/4",
+          stats: {
+            STR: 4,
+            DEX: 16,
+            CON: 10,
+            INT: 9,
+            WIS: 12,
+            CHA: 13,
+          },
+          skills: "Stealth +5",
+          resistances: "Lightning",
+          immunities: "Poison; Poisoned, Prone",
+          senses: "Darkvision 60 ft.; Passive Perception 11",
+          languages: "Sylvan",
+          text: "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage.",
+        },
+        {
+          id: "elder",
+          name: "Elder Mire Lantern",
+          size: "Small",
+          creatureType: "Fey",
+          alignment: "Chaotic Neutral",
+          ac: 15,
+          hp: "45 (10d6 + 10)",
+          speed: "5 ft., Fly 30 ft. (hover)",
+          cr: "3",
+          stats: {
+            STR: 4,
+            DEX: 16,
+            CON: 12,
+            INT: 9,
+            WIS: 13,
+            CHA: 16,
+          },
+          skills: "Stealth +5",
+          resistances: "Lightning",
+          immunities: "Poison; Poisoned, Prone",
+          senses: "Darkvision 60 ft.; Passive Perception 11",
+          languages: "Sylvan",
+          text: "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage.\n\n**Drowning Light (Recharge 5–6).** *Wisdom Saving Throw:* DC 13, each creature in a 15-foot Cone. *Failure:* The target has the Charmed condition until the end of its next turn.",
+          savingThrows: "Dex +5, Wis +3",
+        },
+      ],
+    },
+    {
+      id: "clockwork-heron",
+      name: "Clockwork Heron",
+      blocks: [
+        {
+          id: "clockwork-heron",
+          name: "Clockwork Heron",
+          size: "Large",
+          creatureType: "Construct",
+          alignment: "Unaligned",
+          ac: 16,
+          hp: "52 (7d10 + 14)",
+          speed: "40 ft.",
+          cr: "2",
+          stats: {
+            STR: 16,
+            DEX: 12,
+            CON: 14,
+            INT: 3,
+            WIS: 10,
+            CHA: 1,
+          },
+          text: "### Actions\n\n**Beak.** *Melee Attack Roll:* +5, reach 10 ft. *Hit:* 12 (2d8 + 3) Piercing damage.",
+        },
+      ],
     },
   ],
 };

@@ -31,7 +31,8 @@ References in facts and text open their own card over it. Saved sources do not
 change this; the card shows the current entry. The card is requested on first
 hover, focus or open and cached for the view. Without a card
 the panel shows the resolve description. Once the reference resolves, the
-panel's title links to the full entry.
+panel's title links to the full entry. An article shows the same card in place
+with [`![[Label|kind:id]]`](EDITOR_BROWSING.md#campaign-links-and-article-outlines).
 
 ## Interaction
 

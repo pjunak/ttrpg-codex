@@ -44,14 +44,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.
-- **Homebrew monsters and a Creatures page** `addon-dnd-homebrew`,
-  `ttrpg-codex` — Follow the SRD's shape: one entry per creature with one or
-  more complete stat blocks (Goblins: Minion, Warrior, Boss). Every variant is
-  a full block; a new one can start as a copy. Entries start as hidden drafts,
-  are revealed whole and can be shown inside any article. The host's page
-  holds the readable lore of creatures and peoples and may point to a stat
-  block. The Compendium shows the SRD's groups the same way; its records lack
-  the group today.
 - **Source-text book spot-check** `addon-dnd-2024-books` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
