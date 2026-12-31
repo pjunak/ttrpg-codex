@@ -69,14 +69,36 @@ jobs:
       - run: go mod download -modfile=go.tools.mod
       - run: go run ./tools/check.go workflows
       - run: go run ./tools/check.go vuln
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run check:host
+
+  # The browser half of `npm run check`. It takes longer than all other checks
+  # together, so it runs beside them in two parts.
+  browser:
+    name: Browser tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm --workspace @ttrpg-codex/frontend run build
+      - run: node --test --test-concurrency=4 --test-shard=${{ matrix.shard }}/2 test/browser/*.browser.mts
+        working-directory: frontend
 
       - name: Preserve failed host browser traces
         if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: host-browser-traces
+          name: host-browser-traces-${{ matrix.shard }}
           path: frontend/test-results/traces/*.zip
           if-no-files-found: ignore
           retention-days: 14
@@ -91,7 +113,7 @@ jobs:
 
   build:
     name: Build image
-    needs: [test, resolve-targets]
+    needs: [test, browser, resolve-targets]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:

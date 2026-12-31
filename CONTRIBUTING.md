@@ -57,7 +57,8 @@ and, if needed, set a local password there with `-reset-passwords` (see
 | Command | What it runs |
 | --- | --- |
 | `npm run check:fast` | No-JavaScript source guard, strict types, typed Oxlint, Prettier, gofmt, `go vet`, Staticcheck |
-| `npm run check` | Fast checks, tool tests, frontend unit tests, browser tests, Go tests and selected race tests |
+| `npm run check:host` | Fast checks, tool tests, frontend unit tests, Go tests and selected race tests |
+| `npm run check` | `check:host`, then the browser tests |
 | `npm run format` / `go run ./tools/check.go format` | Format TypeScript/CSS/config and Go |
 | `npm run lint:fix` | Apply Oxlint fixes (review the diff) |
 | `npm run check:workflows` | actionlint, with ShellCheck from `PATH` |
@@ -122,7 +123,7 @@ and packages together.
 
 | Workflow | When | What |
 | --- | --- | --- |
-| Build and dispatch | Push to `main`, pull requests, manual | `npm run check`, image build and start-up check; on `main` also runs the installed add-on smoke test, then publishes the image and hands it to infra for both sites |
+| Build and dispatch | Push to `main`, pull requests, manual | `npm run check` with the browser tests in two parallel jobs, image build and start-up check; on `main` also runs the installed add-on smoke test, then publishes the image and hands it to infra for both sites |
 | Installed add-on smoke test | Before each deployment, manual | Latest published add-ons on this host |
 | Quality maintenance | Weekly, manual | npm audit, actionlint, Go vulnerabilities |
 | Secret scan | Push, pull request | Gitleaks |
