@@ -31,6 +31,7 @@ type Config struct {
 	CampaignHistory          CampaignHistory
 	CampaignEnums            CampaignEnums
 	CampaignEnumWriter       CampaignMutationAuthorizer
+	CampaignBundles          CampaignBundles
 	BackupBundles            BackupBundles
 	RecoveryPoints           RecoveryPoints
 	BackupAuthorizer         AdminAuthorizer
@@ -73,6 +74,7 @@ type server struct {
 	campaignHistory          CampaignHistory
 	campaignEnums            CampaignEnums
 	campaignEnumWriter       CampaignMutationAuthorizer
+	campaignBundles          CampaignBundles
 	backupBundles            BackupBundles
 	recoveryPoints           RecoveryPoints
 	backupAuthorizer         AdminAuthorizer
@@ -102,6 +104,7 @@ func New(config Config) (http.Handler, error) {
 		(config.CampaignMutations == nil) != (config.CampaignWriter == nil) ||
 		config.CampaignHistory != nil && config.CampaignWriter == nil ||
 		(config.CampaignEnums == nil) != (config.CampaignEnumWriter == nil) ||
+		config.CampaignBundles != nil && config.CampaignEnumWriter == nil ||
 		(config.BackupBundles == nil) != (config.BackupAuthorizer == nil) ||
 		config.RecoveryPoints != nil && config.Authentication == nil ||
 		(config.Media == nil) != (config.MediaAuthorizer == nil) ||
@@ -132,7 +135,8 @@ func New(config Config) (http.Handler, error) {
 		campaignMutations: config.CampaignMutations, campaignWriter: config.CampaignWriter,
 		campaignHistory: config.CampaignHistory,
 		campaignEnums:   config.CampaignEnums, campaignEnumWriter: config.CampaignEnumWriter,
-		backupBundles: config.BackupBundles, backupAuthorizer: config.BackupAuthorizer,
+		campaignBundles: config.CampaignBundles,
+		backupBundles:   config.BackupBundles, backupAuthorizer: config.BackupAuthorizer,
 		recoveryPoints: config.RecoveryPoints,
 		media:          config.Media, mediaAuthorizer: config.MediaAuthorizer,
 		vault: config.Vault, vaultAuthorizer: config.VaultAuthorizer,
@@ -165,6 +169,9 @@ func New(config Config) (http.Handler, error) {
 	}
 	if s.campaignData != nil || s.campaignMutations != nil || s.campaignEnums != nil {
 		s.registerCampaignRoutes(mux)
+	}
+	if s.campaignBundles != nil {
+		s.registerBundleRoutes(mux)
 	}
 	if s.backupBundles != nil {
 		s.registerBackupRoutes(mux)

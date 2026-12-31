@@ -5,7 +5,7 @@ import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import { browserAddonRouteHref } from "../addons/navigation.js";
 import { activeContributionLabel } from "../addons/contribution-label.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
-import { campaignPreparation } from "./campaign-preparation.js";
+import "./codex-bundle-import.js";
 import "./codex-hidden-entries.js";
 import "./codex-vault-batch.js";
 import { UiLocalizationController } from "./ui-localization.js";
@@ -23,6 +23,7 @@ export class CodexDmDashboard extends LitElement {
     campaign: { attribute: false },
     registry: { attribute: false },
     canManage: { attribute: false },
+    csrfToken: { attribute: false },
     health: { attribute: false },
     loading: { attribute: false },
     degraded: { attribute: false },
@@ -32,6 +33,7 @@ export class CodexDmDashboard extends LitElement {
   declare campaign: CampaignDataset | undefined;
   declare registry: BrowserContributionRegistry | undefined;
   declare canManage: boolean;
+  declare csrfToken: string;
   declare health: readonly DmAddonHealth[];
   declare loading: boolean;
   declare degraded: boolean;
@@ -46,6 +48,7 @@ export class CodexDmDashboard extends LitElement {
     this.campaign = undefined;
     this.registry = undefined;
     this.canManage = false;
+    this.csrfToken = "";
     this.health = [];
     this.loading = false;
     this.degraded = false;
@@ -173,12 +176,13 @@ export class CodexDmDashboard extends LitElement {
       </section>`;
   }
   #newEntries() {
-    if (this.campaign === undefined || campaignPreparation(this.campaign).reading === undefined)
-      return nothing;
+    if (this.campaign === undefined) return nothing;
     return html`<section class="dm-section" aria-labelledby="dm-batch-title">
         <h2 id="dm-batch-title">${this.#ui.t("batch.title")}</h2>
         <p class="dm-section-hint">${this.#ui.t("batch.intro")}</p>
         <codex-vault-batch .campaign=${this.campaign}></codex-vault-batch>
+        <codex-bundle-import .campaign=${this.campaign} .csrfToken=${this.csrfToken}
+          .addonNames=${new Map(this.health.map(({ id, name }) => [id, name || id]))}></codex-bundle-import>
       </section>`;
   }
   #hiddenContent() {

@@ -339,3 +339,46 @@ func TestPreviewKeepsLargeContributionNumbersExact(t *testing.T) {
 		t.Fatalf("contribution document was rounded: %s", received)
 	}
 }
+
+func TestHostPageCreatesEverythingHidden(t *testing.T) {
+	service, _, core, _, _ := setup(t)
+	owner := Owner{ActorID: "dm-session"}
+	bundle := `{"format":"ttrpg-codex-campaign-bundle","schemaVersion":1,"generatedAt":0,"records":{"characters":[
+		{"ref":"stranger","operation":"create","record":{"name":"Aria","visibility":"public"}},
+		{"ref":"member","operation":"create","record":{"name":"Bo","visibility":"dm","faction":"party"}}],
+		"locations":[{"ref":"mill","operation":"create","record":{"name":"Mill","visibility":"public"}}],
+		"relationships":[{"ref":"pair","operation":"create","record":{"source":{"$ref":"stranger"},"target":{"$ref":"member"},"type":"ally","visibility":"public"}}]}}`
+	review := preview(t, service, owner, bundle)
+	if _, err := service.Commit(context.Background(), owner, review.Token); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"Aria": "dm", "Bo": "public", "Mill": "dm", "": "public"}
+	stored := records(t, core)
+	if len(stored) != len(want) {
+		t.Fatalf("stored %d records", len(stored))
+	}
+	for _, record := range stored {
+		var value struct{ Name, Visibility string }
+		if err := json.Unmarshal(record.Value, &value); err != nil {
+			t.Fatal(err)
+		}
+		if value.Visibility != want[value.Name] {
+			t.Errorf("%q is %q, want %q", value.Name, value.Visibility, want[value.Name])
+		}
+	}
+}
+
+func TestRefusalNamesTheRecord(t *testing.T) {
+	service, _, _, _, _ := setup(t)
+	for broken, reason := range map[string]string{
+		strings.Replace(sampleBundle, `{"$ref":"secret-place"}`, `{"$ref":"nowhere"}`, 1): `new-hero: `,
+		strings.Replace(sampleBundle, `"ref":"new-hero"`, `"ref":"n"`, 1):                 `at '/records/characters/0/ref': `,
+	} {
+		_, err := service.Preview(context.Background(), Owner{ActorID: "dm-session"}, json.RawMessage(broken))
+		assertKind(t, err, workerrpc.KindValidationFailed)
+		var refusal *Refusal
+		if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.Error(), reason) {
+			t.Fatalf("refusal = %v", err)
+		}
+	}
+}

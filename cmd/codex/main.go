@@ -381,6 +381,7 @@ func composeHost(
 		CampaignHistory:          campaignHistory,
 		CampaignEnums:            campaignData,
 		CampaignEnumWriter:       httpapi.SessionCampaignDMAuthorizer(authentication),
+		CampaignBundles:          campaignImports,
 		BackupBundles:            backupBundles,
 		RecoveryPoints:           recoveryPoints,
 		BackupAuthorizer:         httpapi.SessionAdminAuthorizer(authentication),

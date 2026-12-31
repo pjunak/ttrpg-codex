@@ -20,7 +20,14 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
+// Owner is who reviews a bundle: a DM session, on the host's own page or in the
+// named add-on generation.
 type Owner struct{ ActorID, AddonID, Generation string }
+
+// hostPage reports whether the review runs on the host's own page, which
+// creates everything hidden.
+func (owner Owner) hostPage() bool { return owner.AddonID == "" }
+
 type Contributor interface {
 	PrepareCampaignContribution(context.Context, workerrpc.Actor, string, string, json.RawMessage) (addondatastore.Transaction, error)
 }
@@ -98,6 +105,18 @@ func New(ctx context.Context, db *sql.DB, core campaigndata.Repository, addons *
 func problem(kind, message string) error {
 	return workerrpc.NewRPCError(workerrpc.JSONRPCApplication, kind, message, false, nil)
 }
+
+// Refusal is a bundle the DM has to correct, with what is wrong in it.
+type Refusal struct {
+	Reason error
+	rpc    error
+}
+
+func (refusal *Refusal) Error() string   { return refusal.Reason.Error() }
+func (refusal *Refusal) Unwrap() []error { return []error{refusal.rpc, refusal.Reason} }
+func refuse(message string, reason error) error {
+	return &Refusal{Reason: reason, rpc: problem(workerrpc.KindValidationFailed, message)}
+}
 func (service *Service) Preview(ctx context.Context, owner Owner, body json.RawMessage) (Preview, error) {
 	snapshot, err := service.core.Snapshot(ctx, true)
 	if err != nil {
@@ -105,7 +124,12 @@ func (service *Service) Preview(ctx context.Context, owner Owner, body json.RawM
 	}
 	requested, refs, contributions, err := service.prepareDocument(body, snapshot)
 	if err != nil {
-		return Preview{}, problem(workerrpc.KindValidationFailed, "The bundle has invalid records or references.")
+		return Preview{}, refuse("The bundle has invalid records or references.", err)
+	}
+	if owner.hostPage() {
+		if err := hide(requested); err != nil {
+			return Preview{}, err
+		}
 	}
 	at := service.now().UTC()
 	transaction := campaign.Transaction{ActorID: owner.ActorID}
@@ -113,7 +137,7 @@ func (service *Service) Preview(ctx context.Context, owner Owner, body json.RawM
 	if len(requested) > 0 {
 		transaction, candidate, err = campaigndata.PlanImport(snapshot, owner.ActorID, requested, at)
 		if err != nil {
-			return Preview{}, problem(workerrpc.KindValidationFailed, "The bundle violates campaign invariants.")
+			return Preview{}, refuse("The bundle violates campaign invariants.", err)
 		}
 	}
 	dm, public, err := campaigndata.ImportViews(candidate)
@@ -271,8 +295,10 @@ func (service *Service) Commit(ctx context.Context, owner Owner, token string) (
 		return Receipt{}, err
 	}
 	err = unitofwork.Run(ctx, service.db, func(ctx context.Context, tx *sql.Tx) error {
-		if err := guardGeneration(ctx, tx, owner.AddonID, owner.Generation); err != nil {
-			return err
+		if !owner.hostPage() {
+			if err := guardGeneration(ctx, tx, owner.AddonID, owner.Generation); err != nil {
+				return err
+			}
 		}
 		for _, state := range retained.states {
 			var revision int64

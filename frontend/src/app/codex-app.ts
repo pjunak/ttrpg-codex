@@ -443,6 +443,7 @@ export class CodexApp extends LitElement {
     switch (this.route.kind) {
       case "dm":
         return html`<codex-dm-dashboard .campaign=${campaign} .canManage=${session.canManage}
+          .csrfToken=${session.auth?.authenticated ? session.auth.csrfToken : ""}
           .registry=${registry} .health=${this.#addons.health}
           .loading=${addons.state === "loading"}
           .degraded=${addons.state === "degraded" || (addons.state === "ready" && addons.failures > 0)}

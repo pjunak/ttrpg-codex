@@ -8,9 +8,14 @@
 
 ## Ownership and scope
 
-The host owns the campaign-bundle importer. DM Tools owns the visible Import
-Center and discovers it through the existing `codex.import-adapter` service
-handle. Add-ons cannot acquire arbitrary core mutation authority.
+The host owns the campaign-bundle importer and its page, a part of the DM page
+that uses `POST /api/campaign/bundles/{preview,commit,cancel}`. A bundle created
+there starts hidden, whatever visibility it states: the DM reveals entries when
+the party learns of them ([ADR-0010](0010-one-record-revealed-whole.md)). Party
+members, which cannot be hidden, are the exception. DM Tools' Import Center
+reaches the same importer through the existing `codex.import-adapter` service
+handle and keeps the stated visibility. Add-ons cannot acquire arbitrary core
+mutation authority.
 
 The reserved provider ID `codex-core` advertises adapter version 3.0.0 to
 authenticated DM browser consumers declaring a compatible, cardinality-many
@@ -42,8 +47,8 @@ It lists direct and derived changes, final IDs, complete resulting DM/player
 values and expiry. Read the prose: visibility projection cannot detect secrets
 embedded in otherwise public text.
 
-The host retains the exact plan for 15 minutes, bound to the session, Import
-Center add-on and activation generation. Limits are 128 pending plans, an
+The host retains the exact plan for 15 minutes, bound to the session and, when
+an add-on asked for it, to that add-on and its activation generation. Limits are 128 pending plans, an
 8 MiB review and 32 MiB of aggregate retained review size. Preview does not write
 campaign records. Cancellation discards a known token; abandoned requests expire.
 

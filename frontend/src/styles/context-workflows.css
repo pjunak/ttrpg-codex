@@ -145,6 +145,7 @@
 codex-vault-setup,
 codex-vault-picker,
 codex-vault-batch,
+codex-bundle-import,
 codex-vault-note {
   display: block;
   min-width: 0;
@@ -255,7 +256,8 @@ codex-vault-note {
   align-items: center;
   gap: var(--space-2);
 }
-codex-vault-batch {
+codex-vault-batch,
+codex-bundle-import {
   margin-bottom: var(--space-3);
 }
 .vault-batch-pick {

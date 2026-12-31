@@ -44,15 +44,10 @@ not obvious. Move an entry between sections instead of duplicating it.
 - **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
   through the SDK, then use it in Character Sheets, the Compendium and
   Homebrew.
-- **Create many entries at once** `ttrpg-codex`, `addon-dnd-homebrew` — Move
-  bulk creation from DM Tools into the host: tick several vault notes in the
-  note tree, or choose a campaign bundle file, check one review table and
-  create everything hidden in one transaction. Reuse the bundle importer
-  ([ADR-0001](decisions/0001-campaign-bundle-imports.md)). The site remembers
-  which note each entry came from, so nobody pastes twenty `site` lines.
-- **Retire DM Tools** `addon-dm-tools`, `ttrpg-codex` — After the entry above:
-  the planner, map panel and overview are replaced by the vault. Remove them
-  from the host's tests and docs and archive the repository.
+- **Retire DM Tools** `addon-dm-tools`, `ttrpg-codex` — The planner, map panel
+  and overview are replaced by the vault, and the Import Center by **Create
+  several entries** on the DM page. Remove them from the host's tests and docs
+  and archive the repository.
 - **Homebrew monsters and a Creatures page** `addon-dnd-homebrew`,
   `ttrpg-codex` — Follow the SRD's shape: one entry per creature with one or
   more complete stat blocks (Goblins: Minion, Warrior, Boss). Every variant is

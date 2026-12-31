@@ -853,6 +853,103 @@ void test("the DM creates several hidden entries from notes at once", async (t) 
   );
 });
 
+void test("the DM creates hidden entries from a campaign file after seeing them", async (t) => {
+  const dm = await open(t, "dm");
+  await dm.page.goto("/dm");
+  const file = dm.page.locator("codex-bundle-import");
+  await file.getByRole("button", { name: "From a campaign file", exact: true }).click();
+  const choose = async (location: string) =>
+    file.getByLabel("Campaign file", { exact: true }).setInputFiles({
+      name: "bundle.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          format: "ttrpg-codex-campaign-bundle",
+          schemaVersion: 1,
+          generatedAt: 0,
+          records: {
+            characters: [
+              {
+                ref: "keeper",
+                operation: "create",
+                record: {
+                  name: "Bundle keeper",
+                  visibility: "public",
+                  description: "<img src=x onerror=alert(1)> Keeps the *gate*.",
+                  location: { $ref: location },
+                },
+              },
+            ],
+            locations: [
+              {
+                ref: "gate",
+                operation: "create",
+                record: { name: "Bundle gate", visibility: "public" },
+              },
+            ],
+            relationships: [
+              {
+                ref: "duty",
+                operation: "create",
+                record: {
+                  source: { $ref: "keeper" },
+                  target: { $ref: "gate" },
+                  type: "mission",
+                  label: "Guards it",
+                  visibility: "public",
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    });
+  await choose("nowhere");
+  await file.getByText(/The file cannot be used: keeper: .*nowhere/u).waitFor();
+  await choose("gate");
+  const row = file.locator(".vault-batch > li", { hasText: "Bundle keeper" });
+  await row.locator("summary").click();
+  await row.getByText("Current location: Bundle gate", { exact: true }).waitFor();
+  await row.getByText("Keeps the gate.").waitFor();
+  assert.equal(await row.locator("img").count(), 0);
+  await file
+    .locator(".vault-batch > li", { hasText: "Bundle keeper → Bundle gate" })
+    .getByText("· Guards it")
+    .waitFor();
+  for (const width of [390, 1440]) {
+    await dm.page.setViewportSize({ width, height: 844 });
+    assert.equal(
+      await dm.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      false,
+    );
+    if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+      await dm.page.screenshot({
+        path: resolve(output, `bundle-review-${width}.png`),
+        fullPage: true,
+      });
+  }
+  await file.getByRole("button", { name: "Create it all", exact: true }).click();
+  await file.getByText("3 entries were saved.", { exact: true }).waitFor();
+  const { collections } = await jsonResponse(await admin.get("/api/campaign"));
+  const saved = collections
+    .flatMap(({ records }: any) => records)
+    .filter(({ value }: any) => String(value.name).startsWith("Bundle "));
+  assert.deepEqual(
+    saved.map(({ value }: any) => value.visibility),
+    ["dm", "dm"],
+  );
+  const player = await open(t, "player");
+  assert.equal(
+    (
+      await player.client.post("/api/campaign/bundles/preview", {
+        headers: { "X-Codex-CSRF": csrf },
+        data: { contractVersion: "campaign-bundle-preview.v1", document: {} },
+      })
+    ).status(),
+    403,
+  );
+});
+
 void test("the DM's browser reads a vault folder on this computer and keeps it across visits", async (t) => {
   const dm = await open(t, "dm", false, false, async (page) => {
     // The folder dialog cannot be driven; the browser's private folder is the same kind of handle.

@@ -35,6 +35,8 @@ export interface CampaignWrites {
   readonly "entry-note": EntryNote;
   /** New hidden entries made from the DM's notes together. */
   readonly notes: readonly BatchEntry[];
+  /** A reviewed campaign bundle file, by the token of its review. */
+  readonly bundle: string;
   /** Hidden entries shown to the players together. */
   readonly reveal: readonly HiddenEntryKey[];
   /** An earlier version of an entry, or a deleted entry, put back. */

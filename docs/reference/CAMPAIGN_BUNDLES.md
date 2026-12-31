@@ -3,8 +3,10 @@
 A campaign bundle creates new characters, locations and relationships, and can
 carry a DM Tools planning document and D&D Homebrew drafts, in one reviewed
 import. Use it to bring prepared content into a campaign, whether written by
-hand or by an agent. The DM reviews the exact result in the Import Center and
-commits it as a single transaction; nothing is written before that.
+hand or by an agent. The DM reviews the exact result on the DM page and creates
+it as a single transaction; nothing is written before that. For notes already
+in Obsidian, [create entries from the notes](OBSIDIAN_VAULT.md#create-several-entries)
+instead.
 
 The [schema](../../internal/application/campaignimport/campaign-bundle.schema.json)
 is the authority for fields. [ADR-0001](../decisions/0001-campaign-bundle-imports.md)
@@ -17,8 +19,10 @@ A bundle **creates** characters, locations and relationships. It cannot update
 or delete core records, or create factions, mysteries, artifacts, events,
 settings, media or accounts. To change an existing record, edit it on the site.
 
-The Import Center page belongs to the DM Tools add-on, so a site needs DM Tools
-installed to import bundles. Bundles appear there as **Campaign bundle**.
+Choose the file on the DM page, under **Create several entries → From a
+campaign file**. There every new character and location starts hidden, whatever
+the file says, except party members, which cannot be hidden. The DM Tools
+add-on's Import Center takes the same files and keeps the written visibility.
 
 ## Workflow
 
@@ -30,14 +34,12 @@ installed to import bundles. Bundles appear there as **Campaign bundle**.
 3. Validate it against the schema with a JSON Schema draft 2020-12 validator.
    If it contains planning, run DM Tools' `go run ./cmd/check-plan bundle.json
    export.json`, which checks the planning document.
-4. In the Import Center, choose the file and read the preview: the reserved IDs,
-   and the DM view and player view of every record.
-5. Commit, or cancel and revise.
+4. On the DM page, choose the file and read what it creates.
+5. Create it all, or cancel and revise.
 
-Preview errors do not name the failing record: problems with the schema or
-references report *The bundle has invalid records or references*, and core
-rule violations report *The bundle violates campaign invariants*. Validating
-first saves guesswork.
+The DM page says what is wrong with a file and where: the place in the file, or
+the `ref` of a record with a wrong reference. The Import Center reports only that
+the bundle is invalid.
 
 ## Envelope
 
@@ -71,8 +73,7 @@ Every record entry has the same shape:
 - `operation` is always `create`.
 - `record` holds the record's fields. `visibility` is required on every record.
 
-The host chooses the final IDs during preview and shows them under
-**Reserved IDs and references**. Characters and locations receive random
+The host chooses the final IDs during preview. Characters and locations receive random
 48-character hexadecimal IDs; a relationship's ID comes from its source,
 target and type.
 
@@ -156,9 +157,8 @@ name the collection the field expects, and an `$id` record must exist.
 
 `public` records are visible to players; `dm` records are visible only to the
 DM, and players do not see relationships that involve them. Party characters
-must be public. The player view in the preview is the exact player projection,
-but it does not scan prose: a secret written into a public description is
-shown to players.
+must be public. Nothing scans prose: a secret written into a description is
+shown to players once the entry is visible.
 
 ## Campaign-defined values
 
@@ -224,9 +224,9 @@ and writes drafts; the DM publishes them from Homebrew afterwards.
 | Preview lifetime | 15 minutes, or until the server restarts |
 
 A changed campaign record or planning record between preview and commit
-cancels the commit; choose the file again for a fresh preview. If the commit
-reply is lost, **Check import result** reads the saved outcome without writing
-again.
+cancels the commit; choose the file again for a fresh preview. If the reply to
+the commit is lost, look at the hidden entries before trying again: the records
+are written either all or not at all.
 
 ## Example
 
@@ -373,5 +373,5 @@ relationship types.
 }
 ~~~
 
-Its preview lists five core creates and four planning creates. Players see the
-landing and both characters, but not the hollow or the relationship.
+It creates five campaign records and four planning records. Created on the DM
+page, all of them are hidden until the DM reveals them.

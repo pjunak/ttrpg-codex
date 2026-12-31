@@ -1385,7 +1385,27 @@
       "batch.invalid": "Nic se nezaložilo: „{name}“ obsahuje hodnotu, kterou nelze uložit.",
       "batch.invalidField": "Nic se nezaložilo: „{name}“, pole {field} nelze uložit tak, jak je v poznámce.",
       "batch.conflict": "Kampaň se během ukládání změnila, takže se nic nezaložilo. Zkontrolujte záznamy a zkuste to znovu.",
-      "batch.failed": "Nic se nezaložilo: {0}"
+      "batch.failed": "Nic se nezaložilo: {0}",
+      "batch.file": "Ze souboru kampaně",
+      "batch.fileHint": "Balíček kampaně: soubor JSON s připravenými postavami, místy a vztahy a s koncepty homebrew.",
+      "batch.fileGuide": "Jak jej napsat",
+      "batch.fileChoose": "Soubor kampaně",
+      "batch.fileReading": "Kontroluje se soubor…",
+      "batch.fileTooLarge": "Soubor je větší než 2 MB.",
+      "batch.fileInvalid": "Soubor nelze použít: {0}",
+      "batch.fileReview": "Zkontrolujte, co soubor založí.",
+      "batch.fileVisible": "Viditelné: členy družiny nelze skrýt.",
+      "batch.fileUpdate": "Změní, co je teď uložené.",
+      "batch.fileDelete": "Smaže, co je teď uložené.",
+      "batch.fileSave": "Založit vše",
+      "batch.fileSaved": {
+        "one": "Uložil se {n} záznam.",
+        "few": "Uložily se {n} záznamy.",
+        "many": "Uložilo se {n} záznamu.",
+        "other": "Uložilo se {n} záznamů."
+      },
+      "batch.fileExpired": "Kampaň se změnila nebo kontrola vypršela, takže se nic nezaložilo. Vyberte soubor znovu.",
+      "batch.fileUnknown": "Odpověď se ztratila, takže záznamy mohly i nemusely vzniknout. Než to zkusíte znovu, podívejte se na skryté záznamy: {0}"
     },
     "preview": {
       "preview.notice": "Náhled hráče — tato karta má hráčský přístup. Vaše DM karta zůstává přihlášená.",

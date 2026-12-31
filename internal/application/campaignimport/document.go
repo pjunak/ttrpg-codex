@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/pjunak/ttrpg-codex/internal/application/campaigndata"
 	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
@@ -71,7 +72,12 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 		return nil, nil, nil, err
 	}
 	if err = service.schema.Validate(value); err != nil {
-		return nil, nil, nil, err
+		// The first line only names the schema.
+		_, places, found := strings.Cut(err.Error(), "\n")
+		if !found {
+			return nil, nil, nil, err
+		}
+		return nil, nil, nil, errors.New(strings.TrimPrefix(places, "- "))
 	}
 	// Records and contributor documents are encoded again below; keep their
 	// numbers exact instead of rounding them through float64.
@@ -89,7 +95,7 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 				return nil, nil, nil, errors.New("bundle exceeds 128 core records")
 			}
 			if _, ok := refs[entry.Ref]; ok {
-				return nil, nil, nil, errors.New("duplicate local reference")
+				return nil, nil, nil, fmt.Errorf("two records use the ref %q", entry.Ref)
 			}
 			id, err := randomID()
 			if err != nil {
@@ -147,14 +153,14 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 			case campaign.Characters:
 				fields["id"] = refs[entry.Ref].ID
 				if err = set("location", campaign.Locations); err != nil {
-					return nil, nil, nil, err
+					return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 				}
 				if roles, ok := fields["locationRoles"].([]any); ok {
 					for _, role := range roles {
 						item := role.(map[string]any)
 						id, err := resolve(item["locationId"], campaign.Locations)
 						if err != nil {
-							return nil, nil, nil, err
+							return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 						}
 						item["locationId"] = id
 					}
@@ -162,13 +168,13 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 			case campaign.Locations:
 				fields["id"] = refs[entry.Ref].ID
 				if err = set("parentId", campaign.Locations); err != nil {
-					return nil, nil, nil, err
+					return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 				}
 				if connections, ok := fields["connections"].([]any); ok {
 					for i, item := range connections {
 						id, err := resolve(item, campaign.Locations)
 						if err != nil {
-							return nil, nil, nil, err
+							return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 						}
 						connections[i] = id
 					}
@@ -179,10 +185,10 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 					kind = target
 				}
 				if err = set("source", campaign.Characters); err != nil {
-					return nil, nil, nil, err
+					return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 				}
 				if err = set("target", kind); err != nil {
-					return nil, nil, nil, err
+					return nil, nil, nil, fmt.Errorf("%s: %w", entry.Ref, err)
 				}
 			}
 			body, err := json.Marshal(fields)
@@ -195,7 +201,7 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 			}
 			identity := string(collection) + "/" + key
 			if existing[identity] || keys[identity] {
-				return nil, nil, nil, errors.New("create would replace an existing or duplicate record")
+				return nil, nil, nil, fmt.Errorf("%s: it already exists", entry.Ref)
 			}
 			keys[identity] = true
 			ref := refs[entry.Ref]
@@ -218,6 +224,31 @@ func (service *Service) prepareDocument(body json.RawMessage, snapshot campaign.
 		input.AddonImports[i].Document = resolved.(map[string]any)
 	}
 	return mutations, mappings, input.AddonImports, nil
+}
+
+// hide makes new characters and locations start hidden, whatever the bundle
+// says. The party's characters stay visible, because they cannot be hidden.
+func hide(mutations []campaign.Mutation) error {
+	for index, mutation := range mutations {
+		if mutation.Collection == campaign.Relationships {
+			continue
+		}
+		var fields map[string]any
+		if err := jsonexact.DecodeValue(mutation.Value, &fields); err != nil {
+			return err
+		}
+		if mutation.Collection == campaign.Characters && fields["faction"] == "party" {
+			fields["visibility"] = string(campaign.VisibilityPublic)
+		} else {
+			fields["visibility"] = string(campaign.VisibilityDM)
+		}
+		body, err := json.Marshal(fields)
+		if err != nil {
+			return err
+		}
+		mutations[index].Value = body
+	}
+	return nil
 }
 
 func resolveContribution(value any, refs map[string]Reference) (any, error) {

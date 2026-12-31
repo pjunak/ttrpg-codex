@@ -111,10 +111,12 @@ services after reloads.
 
 ## Imports
 
-The DM page creates entries in bulk: vault notes become one ordinary campaign
-transaction prepared in the browser.
+The DM page creates entries in bulk. Vault notes become one ordinary campaign
+transaction prepared in the browser; a campaign bundle file is reviewed and
+written by the host's importer
+([ADR-0001](decisions/0001-campaign-bundle-imports.md)).
 
-DM Tools supplies the visible format-routed Import Center and a planning adapter
+DM Tools supplies a format-routed Import Center and a planning adapter
 through `codex.import-adapter` v2. Its worker retains the reviewed plan and
 commits guarded add-on mutations through host transactions. A host-owned
 campaign-bundle adapter v3 supplies scoped contributor v1 previews, atomic core

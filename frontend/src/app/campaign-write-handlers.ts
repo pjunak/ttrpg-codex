@@ -10,6 +10,7 @@ import {
   type CampaignMutationResult,
   type CampaignRestore,
 } from "../core/campaign-mutations.js";
+import { CampaignBundleHTTPError, commitBundle } from "../core/campaign-bundles.js";
 import type { MediaKind } from "../core/media.js";
 import {
   CampaignAppearanceEditError,
@@ -305,6 +306,18 @@ export const campaignWriteHandlers: CampaignWriteHandlers = {
       return conflictResponse(cause)
         ? failed(uiText("batch.conflict"), true)
         : failed(uiText("batch.failed", { "0": uiRequestError(cause) }));
+    },
+  },
+  bundle: {
+    manage: () => true,
+    async write(context, token) {
+      await commitBundle(token, context.csrfToken, context.signal);
+      return { results: [] };
+    },
+    failure(cause) {
+      return cause instanceof CampaignBundleHTTPError && cause.status < 500
+        ? failed(uiText("batch.fileExpired"), true)
+        : failed(uiText("batch.fileUnknown", { "0": uiRequestError(cause) }));
     },
   },
   reveal: {

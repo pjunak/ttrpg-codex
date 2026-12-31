@@ -1363,7 +1363,25 @@
       "batch.invalid": "Nothing was created: “{name}” contains a value that cannot be saved.",
       "batch.invalidField": "Nothing was created: {field} of “{name}” cannot be saved as it is in the note.",
       "batch.conflict": "The campaign changed while saving, so nothing was created. Check the entries and try again.",
-      "batch.failed": "Nothing was created: {0}"
+      "batch.failed": "Nothing was created: {0}",
+      "batch.file": "From a campaign file",
+      "batch.fileHint": "A campaign bundle: a JSON file with prepared characters, locations and relationships, and homebrew drafts.",
+      "batch.fileGuide": "How to write one",
+      "batch.fileChoose": "Campaign file",
+      "batch.fileReading": "Checking the file…",
+      "batch.fileTooLarge": "The file is larger than 2 MB.",
+      "batch.fileInvalid": "The file cannot be used: {0}",
+      "batch.fileReview": "Check what the file creates.",
+      "batch.fileVisible": "Visible: party members cannot be hidden.",
+      "batch.fileUpdate": "Changes what is saved now.",
+      "batch.fileDelete": "Deletes what is saved now.",
+      "batch.fileSave": "Create it all",
+      "batch.fileSaved": {
+        "one": "{n} entry was saved.",
+        "other": "{n} entries were saved."
+      },
+      "batch.fileExpired": "The campaign changed or the review expired, so nothing was created. Choose the file again.",
+      "batch.fileUnknown": "The answer was lost, so the entries may or may not have been created. Look at the hidden entries before trying again: {0}"
     },
     "preview": {
       "preview.notice": "Player preview — this tab has player access. Your DM tab remains signed in.",
