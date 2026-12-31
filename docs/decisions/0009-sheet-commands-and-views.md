@@ -90,8 +90,8 @@ The order, each step releasable on its own:
 2. The companion draws the view and fetches whole rules text by reference.
 3. Commands for authored play state; the companion stops editing raw inputs.
 4. Builder saves limited to `build`; the browser's play-state merge goes.
-5. Compact draws the view, panel by panel. Classic follows or is retired; the
-   owner decides when Compact is done.
+5. Classic is retired; Compact, now the only website layout, draws the view
+   panel by panel.
 6. The saved snapshot becomes the play view instead of the Engine's `Sheet`.
    This is the only step that changes the stored format, and it gets an
    upgrade like every format change.

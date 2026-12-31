@@ -15,17 +15,14 @@ export async function inventoryView(sheet: Locator): Promise<void> {
     .waitForFunction(
       () => !document.querySelector(".addon-dnd-character")?.hasAttribute("aria-busy"),
     );
-  const compact = (await sheet.getAttribute("data-layout")) === "compact";
-  await characterTab(sheet, compact ? "equipment" : "sheet");
-  if (compact) {
-    await sheet.locator('[data-focus-key="storage/open"]').click();
-    const groups = sheet.locator('[data-details-key="pack/containers"]');
-    if (
-      (await groups.count()) &&
-      !(await groups.evaluate((node) => (node as HTMLDetailsElement).open))
-    )
-      await groups.locator(":scope > summary").click();
-  }
+  await characterTab(sheet, "equipment");
+  await sheet.locator('[data-focus-key="storage/open"]').click();
+  const groups = sheet.locator('[data-details-key="pack/containers"]');
+  if (
+    (await groups.count()) &&
+    !(await groups.evaluate((node) => (node as HTMLDetailsElement).open))
+  )
+    await groups.locator(":scope > summary").click();
 }
 
 export async function equipmentView(sheet: Locator): Promise<void> {
@@ -35,10 +32,7 @@ export async function equipmentView(sheet: Locator): Promise<void> {
     .waitForFunction(
       () => !document.querySelector(".addon-dnd-character")?.hasAttribute("aria-busy"),
     );
-  await characterTab(
-    sheet,
-    (await sheet.getAttribute("data-layout")) === "compact" ? "equipment" : "sheet",
-  );
+  await characterTab(sheet, "equipment");
   const controls = sheet.locator('[data-details-key="equipment/controls"]');
   if (
     (await controls.count()) &&
@@ -47,36 +41,17 @@ export async function equipmentView(sheet: Locator): Promise<void> {
     await controls.locator(":scope > summary").click();
 }
 
-// Compact types the damage into the HP field; Classic uses its Damage form.
-export async function applyDamage(
-  sheet: Locator,
-  amount: number,
-  text: { damage: string; amount: string },
-): Promise<void> {
+// Damage is typed into the HP field.
+export async function applyDamage(sheet: Locator, amount: number): Promise<void> {
   await characterTab(sheet, "sheet");
-  if ((await sheet.getAttribute("data-layout")) === "compact") {
-    const hp = sheet.locator('[data-focus-key="vitals/current-hp"]');
-    await hp.fill("-" + amount);
-    await hp.press("Enter");
-    return;
-  }
-  await sheet.getByRole("button", { name: text.damage, exact: true }).click();
-  const damage = sheet.locator(".dse-hp-adjust");
-  await damage.getByLabel(text.amount, { exact: true }).fill(String(amount));
-  await damage.getByRole("button", { name: text.damage, exact: true }).click();
+  const hp = sheet.locator('[data-focus-key="vitals/current-hp"]');
+  await hp.fill("-" + amount);
+  await hp.press("Enter");
 }
 
-// Compact rests open a window that lists what returns; finishing applies it.
+// Rests open a window that lists what returns; finishing applies it.
 export async function takeRest(sheet: Locator, name: string): Promise<void> {
   await sheet.getByRole("button", { name, exact: true }).click();
   const finish = sheet.locator('dialog[open] [data-focus-key="rest/finish"]');
   if (await finish.count()) await finish.click();
-}
-
-export async function expandCharacterDetails(sheet: Locator): Promise<void> {
-  for (const details of await sheet
-    .locator('[data-details-key^="exploration/"], [data-details-key^="combat/"]')
-    .all())
-    if (!(await details.evaluate((node) => (node as HTMLDetailsElement).open)))
-      await details.locator(":scope > summary").click();
 }

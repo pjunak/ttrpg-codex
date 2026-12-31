@@ -620,33 +620,9 @@ void test(
     await page.waitForFunction(
       () => document.querySelector(".addon-dnd-character")!.getBoundingClientRect().width > 1120,
     );
-    const compactHeight = await sheet
-      .locator(".dse-cards")
-      .evaluate((element) => element.getBoundingClientRect().height);
     assert.equal(await sheet.getByRole("button", { name: /Export/ }).count(), 0);
     await sheet.locator("#dnd-tab-tools").click();
     await sheet.getByRole("button", { name: "Export character", exact: true }).waitFor();
-    await sheet.getByLabel("Sheet layout").selectOption("classic");
-    await sheet.locator("#dnd-tab-sheet").click();
-    assert.equal(await sheet.getAttribute("data-layout"), "classic");
-    const classicHeight = await sheet
-      .locator(".dse-cards")
-      .evaluate((element) => element.getBoundingClientRect().height);
-    assert.ok(compactHeight < classicHeight, JSON.stringify({ compactHeight, classicHeight }));
-    t.diagnostic(JSON.stringify({ compactHeight, classicHeight }));
-    await page.screenshot({ path: resolve(output, "classic-layout-1440.png"), fullPage: true });
-    await page.setViewportSize({ width: 390, height: 1000 });
-    await page.waitForFunction(
-      () => (document.querySelector(".campaign-sidebar")?.getBoundingClientRect().right ?? 0) <= 1,
-    );
-    assert.ok(
-      await sheet.evaluate(
-        (element) =>
-          element.scrollWidth <= document.documentElement.clientWidth &&
-          element.getBoundingClientRect().width <= 1120,
-      ),
-    );
-    await page.screenshot({ path: resolve(output, "autosave-classic-390.png"), fullPage: true });
     await sheet.locator("#dnd-tab-tools").click();
     await sheet.getByRole("button", { name: "Import character", exact: true }).click();
     const current = await call("load", {}),

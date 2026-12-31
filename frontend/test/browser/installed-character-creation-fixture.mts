@@ -1,5 +1,5 @@
-import { equipmentView } from "./installed-character-navigation-fixture.mts";
-import { expandCharacterDetails, takeRest } from "./installed-character-navigation-fixture.mts";
+import { characterTab, equipmentView } from "./installed-character-navigation-fixture.mts";
+import { takeRest } from "./installed-character-navigation-fixture.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resolve } from "node:path";
@@ -38,7 +38,6 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
               species: "Druh",
               background: "Zázemí",
               add: "Přidat povolání",
-              layout: "Rozložení deníku",
               saved: /^Uloženo$/,
               long: "Dlouhý odpočinek",
             }
@@ -47,7 +46,6 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
               species: "Species",
               background: "Background",
               add: "Add class",
-              layout: "Sheet layout",
               saved: /^Saved$/,
               long: "Long rest",
             };
@@ -86,6 +84,11 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
           "true",
           "An empty sheet opens directly in Builder",
         );
+        if (!wizard) {
+          await sheet.locator("#dnd-tab-sheet").click();
+          await sheet.getByRole("button", { name: "Open Builder", exact: true }).click();
+          await sheet.locator("#dnd-builder-tab-character").waitFor();
+        }
         if (wizard) {
           await sheet.getByLabel(text.method, { exact: true }).selectOption("array");
           await settled();
@@ -224,19 +227,15 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
             .count(),
           wizard ? 0 : 1,
         );
-        await sheet.locator("#dnd-tab-tools").click();
-        await sheet
-          .getByLabel(text.layout, { exact: true })
-          .selectOption(wizard ? "classic" : "compact");
         await sheet.locator("#dnd-tab-combat").click();
-        await expandCharacterDetails(sheet);
         await takeRest(sheet, text.long);
         stored = await settled();
         assert.ok(stored.state.inputs.play.hp > 0);
         assert.equal(stored.state.inputs.play.hp, stored.state.projection.sheet.derived.maxHp);
         if (wizard) {
           await sheet.locator("#dnd-tab-spells").click();
-          await sheet.getByText("Spravovat kouzla", { exact: true }).click();
+          const prepare = sheet.locator('[data-focus-key="spells/prepare"]');
+          await prepare.click();
           const prepared = target(sheet, "prepared:wizard");
           await prepared.locator("summary").click();
           const spell = prepared.getByRole("checkbox", { name: "Magic Missile", exact: true });
@@ -247,7 +246,7 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
           assert.equal(
             await spell.isVisible(),
             true,
-            "Manage spells stays open after preparing a spell",
+            "The window stays open after preparing a spell",
           );
           assert.equal(await spell.evaluate((node) => node === document.activeElement), true);
           assert.equal(await prepared.getByRole("searchbox").inputValue(), "Magic");
@@ -263,6 +262,7 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
           );
           await spell.press("Space");
           stored = await settled();
+          await characterTab(sheet, "spells");
           const slot = stored.evaluation.spellOptions.classes.find(
             (row: Row) => row.classId === "wizard",
           ).castSlots["magic-missile"][0];
@@ -286,16 +286,16 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
           stored = await settled();
           assert.equal(stored.state.inputs.play.resourceUses[charge], 1);
           await sheet.locator("#dnd-tab-combat").click();
-          await expandCharacterDetails(sheet);
           await takeRest(sheet, text.long);
           stored = await settled();
           assert.equal(stored.state.inputs.play.resourceUses[slot], 0);
           assert.equal(stored.state.inputs.play.resourceUses[charge], 0);
           await sheet.locator("#dnd-tab-spells").click();
+          await prepare.click();
           assert.equal(
             await prepared.getByRole("searchbox").inputValue(),
             "Magic",
-            "Returning to Spells retains its local filters",
+            "Reopening the window retains its filters",
           );
           assert.equal(await spell.isVisible(), true);
           await page.screenshot({
@@ -348,7 +348,6 @@ export function registerCharacterCreationTests(enabled: boolean, fixture: () => 
         await page.waitForFunction(
           () => !document.querySelector(".addon-dnd-character")?.hasAttribute("aria-busy"),
         );
-        assert.equal(await sheet.getAttribute("data-layout"), wizard ? "classic" : "compact");
         assert.equal(await sheet.getByLabel("GP", { exact: true }).inputValue(), "19");
         const reloaded = await read();
         assert.deepEqual(reloaded.state, stored.state);

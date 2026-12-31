@@ -146,13 +146,6 @@ for (const role of ["dm", "player"])
       const sheet = page.locator(".addon-dnd-character");
       await sheet.locator("#dnd-tab-tools").click();
       assert.match(await sheet.innerText(), /Compatible rules are unavailable/);
-      assert.equal(
-        await sheet.getByRole("combobox", { name: "Sheet layout", exact: true }).isEnabled(),
-        true,
-      );
-      await sheet
-        .getByRole("combobox", { name: "Sheet layout", exact: true })
-        .selectOption("classic");
       assert.equal(await unloadBlocked(page), false);
       await sheet.locator("#dnd-tab-builder").click();
       const species = sheet.getByRole("combobox", { name: "Species", exact: true });
@@ -213,10 +206,6 @@ for (const role of ["dm", "player"])
       await page.reload();
       await page.locator("#character-view-addons").click();
       await sheet.locator("#dnd-tab-tools").click();
-      assert.equal(
-        await sheet.getByRole("combobox", { name: "Sheet layout", exact: true }).inputValue(),
-        "classic",
-      );
       assert.equal(await sheet.locator("#dnd-tab-notes").count(), 0);
       assert.equal(
         await sheet.getByRole("button", { name: /Save new revision|Review build changes/ }).count(),

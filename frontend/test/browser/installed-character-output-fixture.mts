@@ -1,5 +1,5 @@
 import { applyDamage, equipmentView, takeRest } from "./installed-character-navigation-fixture.mts";
-import { expandCharacterDetails } from "./installed-character-navigation-fixture.mts";
+import {} from "./installed-character-navigation-fixture.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
@@ -16,9 +16,6 @@ const messages = (locale: string) =>
     ? {
         saved: /^Uloženo$/,
         add: "Přidat úroveň",
-        shield: "Štít",
-        damage: "Poškození",
-        amount: "Množství",
         cast: "Seslat",
         short: "Krátký odpočinek",
         long: "Dlouhý odpočinek",
@@ -36,14 +33,10 @@ const messages = (locale: string) =>
         spells: "Kouzla",
         currency: "Měna",
         level: "Úroveň 2: Fighter",
-        layout: "Rozložení deníku",
       }
     : {
         saved: /^Saved$/,
         add: "Add level",
-        shield: "Shield",
-        damage: "Damage",
-        amount: "Amount",
         // A substring of the row's only button, so the published Sheets
         // release ("Cast granted spell") and newer builds ("Cast") both match.
         cast: "Cast",
@@ -63,7 +56,6 @@ const messages = (locale: string) =>
         spells: "Spells",
         currency: "Currency",
         level: "Level 2: Fighter",
-        layout: "Sheet layout",
       };
 
 async function waitForImportFocus(sheet: Locator): Promise<void> {
@@ -187,11 +179,6 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
           await status.filter({ hasText: text.saved }).waitFor();
           return read();
         };
-        if (locale === "cs") {
-          await sheet.locator("#dnd-tab-tools").click();
-          await sheet.getByLabel(text.layout, { exact: true }).selectOption("classic");
-          await sheet.locator("#dnd-tab-builder").click();
-        }
         await sheet.locator("#dnd-builder-tab-fighter").click();
         await sheet.getByRole("button", { name: text.add, exact: true }).click();
         let next = await settled();
@@ -201,17 +188,9 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
           next.state.projection.sheet.derived.maxHp > stored.state.projection.sheet.derived.maxHp,
         );
         await equipmentView(sheet);
-        if ((await sheet.getAttribute("data-layout")) === "compact") {
-          // Compact lists worn and held items in one list; a hand line picks what it holds.
-          await sheet.locator('[data-focus-key="worn/pick/off"]').click();
-          await sheet.locator('[data-focus-key="worn/pick/off/travel-shield"]').click();
-        } else {
-          await sheet.getByRole("button", { name: "+ " + text.shield, exact: true }).click();
-          await sheet
-            .getByRole("dialog")
-            .getByRole("button", { name: "Travel Shield", exact: true })
-            .click();
-        }
+        // Worn and held items share one list; a hand line picks what it holds.
+        await sheet.locator('[data-focus-key="worn/pick/off"]').click();
+        await sheet.locator('[data-focus-key="worn/pick/off/travel-shield"]').click();
         await settled();
         for (const [coin, value] of [
           ["GP", "37"],
@@ -220,7 +199,7 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
           await sheet.getByLabel(coin!, { exact: true }).fill(value!);
           await settled();
         }
-        await applyDamage(sheet, 2, text);
+        await applyDamage(sheet, 2);
         next = await settled();
         assert.equal(next.state.inputs.play.hp, stored.state.inputs.play.hp - 2);
         await sheet.locator("#dnd-tab-spells").click();
@@ -239,7 +218,6 @@ export function registerCharacterOutputTests(enabled: boolean, fixture: () => Fi
           fullPage: true,
         });
         await sheet.locator("#dnd-tab-combat").click();
-        await expandCharacterDetails(sheet);
         await takeRest(sheet, text.short);
         next = await settled();
         assert.equal(next.state.inputs.play.resourceUses[free], 1);
