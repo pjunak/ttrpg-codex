@@ -21,7 +21,7 @@ const raised = (damage: string, bonus: number): string => {
 
 export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture): void {
   void test(
-    "a Compendium +1 weapon and +2 shield add their bonus on the sheet",
+    "Compendium magic weapons and shields count on the sheet, and a named one says what is left",
     { skip: !enabled, timeout: 120000 },
     async (t) => {
       const f = fixture(),
@@ -56,6 +56,12 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
           name: "Shield, +1, +2, or +3",
           bonus: 2,
         }),
+        // A named weapon whose extra damage is only in its text.
+        item("flame", "magic-item", "flame-tongue", {
+          name: "Flame Tongue",
+          baseItemId: "shortsword",
+          location: "carried",
+        }),
       ];
       const magic = await save(f, key, input, plain.revision, "magic");
       const before = plain.state.projection.sheet,
@@ -89,6 +95,22 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
       );
       if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
         await page.screenshot({ path: resolve(f.output, "magic-gear.png") });
+
+      input.play.inventory = [
+        {
+          ...input.play.inventory.find((entry: { id: string }) => entry.id === "flame")!,
+          location: "equipped",
+        },
+      ];
+      const flame = await save(f, key, input, magic.revision, "flame");
+      assert.equal(row(flame.state.projection.sheet, "flame").ref, "shortsword");
+      const equipment = await openSheet(t, f, key, "en", "equipment");
+      await equipment.sheet.locator('[data-focus-key^="storage/open"]').first().click();
+      const backpack = equipment.sheet.getByRole("dialog");
+      await backpack.locator('.dsc-bp-row[data-item="flame"] .dsc-bp-name').click();
+      await backpack.getByText("The sheet does not calculate everything this item does").waitFor();
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await equipment.page.screenshot({ path: resolve(f.output, "magic-gear-note.png") });
     },
   );
 }

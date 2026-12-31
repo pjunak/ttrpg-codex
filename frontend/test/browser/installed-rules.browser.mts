@@ -334,6 +334,54 @@ void test(
 );
 
 void test(
+  "named magic items count with what the open rules can express",
+  { skip: !enabled },
+  async () => {
+    const fighter = inputs("fighter", 1);
+    const item = (id: string, attuned: boolean, baseItemId?: string) => ({
+      id,
+      name: id,
+      reference: { kind: "magic-item", id },
+      quantity: 1,
+      location: "equipped",
+      attuned,
+      acquisition: "",
+      notes: "",
+      ...(baseItemId ? { baseItemId } : {}),
+    });
+    const { evaluation } = await call("evaluate-character", {
+      contractVersion: "rules-character.v3",
+      inputs: {
+        ...fighter,
+        play: {
+          ...fighter.play,
+          inventory: [
+            item("berserker-axe", true, "battleaxe"),
+            item("dwarven-plate", false, "plate-armor"),
+            item("gauntlets-of-ogre-power", true),
+          ],
+        },
+      },
+    });
+    const about = (severity: string) =>
+      evaluation.issues
+        .filter((issue: { severity: string }) => issue.severity === severity)
+        .map((issue: { id: string }) => issue.id)
+        .filter((id: string) => id.startsWith("item-"));
+    assert.deepEqual(about("blocker"), []);
+    assert.deepEqual(about("info").sort(), [
+      "item-mechanics:berserker-axe",
+      "item-mechanics:dwarven-plate",
+    ]);
+    const { sheet } = evaluation;
+    assert.equal(sheet.abilities.STR.score, 19);
+    assert.equal(sheet.derived.armorClass, 20);
+    const axe = sheet.weapons.find((row: { itemId: string }) => row.itemId === "berserker-axe");
+    assert.equal(axe.attackBonus, 4 + 2 + 1);
+  },
+);
+
+void test(
   "a missing rules record reaches the companion as a missing resource",
   { skip: !enabled },
   async () => {
