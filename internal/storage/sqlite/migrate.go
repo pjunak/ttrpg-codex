@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"path"
 	"regexp"
 	"sort"
@@ -43,6 +44,12 @@ type appliedMigration struct {
 // Migrate validates the complete embedded migration history before applying
 // every pending migration in its own transaction.
 func Migrate(ctx context.Context, db *sql.DB, migrationFS fs.FS) (MigrationResult, error) {
+	return MigrateThrough(ctx, db, migrationFS, math.MaxInt)
+}
+
+// MigrateThrough is Migrate that stops after the given version, to rebuild
+// the schema an older host had.
+func MigrateThrough(ctx context.Context, db *sql.DB, migrationFS fs.FS, through int) (MigrationResult, error) {
 	if db == nil {
 		return MigrationResult{}, fmt.Errorf("database is required")
 	}
@@ -80,6 +87,9 @@ func Migrate(ctx context.Context, db *sql.DB, migrationFS fs.FS) (MigrationResul
 
 	result := MigrationResult{}
 	for _, item := range migrations {
+		if item.version > through {
+			break
+		}
 		result.CurrentVersion = item.version
 		if _, ok := applied[item.version]; ok {
 			continue

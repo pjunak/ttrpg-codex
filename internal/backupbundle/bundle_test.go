@@ -361,6 +361,76 @@ func TestImportRefusesInvalidBundlesWithoutChanges(t *testing.T) {
 	}
 }
 
+// A bundle from an older host holds data this host has converted since.
+func TestImportConvertsABundleFromAnOlderHost(t *testing.T) {
+	source := newHost(t)
+	source.seed(t)
+	body, _ := source.export(t)
+	older := func(records string) []byte {
+		return rewrite(t, body, func(manifest *Manifest, files map[string][]byte) {
+			var image map[string]json.RawMessage
+			if err := json.Unmarshal(files["parts/campaign.json"], &image); err != nil {
+				t.Fatal(err)
+			}
+			image["records"] = json.RawMessage(records)
+			encoded, err := json.Marshal(image)
+			if err != nil {
+				t.Fatal(err)
+			}
+			setPart(manifest, files, 0, encoded)
+			manifest.Migration = 30
+		})
+	}
+	record := func(collection, key, value string) string {
+		encoded, err := json.Marshal(map[string]any{"collection_name": collection, "record_key": key, "position": 0,
+			"body_json": value, "visibility": "public", "created_at": "2026-11-04T12:00:00Z"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(encoded)
+	}
+	target := newHost(t)
+	target.installSheets(t)
+	if _, err := target.importBytes(t, older(`[`+strings.Join([]string{
+		record("characters", "hero", `{"id":"hero","name":"Hero","known":["Fears fire"],"knowledge":3}`),
+		record("events", "brawl", `{"id":"brawl","name":"Brawl"}`),
+		record("locations", "mill", `{"id":"mill","name":"Mill","description":"A mill.","notes":"Sells grain."}`),
+		record("mysteries", "arson", `{"id":"arson","name":"Arson","clues":["brawl","Ash"]}`),
+	}, ",")+`]`)); err != nil {
+		t.Fatal(err)
+	}
+	target.restore(t, campaignPart, target.newest(t, campaignPart).ID)
+	target.restore(t, sheetsPart, target.newest(t, sheetsPart).ID)
+	for _, want := range []struct {
+		collection campaign.Collection
+		key, value string
+	}{
+		{campaign.Characters, "hero", `{"id":"hero","name":"Hero","description":"- Fears fire"}`},
+		{campaign.Locations, "mill", `{"id":"mill","name":"Mill","description":"A mill.\n\nSells grain."}`},
+		{campaign.Mysteries, "arson", `{"id":"arson","name":"Arson","clues":[{"id":"clue-0","text":"","collection":"events","key":"brawl"},{"id":"clue-1","text":"Ash"}]}`},
+	} {
+		got, err := target.records.Get(context.Background(), want.collection, want.key)
+		if err != nil || string(got.Value) != want.value {
+			t.Errorf("%s: %s, want %s (%v)", want.key, got.Value, want.value, err)
+		}
+	}
+
+	points := target.pointCount(t)
+	for name, bundle := range map[string][]byte{
+		"broken record": older(`[{"collection_name":"characters","record_key":"hero","position":0,"body_json":"{","visibility":"public","created_at":"then"}]`),
+		"before bundles existed": rewrite(t, body, func(manifest *Manifest, _ map[string][]byte) {
+			manifest.Migration = 28
+		}),
+	} {
+		if _, err := target.importBytes(t, bundle); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: error = %v", name, err)
+		}
+	}
+	if after := target.pointCount(t); after != points {
+		t.Fatal("refused import saved points")
+	}
+}
+
 func (h host) pointCount(t *testing.T) int {
 	t.Helper()
 	var count int

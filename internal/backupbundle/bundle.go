@@ -40,7 +40,8 @@ type Manifest struct {
 	CreatedAt   string `json:"createdAt"`
 	HostVersion string `json:"hostVersion"`
 	// Migration is the newest database migration of the host that wrote the
-	// bundle. A host that has not applied it refuses the bundle.
+	// bundle. A host that has not applied it refuses the bundle; a newer one
+	// converts its parts.
 	Migration int64  `json:"migration"`
 	Parts     []Part `json:"parts"`
 	Blobs     []Blob `json:"blobs"`
@@ -131,7 +132,10 @@ func (manifest Manifest) validate(hostMigration int64) error {
 	if !validTime(manifest.CreatedAt) || manifest.HostVersion == "" || len(manifest.HostVersion) > 100 {
 		return invalid("manifest date or host version")
 	}
-	if manifest.Migration < 1 || manifest.Migration > hostMigration {
+	if manifest.Migration < firstMigration {
+		return invalid("migration %d", manifest.Migration)
+	}
+	if manifest.Migration > hostMigration {
 		return invalid("written by a newer host (migration %d); update this site first", manifest.Migration)
 	}
 	if len(manifest.Parts) < 1 || len(manifest.Parts) > maximumParts {

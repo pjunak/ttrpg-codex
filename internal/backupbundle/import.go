@@ -90,6 +90,11 @@ func (bundles Bundles) Import(ctx context.Context, path string) (Manifest, error
 		}
 		images[index] = string(image)
 	}
+	if manifest.Migration < hostMigration {
+		if err := convertImages(ctx, manifest, images); err != nil {
+			return Manifest{}, err
+		}
+	}
 	handles, err := bundles.missingHandles(ctx, manifest.Blobs)
 	if err != nil {
 		return Manifest{}, err

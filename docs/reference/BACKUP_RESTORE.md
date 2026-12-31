@@ -42,8 +42,8 @@ refuses, with `INVALID_BACKUP` and the reason, a bundle that:
 
 - has entries other than those the manifest declares, or a directory, link or
   duplicate entry, or declared sizes or digests that do not match;
-- is another format, or comes from a host with a migration this one has not
-  applied;
+- is another format, comes from a host with a migration this one has not
+  applied, or cannot be converted from an older one;
 - has an image that is not a recovery point (all eight keys, `version: 1`), or
   holds another part's data, lists another part's file, or needs a live file
   or media binding whose file is not in the bundle;
@@ -51,6 +51,11 @@ refuses, with `INVALID_BACKUP` and the reason, a bundle that:
 
 An accepted bundle changes no current data. Missing file objects are published
 through the blob store's digest-checked path; missing handles are recorded
+A bundle from an older host is converted first: its parts go into a temporary
+database with the schema of the manifest's `migration`, and the migrations
+applied since run on it, so an imported point changes exactly as a point kept
+on this host did.
+
 under their original IDs as logically deleted; and each part becomes an
 `imported` recovery point dated when the bundle captured it, all in one
 transaction. The response is `backup-import.v1` (`createdAt`, `parts`). The DM
