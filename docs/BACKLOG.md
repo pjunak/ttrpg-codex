@@ -87,13 +87,6 @@ stages in the order listed; entries within a stage are independent, and the
 last three stages can be reordered. Each fix adds a regression test.
 File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
-### Contracts, SDK and shared tooling
-
-- **Shared add-on tooling** `ttrpg-codex` and add-ons — Every add-on copies
-  a package builder and the strict JSON decoder. The host provides both
-  (`cmd/codex-addon-pack`, `sdk/go/jsonexact`); move each add-on to them and
-  drop its copies.
-
 ### Host backend structure
 
 - **Clearer host packages** `ttrpg-codex` — The HTTP layer reaches the package
