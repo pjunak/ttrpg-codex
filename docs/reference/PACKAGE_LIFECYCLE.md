@@ -187,7 +187,10 @@ The archive SHA-256 is the generation ID. One installed generation lives at:
 The host copies an input archive into a private staging directory, inspects it,
 verifies its complete checksum inventory, and extracts only regular files. A
 rename publishes the generation directory. Staging is idempotent and creates
-no grant, provider, worker, or active-generation authority.
+no grant, provider, worker, or active-generation authority. Only publishing
+takes the lifecycle lock, so a slow upload holds up nothing else. Activation
+holds the lock until its workers have changed over: add-on pages then wait a
+moment instead of meeting half of the old set and half of the new one.
 
 Every activation and recovery reopens the content-addressed archive and
 revalidates the extracted tree against it. Missing, changed, linked, special,
@@ -578,7 +581,7 @@ Receipts remain small audit/idempotency records; they contain no executable
 package bytes. Corrupt receipts or reappearing package metadata fail closed.
 
 Online backup creation holds the same coordinator lock from the SQLite snapshot
-through archive publication; staging, activation and pruning wait until that
+through archive publication; publishing a staged package, activation and pruning wait until that
 snapshot is complete. Offline maintenance holds the exclusive host-process lock.
 A backup containing a pending receipt resumes the approved cleanup on startup.
 The reported reclaimed size is the reviewed logical byte total, not filesystem

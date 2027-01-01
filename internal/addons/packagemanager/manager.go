@@ -236,22 +236,10 @@ func (manager *Manager) StageUpdateArchive(ctx context.Context, archive io.Reade
 	return manager.stageArchive(ctx, archive, &State{AddonID: addonID, Revision: expectedRevision})
 }
 
+// stageArchive receives and extracts the package before taking the lock: an
+// upload lasts as long as its connection needs, and add-on pages wait on that
+// lock. The stage directory is this call's own until it is published.
 func (manager *Manager) stageArchive(ctx context.Context, archive io.Reader, expected *State) (Generation, error) {
-	manager.mu.Lock()
-	defer manager.mu.Unlock()
-	return manager.stageArchiveLocked(ctx, archive, expected)
-}
-
-func (manager *Manager) stageArchiveLocked(ctx context.Context, archive io.Reader, expected *State) (Generation, error) {
-	if expected != nil {
-		snapshot, err := manager.store.snapshot(ctx, expected.AddonID, 1)
-		if err != nil {
-			return Generation{}, err
-		}
-		if snapshot.State.Revision != expected.Revision {
-			return Generation{}, ErrStaleActivationPlan
-		}
-	}
 	stageID, err := manager.generateID()
 	if err != nil {
 		return Generation{}, fmt.Errorf("generate staging ID: %w", err)
@@ -282,6 +270,18 @@ func (manager *Manager) stageArchiveLocked(ctx context.Context, archive io.Reade
 	}
 	if expected != nil && report.Manifest.ID != expected.AddonID {
 		return Generation{}, ErrInvalidPackage
+	}
+
+	manager.mu.Lock()
+	defer manager.mu.Unlock()
+	if expected != nil {
+		snapshot, err := manager.store.snapshot(ctx, expected.AddonID, 1)
+		if err != nil {
+			return Generation{}, err
+		}
+		if snapshot.State.Revision != expected.Revision {
+			return Generation{}, ErrStaleActivationPlan
+		}
 	}
 	generationID := report.ArchiveSHA256
 	var pending bool

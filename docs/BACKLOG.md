@@ -106,10 +106,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   field), and read every response through one validated reader.
 
 ### Host backend structure
-- **Package manager lock scope** `ttrpg-codex` — Staging holds the manager
-  lock for the whole upload, activation holds it while workers start and stop,
-  and the add-on data write lock spans service publication, so slow operations
-  stall add-on pages. Stage uploads before locking and narrow both locks.
 - **Clearer host packages** `ttrpg-codex` — The HTTP layer reaches the package
   manager through unchecked runtime interface tests and a very large config;
   the mutation planner, package manager and add-on data service each mix

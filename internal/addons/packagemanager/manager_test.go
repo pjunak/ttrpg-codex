@@ -86,6 +86,46 @@ func TestStagePublishesContentAddressedGenerationWithoutActivation(t *testing.T)
 	}
 }
 
+func TestSlowUploadLeavesTheManagerUsable(t *testing.T) {
+	manager, _ := testManager(t, testDatabase(t), filepath.Join(t.TempDir(), "packages"), nil)
+	body, err := os.ReadFile(writeAddonPackage(t, packageSpec{ID: "notes-addon", Version: "1.0.0"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, writer := io.Pipe()
+	staged := make(chan error, 1)
+	go func() {
+		_, err := manager.StageArchive(context.Background(), reader)
+		staged <- err
+	}()
+	if _, err := writer.Write(body[:1]); err != nil {
+		t.Fatal(err)
+	}
+	// The upload has begun and waits for the rest of its bytes.
+	answered := make(chan error, 1)
+	go func() {
+		_, err := manager.InstalledAddonIDs(context.Background())
+		answered <- err
+	}()
+	select {
+	case err := <-answered:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the add-on list waited for an unfinished upload")
+	}
+	if _, err := writer.Write(body[1:]); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-staged; err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestStageArchivePublishesUploadedBytes(t *testing.T) {
 	t.Parallel()
 
