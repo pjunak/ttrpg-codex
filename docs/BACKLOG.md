@@ -179,9 +179,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   Giant Strength, Ring of Resistance, Ioun Stone), charges with the spells they
   cast (most staffs and wands), and numbers that depend on the wearer (Belt of
   Dwarvenkind). Magic ammunition waits for ammunition attacks.
-- **Extra damage and item powers in Homebrew** `addon-dnd-homebrew` — Rules
-  records can declare a weapon's extra damage and changes, and an item's speeds,
-  senses and Armor Class; Homebrew's item editor and schema do not offer them.
 - **The books' items on the newer open rules** `addon-dnd-2024-books` — Once
   the Compendium 5.3.0 is published, pin its commit and declare the Fly Speeds,
   languages and extra damage of the books' items.

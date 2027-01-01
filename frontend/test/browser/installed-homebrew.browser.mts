@@ -1246,6 +1246,26 @@ void test("the real UI edits, publishes and shows the gallery", { skip: !enabled
       "the Compendium's classes are offered",
     );
     if (shots) await page.screenshot({ path: `${shots}/ui-properties.png`, fullPage: true });
+    // A weapon's extra damage and the item's Fly Speed, which show their own fields.
+    await openRecord(/^\+1 Longsword/u);
+    await page.getByRole("button", { name: "Add extra damage", exact: true }).click();
+    // The host's picker hides the native select it follows.
+    const pick = async (name: string, value: string): Promise<void> =>
+      page.locator(`select[name="${name}"]`).evaluate((select: HTMLSelectElement, value) => {
+        select.querySelector<HTMLOptionElement>(`option[value="${value}"]`)!.selected = true;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }, value);
+    await pick("gearExtraType", "fire");
+    await page.locator('[name="gearExtraWhen"]').fill("against Undead");
+    const distance = page.locator('[name="grant-speed-fly"]');
+    assert.equal(await distance.isVisible(), false);
+    await pick("grant-speeds", "fly");
+    await distance.fill("30");
+    await page.locator(".hb-preview").getByText("+1d6 Fire damage (against Undead)").waitFor();
+    await page.locator(".hb-preview").getByText("Fly Speed 30 ft").waitFor();
+    if (shots) await page.screenshot({ path: `${shots}/ui-weapon.png`, fullPage: true });
+    await page.locator(".hb-editor-actions").getByRole("button", { name: "Save" }).click();
+    await page.getByText("Unpublished changes: 1.").waitFor();
     await openRecord(/^Ward/u);
     await page.locator(".hb-effect-row").first().waitFor();
     // The description is the host's writer; Ctrl+K links the selected word to a rule.
@@ -1270,8 +1290,8 @@ void test("the real UI edits, publishes and shows the gallery", { skip: !enabled
       .click();
     assert.match(await source.inputValue(), /as with \[\[Shield\|(?:spell|armor):[\w-]+\]\]\.$/u);
     await page.locator(".hb-editor-actions").getByRole("button", { name: "Save" }).click();
-    await page.getByText("Unpublished changes: 1.").waitFor();
-    await page.getByRole("button", { name: "Publish changes (1)" }).click();
+    await page.getByText("Unpublished changes: 2.").waitFor();
+    await page.getByRole("button", { name: "Publish changes (2)" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByText("Runestone: Ward").waitFor();
     if (shots) await page.screenshot({ path: `${shots}/ui-publish.png` });
@@ -1281,6 +1301,13 @@ void test("the real UI edits, publishes and shows the gallery", { skip: !enabled
       (document) => document.key === "hb.ward",
     )!;
     assert.match(JSON.stringify(published.value), /while you carry this stone/u);
+    const engine = await engineAs(dm, dmCsrf),
+      worn = await engine("evaluate-character", inputs([card("hb.plus-one-longsword")]));
+    const { sheet } = (worn.body.result as Evaluation).evaluation;
+    assert.deepEqual(sheet.weapons.find((weapon: any) => weapon.ref === "longsword").extraDamage, [
+      { damage: "1d6", damageType: "fire", when: "against Undead" },
+    ]);
+    assert.equal(sheet.flySpeed, 30);
 
     const playerPage = await (
       await browser.newContext({
