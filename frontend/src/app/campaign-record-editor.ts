@@ -1,6 +1,7 @@
 import { currentUiLocale, uiText, uiSourceLabel } from "./ui-localization.js";
 import { recordPictureKinds, validPortraitFile } from "./record-picture.js";
 import { isRecord } from "../core/boundary.js";
+import { nonNegativeInteger, positiveInteger, validRecordKey } from "../core/validators.js";
 import {
   campaignCollection,
   type CampaignCollectionName,
@@ -120,7 +121,7 @@ export function prepareCharacterPatch(
     : undefined;
   if (
     !current ||
-    !validRevision(patch.base.revision, true) ||
+    !positiveInteger(patch.base.revision) ||
     patch.base.revision > current.revision ||
     !isRecord(patch.base.value) ||
     !isRecord(patch.fields)
@@ -332,7 +333,7 @@ export function prepareCampaignRecordSave(
     fields.length === 0 ||
     !validRecordKey(detail.key) ||
     typeof detail.creating !== "boolean" ||
-    !validRevision(detail.expectedRevision, false) ||
+    !nonNegativeInteger(detail.expectedRevision) ||
     !isRecord(detail.fields)
   ) {
     throw invalidEdit();
@@ -421,7 +422,7 @@ export function prepareCampaignRecordDelete(
   if (
     page === undefined ||
     !validRecordKey(detail.key) ||
-    !validRevision(detail.expectedRevision, true)
+    !positiveInteger(detail.expectedRevision)
   ) {
     throw invalidEdit();
   }
@@ -994,7 +995,7 @@ function prepareRelationshipMutations(
     if (
       !isRecord(edit) ||
       (edit["originalKey"] !== null && typeof edit["originalKey"] !== "string") ||
-      !validRevision(edit["expectedRevision"], false) ||
+      !nonNegativeInteger(edit["expectedRevision"]) ||
       !isRelationshipDirection(edit["direction"]) ||
       typeof edit["target"] !== "string" ||
       typeof edit["type"] !== "string" ||
@@ -1390,9 +1391,7 @@ function checkRelationshipBase(campaign: CampaignDataset, key: string, base: unk
     !Array.isArray(base) ||
     base.some(
       (item) =>
-        !isRecord(item) ||
-        typeof item["key"] !== "string" ||
-        !validRevision(item["revision"], true),
+        !isRecord(item) || typeof item["key"] !== "string" || !positiveInteger(item["revision"]),
     )
   )
     throw invalidEdit();
@@ -1410,19 +1409,6 @@ function checkRelationshipBase(campaign: CampaignDataset, key: string, base: unk
 
 function line(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function validRecordKey(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length > 0 &&
-    new TextEncoder().encode(value).byteLength <= 1_024 &&
-    !/\p{Cc}/u.test(value)
-  );
-}
-
-function validRevision(value: unknown, positive: boolean): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= (positive ? 1 : 0);
 }
 
 function invalidEdit(): CampaignRecordEditError {

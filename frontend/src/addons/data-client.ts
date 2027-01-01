@@ -4,6 +4,7 @@ import { sessionFetch } from "../core/player-preview.js";
 import { waitForSignal } from "../core/abort-signal.js";
 import type { AddonDataSubscribe } from "./data-changes.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "../core/boundary.js";
+import { nonNegativeInteger, positiveInteger } from "../core/validators.js";
 
 const maximumResponseBytes = 2 * 1024 * 1024;
 const localIdPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
@@ -566,14 +567,6 @@ function dataKind(value: unknown): value is AddonDataKind {
 
 function localID(value: unknown): value is string {
   return typeof value === "string" && localIdPattern.test(value);
-}
-
-function nonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function positiveInteger(value: unknown): value is number {
-  return nonNegativeInteger(value) && value > 0;
 }
 
 function assertSerializable(value: unknown, boundary: string): void {

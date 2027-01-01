@@ -13,6 +13,32 @@ export function isSha256(value: unknown): value is string {
   return typeof value === "string" && sha256Pattern.test(value);
 }
 
+export function positiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+export function nonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function validTimestamp(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T/u.test(value) &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+/** A campaign record's key, within the host's limits. */
+export function validRecordKey(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    new TextEncoder().encode(value).byteLength <= 1_024 &&
+    !/\p{Cc}/u.test(value)
+  );
+}
+
 /**
  * Strict readers for one response boundary. Each returns the checked value or
  * throws that boundary's validation error, so parsers read like the shape.

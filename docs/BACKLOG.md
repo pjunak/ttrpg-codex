@@ -99,13 +99,9 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   and its workflows. Provide them from the host (a sync/check command next to
   `codex-addon-inspect`, one package builder, a reusable CI workflow) and drop
   the copies.
-- **One source per contract** `ttrpg-codex` — The Go manifest struct drops
-  fields the schema accepts; the protocol schema allows a null `id` that the
-  peer rejects; the frontend reads responses three ways with copied validators.
-  Generate the copies or add drift tests (every schema property has a struct
-  field), and read every response through one validated reader.
 
 ### Host backend structure
+
 - **Clearer host packages** `ttrpg-codex` — The HTTP layer reaches the package
   manager through unchecked runtime interface tests and a very large config;
   the mutation planner, package manager and add-on data service each mix

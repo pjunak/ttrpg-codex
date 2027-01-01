@@ -3,6 +3,7 @@ import { readJSONResponse } from "./http.js";
 import { sessionFetch } from "./player-preview.js";
 import { waitForSignal } from "./abort-signal.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
+import { nonNegativeInteger, positiveInteger, validTimestamp } from "./validators.js";
 
 const uploadBoundary = "POST /api/media/{kind}/{target}";
 const latestBoundary = "GET /api/media/latest/{kind}/{target}";
@@ -323,16 +324,4 @@ function validateTarget(kind: MediaKind, target: string, boundary: string): void
 
 function isMediaKind(value: unknown): value is MediaKind {
   return typeof value === "string" && mediaKinds.has(value as MediaKind);
-}
-
-function positiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-function nonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function validTimestamp(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T/u.test(value) && Number.isFinite(Date.parse(value));
 }

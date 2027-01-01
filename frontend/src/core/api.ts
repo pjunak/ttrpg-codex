@@ -1,4 +1,6 @@
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
+import { validTimestamp } from "./validators.js";
+import { readJSONResponse } from "./http.js";
 import { sessionFetch } from "./player-preview.js";
 
 const anonymousAuthKeys = new Set(["role"]);
@@ -45,14 +47,7 @@ export function parseHealth(value: unknown): Health {
 }
 
 export async function getHealth(signal: AbortSignal): Promise<Health> {
-  const response = await sessionFetch("/api/health", {
-    headers: { Accept: "application/json" },
-    signal,
-  });
-  if (!response.ok) {
-    throw new HostRequestError(response.status, "GET /api/health");
-  }
-  return parseHealth(await response.json());
+  return parseHealth(await requestJSON("GET /api/health", "/api/health", { signal }));
 }
 
 export function parseAuthState(value: unknown): AuthState {
@@ -128,7 +123,11 @@ export async function createPlayerPreview(csrfToken: string, signal: AbortSignal
   return value["token"];
 }
 
-async function requestJSON(boundary: string, input: string, init: RequestInit): Promise<unknown> {
+async function requestJSON(
+  boundary: string,
+  input: string,
+  init: RequestInit & { readonly signal: AbortSignal },
+): Promise<unknown> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   const response = await sessionFetch(input, {
@@ -136,16 +135,10 @@ async function requestJSON(boundary: string, input: string, init: RequestInit): 
     credentials: "same-origin",
     headers,
   });
-  if (!response.ok) {
-    throw new HostRequestError(response.status, boundary);
-  }
-  const contentType = response.headers.get("Content-Type")?.split(";", 1)[0]?.trim().toLowerCase();
-  if (contentType !== "application/json") {
-    throw new BoundaryValidationError(boundary, "response must be application/json");
-  }
-  return response.json() as Promise<unknown>;
-}
-
-function validTimestamp(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
+  return readJSONResponse(response, {
+    boundary,
+    maxBytes: 64 * 1024,
+    signal: init.signal,
+    httpError: (status) => new HostRequestError(status, boundary),
+  });
 }

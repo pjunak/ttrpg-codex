@@ -1,7 +1,7 @@
 import { isSha256 } from "./validators.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
 import { sessionFetch } from "./player-preview.js";
-import { waitForSignal } from "./abort-signal.js";
+import { readJSONResponse } from "./http.js";
 
 export interface RecoveryPoint {
   readonly id: number;
@@ -39,10 +39,10 @@ export type RecoveryAction =
           }
         | { readonly kind: "revert"; readonly count: number; readonly expectedRevision: number }
       ));
+export type RecoveryErrorCode =
+  "conflict" | "compatibility" | "too-large" | "forbidden" | "missing" | "failed";
 export class RecoveryRequestError extends Error {
-  constructor(
-    readonly code: "conflict" | "compatibility" | "too-large" | "forbidden" | "missing" | "failed",
-  ) {
+  constructor(readonly code: RecoveryErrorCode) {
     super(code);
   }
 }
@@ -177,31 +177,27 @@ export async function recoveryRequest(
         }
       : { method: "GET" }),
   });
-  signal.throwIfAborted();
-  if (!response.ok) {
-    const error: unknown = await waitForSignal(
-      response.json().catch(() => null),
+  return parseRecoveryListing(
+    await readJSONResponse(response, {
+      boundary: "recovery",
+      maxBytes: 4 * 1024 * 1024,
       signal,
-    );
-    signal.throwIfAborted();
-    const kind = isRecord(error) && isRecord(error["error"]) ? error["error"]["kind"] : undefined;
-    throw new RecoveryRequestError(
-      response.status === 403
-        ? "forbidden"
-        : response.status === 404
-          ? "missing"
-          : response.status === 409
-            ? kind === "RECOVERY_COMPATIBILITY"
-              ? "compatibility"
-              : kind === "RECOVERY_TOO_LARGE"
-                ? "too-large"
-                : "conflict"
-            : "failed",
-    );
-  }
-  const value: unknown = await waitForSignal(response.json(), signal);
-  signal.throwIfAborted();
-  return parseRecoveryListing(value);
+      httpError: (status, body) => new RecoveryRequestError(recoveryErrorCode(status, body)),
+    }),
+  );
+}
+
+function recoveryErrorCode(status: number, body: unknown): RecoveryErrorCode {
+  if (status === 403) return "forbidden";
+  if (status === 404) return "missing";
+  if (status !== 409) return "failed";
+  const kind = errorBody(body)["kind"];
+  if (kind === "RECOVERY_COMPATIBILITY") return "compatibility";
+  return kind === "RECOVERY_TOO_LARGE" ? "too-large" : "conflict";
+}
+
+function errorBody(body: unknown): Readonly<Record<string, unknown>> {
+  return isRecord(body) && isRecord(body["error"]) ? body["error"] : {};
 }
 
 export interface ImportedBackup {
@@ -253,21 +249,24 @@ export async function importBackup(
     },
     body: archive,
   });
-  signal.throwIfAborted();
-  const value: unknown = await waitForSignal(
-    response.json().catch(() => null),
-    signal,
+  return parseImportedBackup(
+    await readJSONResponse(response, {
+      boundary: "POST /api/backup/import",
+      maxBytes: 64 * 1024,
+      signal,
+      httpError: (_status, body) => importError(errorBody(body)),
+    }),
   );
-  signal.throwIfAborted();
-  if (response.ok) return parseImportedBackup(value);
-  const error = isRecord(value) && isRecord(value["error"]) ? value["error"] : {};
+}
+
+function importError(error: Readonly<Record<string, unknown>>): BackupImportError {
   const kind = error["kind"];
   const codes: Readonly<Record<string, BackupImportErrorCode>> = {
     INVALID_BACKUP: "invalid",
     PAYLOAD_TOO_LARGE: "too-large",
     FORBIDDEN: "forbidden",
   };
-  throw new BackupImportError(
+  return new BackupImportError(
     (typeof kind === "string" ? codes[kind] : undefined) ?? "failed",
     kind === "INVALID_BACKUP" && typeof error["message"] === "string"
       ? error["message"].slice(0, 500)

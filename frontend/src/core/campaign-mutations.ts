@@ -3,6 +3,7 @@ import { sessionFetch } from "./player-preview.js";
 import { waitForSignal } from "./abort-signal.js";
 import { readJSONResponse } from "./http.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
+import { nonNegativeInteger, positiveInteger, validTimestamp } from "./validators.js";
 import { isCampaignCollectionName, type CampaignCollectionName } from "./campaign-data.js";
 
 const boundary = "POST /api/campaign/transactions";
@@ -319,16 +320,4 @@ function parseResult(value: unknown, index: number): CampaignMutationResult {
     afterRevision: value["afterRevision"],
     deleted: value["deleted"],
   };
-}
-
-function positiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-function nonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function validTimestamp(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
 }

@@ -107,7 +107,7 @@ describe("backup import", () => {
     vi.unstubAllGlobals();
   });
   const respond = (status: number, body: unknown) =>
-    vi.fn(async () => new Response(JSON.stringify(body), { status }));
+    vi.fn(async () => Response.json(body, { status }));
 
   it("uploads the bundle as a ZIP with CSRF and returns what was imported", async () => {
     const fetch = respond(200, {

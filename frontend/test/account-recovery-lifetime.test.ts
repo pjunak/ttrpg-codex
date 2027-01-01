@@ -63,9 +63,9 @@ describe("Account and recovery request lifetime", () => {
             if (outcome === "failure") throw new Error("Retired Settings response");
           };
           const response = Response.json(operation.value);
-          response.json = async () => {
+          response.text = async () => {
             if (phase === "body") await hold();
-            return operation.value;
+            return JSON.stringify(operation.value);
           };
           const fetch = vi.fn<typeof globalThis.fetch>(async () => {
             if (phase === "headers") await hold();
@@ -118,12 +118,12 @@ describe("Account and recovery request lifetime", () => {
         { error: { kind: "RECOVERY_COMPATIBILITY" } },
         { status: 409 },
       );
-      response.json = async () => {
+      response.text = async () => {
         started.resolve();
         await release.promise;
         finished.resolve();
         if (outcome === "failure") throw new Error("Retired error body");
-        return { error: { kind: "RECOVERY_COMPATIBILITY" } };
+        return JSON.stringify({ error: { kind: "RECOVERY_COMPATIBILITY" } });
       };
       const fetch = vi.fn<typeof globalThis.fetch>(async () => response);
       vi.stubGlobal("fetch", fetch);

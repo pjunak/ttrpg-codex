@@ -3,6 +3,7 @@ import { readJSONResponse } from "./http.js";
 import { sessionFetch } from "./player-preview.js";
 import { waitForSignal } from "./abort-signal.js";
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
+import { nonNegativeInteger, positiveInteger, validRecordKey } from "./validators.js";
 
 const boundary = "GET /api/campaign";
 const maximumDatasetBytes = 64 * 1024 * 1024;
@@ -207,7 +208,7 @@ function parseCollection(value: unknown, index: number): CampaignCollection {
   }
   if (
     typeof value["materialized"] !== "boolean" ||
-    !validRevision(value["revision"], false) ||
+    !nonNegativeInteger(value["revision"]) ||
     !Array.isArray(value["records"])
   ) {
     throw new BoundaryValidationError(boundary, `${location} contains invalid collection state`);
@@ -239,22 +240,12 @@ function parseRecord(value: unknown, location: string): CampaignRecord {
     !hasOnlyKeys(value, recordKeys) ||
     typeof value["key"] !== "string" ||
     !validRecordKey(value["key"]) ||
-    !validRevision(value["revision"], true) ||
+    !positiveInteger(value["revision"]) ||
     !isJSONValue(value["value"])
   ) {
     throw new BoundaryValidationError(boundary, `${location} is invalid`);
   }
   return { key: value["key"], revision: value["revision"] as number, value: value["value"] };
-}
-
-function validRevision(value: unknown, positive: boolean): boolean {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= (positive ? 1 : 0);
-}
-
-function validRecordKey(value: string): boolean {
-  return (
-    value.length > 0 && new TextEncoder().encode(value).byteLength <= 1024 && !/\p{Cc}/u.test(value)
-  );
 }
 
 function isJSONValue(value: unknown): boolean {

@@ -162,12 +162,7 @@
       "required": ["jsonrpc", "id", "error"],
       "properties": {
         "jsonrpc": { "const": "2.0" },
-        "id": {
-          "oneOf": [
-            { "$ref": "#/$defs/id" },
-            { "type": "null" }
-          ]
-        },
+        "id": { "$ref": "#/$defs/id" },
         "error": { "$ref": "#/$defs/error" },
         "meta": { "$ref": "#/$defs/meta" }
       }

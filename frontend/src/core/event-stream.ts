@@ -1,4 +1,5 @@
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
+import { positiveInteger, validTimestamp } from "./validators.js";
 import { previewResourceURL } from "./player-preview.js";
 import { isCampaignCollectionName, type CampaignCollectionName } from "./campaign-data.js";
 
@@ -190,13 +191,13 @@ export function parseCampaignDataChange(event: Event): EventRefresh {
     !isCampaignCollectionName(collection) ||
     typeof revisionValue !== "string" ||
     !/^[1-9]\d*$/.test(revisionValue) ||
-    !safePositiveInteger(Number(revisionValue)) ||
+    !positiveInteger(Number(revisionValue)) ||
     typeof message.value["occurredAt"] !== "string" ||
     !validTimestamp(message.value["occurredAt"]) ||
     !isRecord(metadata) ||
     !hasOnlyKeys(metadata, campaignMetadataKeys) ||
-    !safePositiveInteger(metadata["commitId"]) ||
-    !safePositiveInteger(metadata["records"])
+    !positiveInteger(metadata["commitId"]) ||
+    !positiveInteger(metadata["records"])
   ) {
     throw new BoundaryValidationError(boundary, "campaign data event contains invalid values");
   }
@@ -230,7 +231,7 @@ export function parseAddonDataChange(event: Event): EventRefresh {
     !localId.test(dataId) ||
     typeof value["revision"] !== "string" ||
     !/^[1-9]\d*$/.test(value["revision"]) ||
-    !safePositiveInteger(Number(value["revision"])) ||
+    !positiveInteger(Number(value["revision"])) ||
     typeof value["occurredAt"] !== "string" ||
     !validTimestamp(value["occurredAt"]) ||
     !isRecord(value["metadata"]) ||
@@ -297,12 +298,4 @@ function requiredCursor(value: unknown, lastEventId: string): number {
     throw new BoundaryValidationError(boundary, "event cursor does not match Last-Event-ID");
   }
   return value;
-}
-
-function validTimestamp(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
-}
-
-function safePositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }

@@ -1,6 +1,6 @@
 import { BoundaryValidationError, hasOnlyKeys, isRecord } from "./boundary.js";
 import { sessionFetch } from "./player-preview.js";
-import { waitForSignal } from "./abort-signal.js";
+import { readJSONResponse } from "./http.js";
 
 export interface CredentialStatus {
   readonly contractVersion: "credential-status.v1";
@@ -44,20 +44,21 @@ async function request(init: RequestInit & { signal: AbortSignal }): Promise<Cre
     credentials: "same-origin",
     cache: "no-store",
   });
-  signal.throwIfAborted();
-  if (!response.ok) {
-    const codes: Readonly<Record<number, string>> = {
-      400: "policy",
-      401: "currentIncorrect",
-      403: "forbidden",
-      409: "conflict",
-      429: "rateLimited",
-    };
-    throw new CredentialRequestError(codes[response.status] ?? "failed");
-  }
-  const value: unknown = await waitForSignal(response.json(), signal);
-  signal.throwIfAborted();
-  return parseCredentialStatus(value);
+  const codes: Readonly<Record<number, string>> = {
+    400: "policy",
+    401: "currentIncorrect",
+    403: "forbidden",
+    409: "conflict",
+    429: "rateLimited",
+  };
+  return parseCredentialStatus(
+    await readJSONResponse(response, {
+      boundary: "password settings",
+      maxBytes: 16 * 1024,
+      signal,
+      httpError: (status) => new CredentialRequestError(codes[status] ?? "failed"),
+    }),
+  );
 }
 export function getCredentialStatus(signal: AbortSignal): Promise<CredentialStatus> {
   return request({ signal, method: "GET" });
