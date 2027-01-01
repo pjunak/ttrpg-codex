@@ -66,6 +66,12 @@ export const emptyGraphFilter = (): GraphFilter => ({
 });
 export const graphSearch = (value: string): string =>
   value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+/** Colours of what the campaign gives none; campaign colours stay as chosen. */
+export const graphTones = {
+  unset: "var(--text-muted)",
+  mystery: "var(--color-mystery)",
+  place: "var(--color-place)",
+} as const;
 export const graphColor = (value: unknown, fallback: string): string =>
   typeof value === "string" && /^#(?:[a-f0-9]{3}|[a-f0-9]{6}|[a-f0-9]{8})$/iu.test(value)
     ? value
@@ -106,7 +112,7 @@ export function projectRelationshipGraph(campaign: CampaignDataset): CampaignGra
         target,
         type,
         label: text(value["label"]) || text(definition?.["label"]) || type,
-        color: graphColor(definition?.["color"], "#666666"),
+        color: graphColor(definition?.["color"], graphTones.unset),
         style,
         width: type === "commands" ? 3 : style !== "solid" && type !== "negotiates" ? 1 : 2,
       } satisfies GraphEdge,
@@ -152,14 +158,14 @@ export function projectRelationshipGraph(campaign: CampaignDataset): CampaignGra
       badge: faction === "party" ? party.badge : text(factionValue?.["badge"]),
       color:
         status === "dead"
-          ? "#666666"
+          ? graphTones.unset
           : faction === "party"
             ? party.color
-            : graphColor(factionValue?.["color"], "#444444"),
+            : graphColor(factionValue?.["color"], graphTones.unset),
       status,
       statusLabel,
       statusIcon: text(statusValue?.["icon"]),
-      statusColor: graphColor(statusValue?.["color"], "#888888"),
+      statusColor: graphColor(statusValue?.["color"], graphTones.unset),
       count: connected.length,
       commonTypes: [...counts]
         .sort((a, b) => b[1] - a[1])

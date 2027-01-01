@@ -145,9 +145,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   manager, and add-ons uploaded as ZIPs without a GitHub link get no packs.
   First-party add-ons publish packs only once they need a third language
   ([how](../examples/addons/AUTHORING.md#language-packs)).
-- **Theme Mind Palace** `ttrpg-codex` — Mind Palace keeps Classic colours in
-  `relationship-graph.css` (exempt from the style check) and in
-  `campaign-graph*.ts`, so Moonlit shows it brown. Move them to tokens.
 - **A board for one mystery** `ttrpg-codex` — Mind Palace opens on one mystery
   with its theories, clues and questions. Only once players use mysteries.
 - **Finish typing the rules paths** `addon-dnd-engine`,

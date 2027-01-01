@@ -87,7 +87,7 @@ describe("relationship graph projection and local arrangement", () => {
     expect(graph.edges[0]).toMatchObject({ color: "#448844", style: "dashed", width: 1 });
     expect(graph.edges[1]).toMatchObject({
       label: "Captain",
-      color: "#666666",
+      color: "var(--text-muted)",
       style: "solid",
       width: 3,
     });
@@ -99,7 +99,7 @@ describe("relationship graph projection and local arrangement", () => {
       count: 2,
       statusLabel: "Alive",
     });
-    expect(graph.nodes[1]).toMatchObject({ color: "#666666", count: 3 });
+    expect(graph.nodes[1]).toMatchObject({ color: "var(--text-muted)", count: 3 });
     expect(graph.nodes[2]?.name).toBe("Cora");
     expect(data).toEqual(before);
   });

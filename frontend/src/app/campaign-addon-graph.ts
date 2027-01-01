@@ -279,7 +279,7 @@ function identifier(value: unknown): string {
   return id;
 }
 function color(value: unknown): string {
-  if (value === undefined) return "#9b7b4b";
+  if (value === undefined) return "var(--accent-gold-dim)";
   if (typeof value !== "string" || graphColor(value, "") === "")
     throw new TypeError("Invalid graph color");
   return value;

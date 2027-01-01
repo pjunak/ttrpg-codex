@@ -10,6 +10,7 @@ import {
   graphNodeStates,
   graphZoomLevels,
   graphCardSize,
+  graphTones,
   initialGraphPositions,
   separateGraphCards,
   parseGraphFilter,
@@ -339,7 +340,11 @@ export class CodexCampaignGraph extends LitElement {
       for (const [key, label] of Object.entries(intrinsicLabels)) {
         const type = types.get(key);
         if (type)
-          types.set(key, { ...type, label, color: key === "member" ? "#888888" : type.color });
+          types.set(key, {
+            ...type,
+            label,
+            color: key === "member" ? graphTones.unset : type.color,
+          });
       }
     const factions = new Map(
       this.#graph.nodes
@@ -609,8 +614,8 @@ export class CodexCampaignGraph extends LitElement {
       if (Math.abs(angle) > 90) angle += angle > 0 ? -180 : 180;
       const rotation = `rotate(${angle} ${geometry.label.x} ${geometry.label.y})`;
       return svg`<g data-edge-key=${edge.key} data-edge-type=${edge.type} opacity=${dim ? 0.1 : 0.8}>
-        <defs><marker id=${`cm-arrow-${index}`} viewBox="0 0 14 10" markerWidth="14" markerHeight="10" refX="13" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L14,5 L0,10 Z" fill=${edge.color}/></marker>
-          <marker id=${`cm-circle-${index}`} viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="5" refY="5" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="4" fill=${edge.color}/></marker>
+        <defs><marker id=${`cm-arrow-${index}`} viewBox="0 0 14 10" markerWidth="14" markerHeight="10" refX="13" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L14,5 L0,10 Z" style=${`fill:${edge.color}`}/></marker>
+          <marker id=${`cm-circle-${index}`} viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="5" refY="5" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="4" style=${`fill:${edge.color}`}/></marker>
           <mask id=${`cm-gap-${index}`} maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>
             ${
               !showLabel
@@ -619,12 +624,12 @@ export class CodexCampaignGraph extends LitElement {
               height=${label.lines.length * lineHeight} transform=${rotation} fill="black"/>`
             }</mask>
         </defs>
-        <path d=${geometry.path} fill="none" stroke=${edge.color} stroke-width=${edge.width} stroke-dasharray=${edge.style === "dashed" ? "8 5" : edge.style === "dotted" ? "2 5" : "none"}
+        <path d=${geometry.path} fill="none" style=${`stroke:${edge.color}`} stroke-width=${edge.width} stroke-dasharray=${edge.style === "dashed" ? "8 5" : edge.style === "dotted" ? "2 5" : "none"}
           marker-start=${`url(#cm-circle-${index})`} marker-end=${`url(#cm-arrow-${index})`} mask=${`url(#cm-gap-${index})`}/>
         ${
           !showLabel
             ? nothing
-            : svg`<text class="cm-edge-text" fill=${edge.color} style=${`font-size:${12 * typeScale}px`} transform=${rotation}
+            : svg`<text class="cm-edge-text" style=${`fill:${edge.color};font-size:${12 * typeScale}px`} transform=${rotation}
           text-anchor="middle" dominant-baseline="central">${label.lines.map((line, i) => svg`<tspan x=${geometry.label.x} y=${geometry.label.y + (i - (label.lines.length - 1) / 2) * lineHeight}>${line}</tspan>`)}</text>`
         }
       </g>`;

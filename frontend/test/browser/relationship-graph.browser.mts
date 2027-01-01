@@ -299,6 +299,19 @@ for (const mobile of [false, true])
       path: `${output}${mobile ? "phone" : "desktop"}.png`,
       animations: "disabled",
     });
+    // Cards, lines and the canvas follow the theme's palette.
+    const surface = () =>
+      node(page, "ryn").evaluate(
+        (element) => getComputedStyle(element.querySelector(".cm-cloud")!).backgroundImage,
+      );
+    const classic = await surface();
+    await page.evaluate(() => (document.documentElement.dataset["theme"] = "moonlit"));
+    assert.notEqual(await surface(), classic);
+    await page.screenshot({
+      path: `${output}${mobile ? "phone" : "desktop"}-moonlit.png`,
+      animations: "disabled",
+    });
+    await page.evaluate(() => delete document.documentElement.dataset["theme"]);
     await page.getByRole("button", { name: "Reset zoom to 100%", exact: true }).click();
     await page.getByRole("button", { name: "Zoom out", exact: true }).click();
     const zoomed = await node(page, "ryn").evaluate((element) => ({
@@ -582,10 +595,16 @@ for (const mode of ["factions", "mysteries"])
           await page.locator(".cm-shell").textContent().then(required),
           /secret|An answer is not a preview|\[object Object\]/,
         );
-        const color = await typedNode(page, "mystery", "gate")
-          .locator(".cm-cloud")
-          .evaluate((element) => getComputedStyle(element).backgroundImage);
-        assert.match(color, /28, 10, 42/);
+        // A mystery's card is tinted apart from a character's.
+        const [mystery, character] = await Promise.all(
+          [".cm-mystery", ".cm-cloud:not(.cm-mystery)"].map((card) =>
+            page
+              .locator(card)
+              .first()
+              .evaluate((element) => getComputedStyle(element).backgroundImage),
+          ),
+        );
+        assert.notEqual(mystery, character);
       }
       await page.getByRole("button", { name: "Fit", exact: true }).click();
       await page.waitForFunction(() => {

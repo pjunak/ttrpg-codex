@@ -2,6 +2,7 @@ import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
 import {
   graphColor,
+  graphTones,
   graphSearch,
   projectRelationshipGraph,
   type CampaignGraph,
@@ -92,7 +93,7 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
       const value = recordValue(record),
         hint = mysteryHint(value);
       const mystery = {
-        ...card("mystery", record.key, value, "mysteries", "#6A1B9A"),
+        ...card("mystery", record.key, value, "mysteries", graphTones.mystery),
         hint,
         solved: mysterySolved(value),
       };
@@ -102,7 +103,9 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
       for (const id of new Set(people)) {
         const character = characterById.get(id);
         if (!character) continue;
-        edges.push(link("mysteryLink", mystery.key, character.key, "#7B2FA0", "dotted", 1.5));
+        edges.push(
+          link("mysteryLink", mystery.key, character.key, graphTones.mystery, "dotted", 1.5),
+        );
         const previous = involved.get(id);
         involved.set(id, {
           ...character,
@@ -118,7 +121,7 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
               "relatedMystery",
               mystery.key,
               graphNodeKey("mystery", other.key),
-              "#8A5CC8",
+              graphTones.mystery,
               "dashed",
               1.5,
             ),
@@ -132,7 +135,10 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
   }
   const factions = campaignCollection(campaign, "factions").records;
   const factionColors = new Map(
-    factions.map((record) => [record.key, graphColor(recordValue(record)["color"], "#444444")]),
+    factions.map((record) => [
+      record.key,
+      graphColor(recordValue(record)["color"], graphTones.unset),
+    ]),
   );
   const hubs = factions
     .filter((record) => record.key !== "neutral" && record.key !== "party")
@@ -188,7 +194,7 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
       for (const id of new Set([text(value["location"]), ...roles])) {
         const location = locations.get(id);
         if (!location) continue;
-        usedLocations.set(id, card("location", id, location, "locations", "#5D7A3A"));
+        usedLocations.set(id, card("location", id, location, "locations", graphTones.place));
         const ids = factionLocations.get(character.faction) ?? new Set<string>();
         ids.add(id);
         factionLocations.set(character.faction, ids);
@@ -204,7 +210,9 @@ export function projectCampaignGraph(campaign: CampaignDataset, mode: GraphMode)
     const hub = hubByFaction.get(faction);
     if (!hub) continue;
     for (const id of ids)
-      edges.push(link("located_at", hub.key, graphNodeKey("location", id), "#5D7A3A", "dotted", 2));
+      edges.push(
+        link("located_at", hub.key, graphNodeKey("location", id), graphTones.place, "dotted", 2),
+      );
   }
   return { nodes: [...hubs, ...nodes, ...usedLocations.values()], edges };
 }

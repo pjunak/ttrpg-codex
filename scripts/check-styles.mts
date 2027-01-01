@@ -19,8 +19,6 @@ import {
 export const tokenFile = "frontend/src/styles/tokens.css";
 export const controlsFile = "frontend/src/ui/controls.css";
 export const publishedTokensFile = "contracts/addons/v3/design-tokens.json";
-/** Mind Palace keeps its own colours until its design is decided (docs/BACKLOG.md). */
-const colourExceptions = new Set(["frontend/src/styles/relationship-graph.css"]);
 
 export function styleProblems(
   styles: ReadonlyMap<string, string>,
@@ -37,9 +35,8 @@ export function styleProblems(
       if (property.startsWith("--")) defined.add(property);
       for (const { name } of references(value)) used.push({ file, line, name });
       if (isTokens) continue;
-      if (!colourExceptions.has(file))
-        for (const colour of themedColours(value))
-          problem(`colour ${colour} belongs in ${tokenFile}`);
+      for (const colour of themedColours(value))
+        problem(`colour ${colour} belongs in ${tokenFile}`);
       if (!property.startsWith("--"))
         for (const message of scaleProblems(property, value)) problem(message);
     }
