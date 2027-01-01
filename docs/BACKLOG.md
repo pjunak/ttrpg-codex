@@ -84,12 +84,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 - **A board for one mystery** `ttrpg-codex` — Mind Palace opens on one mystery
   with its theories, clues and questions. Only once players use mysteries.
-- **Finish typing the rules paths** `addon-dnd-engine`,
-  `addon-dnd-character-sheets` — Rules-engine 6 returns typed results, but the
-  Engine's internal decisions map still reads records field by field, its
-  magic-item `grants` allowlist checks field names as strings, and many Sheets
-  panels read through generic `object()` helpers. Type them when the area is
-  next touched.
 - **Collapse add-on confirmation flows when next touched** `ttrpg-codex` —
   Activation, disable, uninstall, cleanup, schema and update reviews each have
   their own review type and SHA-256 confirmation token. Do not add another;
