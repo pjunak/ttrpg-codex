@@ -2,7 +2,11 @@ import "../../src/styles.css";
 import type { UIControlsFixture } from "./ui-controls-fixture-api.js";
 import { enhanceControls } from "../../src/ui/controls.js";
 import { openContextMenu } from "../../src/ui/context-menu.js";
-import { setActiveIconStyle, type IconStyleID } from "../../src/ui/icons/index.js";
+import {
+  setActiveIconStyle,
+  setCustomIconPacks,
+  starterIconPackTemplate,
+} from "../../src/ui/icons/index.js";
 import { BrowserContributionRegistry } from "../../src/addons/browser-sdk.js";
 import { GenerationScope } from "../../src/addons/generation-scope.js";
 const root = document.querySelector<HTMLElement>("#fixture")!;
@@ -104,8 +108,10 @@ const fixture: UIControlsFixture = {
   theme: (value: string) => {
     document.documentElement.dataset["theme"] = value;
   },
-  iconStyle: (value: string) => {
-    setActiveIconStyle(value as IconStyleID);
+  customIcons: (on: boolean) => {
+    const pack = starterIconPackTemplate();
+    setCustomIconPacks(on ? [{ ...pack, icons: { weapon: pack.icons.overview! } }] : []);
+    setActiveIconStyle(pack.id);
   },
   locale: (value: string) => {
     root.lang = value;

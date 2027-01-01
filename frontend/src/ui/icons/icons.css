@@ -11,6 +11,66 @@
   stroke-linejoin: round;
 }
 
+.ui-icon-solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* A drawing has more detail than an action's plain shape, so it is a little larger
+   but takes no more of the line. */
+.ui-icon:where([data-tone]) {
+  width: 1.2em;
+  height: 1.2em;
+  margin-inline: -0.1em;
+  vertical-align: -0.22em;
+}
+
+/* A subject's icon leans towards the colour of its meaning. Mixing in the text
+   colour around it keeps it readable on dark, paper and highlighted surfaces. */
+.ui-icon[data-tone] {
+  color: color-mix(in srgb, var(--icon-tone) 58%, currentColor);
+}
+
+.ui-icon[data-tone="people"] {
+  --icon-tone: var(--icon-people);
+}
+
+.ui-icon[data-tone="earth"] {
+  --icon-tone: var(--icon-earth);
+}
+
+.ui-icon[data-tone="nature"] {
+  --icon-tone: var(--icon-nature);
+}
+
+.ui-icon[data-tone="gold"] {
+  --icon-tone: var(--icon-gold);
+}
+
+.ui-icon[data-tone="magic"] {
+  --icon-tone: var(--icon-magic);
+}
+
+.ui-icon[data-tone="danger"] {
+  --icon-tone: var(--icon-danger);
+}
+
+.ui-icon[data-tone="water"] {
+  --icon-tone: var(--icon-water);
+}
+
+.ui-icon[data-tone="lore"] {
+  --icon-tone: var(--icon-lore);
+}
+
+.ui-icon[data-tone="steel"] {
+  --icon-tone: var(--icon-steel);
+}
+
+.ui-icon[data-tone="fire"] {
+  --icon-tone: var(--icon-fire);
+}
+
 .ui-icon-raster {
   background-image: var(--ui-icon-src);
   background-position: center;

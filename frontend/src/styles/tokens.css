@@ -56,6 +56,18 @@
   --paper-accent: #74520d;
   --paper-danger: #9b2020;
 
+  /* What an icon stands for; icons.css mixes these with the text colour. */
+  --icon-people: #e09a4a;
+  --icon-earth: #b5713a;
+  --icon-nature: #5fa83a;
+  --icon-gold: #d0a11f;
+  --icon-magic: #8f63dc;
+  --icon-danger: #d8443a;
+  --icon-water: #2aa0bd;
+  --icon-lore: #c08a45;
+  --icon-steel: #6d8fc0;
+  --icon-fire: #ee6f1e;
+
   /* Derived colours follow the palette in either theme. */
   --chrome-divider: rgba(var(--accent-gold-rgb), 0.15);
   --chrome-divider-strong: rgba(var(--accent-gold-rgb), 0.2);

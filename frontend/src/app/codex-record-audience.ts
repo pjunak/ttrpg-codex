@@ -27,7 +27,7 @@ export function audienceMenuItem(
   return {
     label: uiText("audience.hide"),
     ...(party ? {} : { detail: uiText("audience.hideDetail") }),
-    icon: "dm",
+    icon: "eye-off",
     disabled: party ? uiText("audience.party") : false,
     run: () => change("dm", uiText("audience.hidden")),
   };
@@ -69,7 +69,7 @@ export class CodexRecordAudience extends LitElement {
     return html`<button type="button" class="ui-action record-toolbar-button record-audience"
         data-audience=${hidden ? "dm" : "public"} aria-haspopup="menu"
         title=${uiText(hidden ? "audience.onlyDM" : "audience.everyone")}
-        ?disabled=${this.disabled || this.pending} @click=${this.#open}>${uiIcon(hidden ? "dm" : "eye")}<span
+        ?disabled=${this.disabled || this.pending} @click=${this.#open}>${uiIcon(hidden ? "eye-off" : "eye")}<span
           class="record-toolbar-label">${uiText(hidden ? "audience.stateHidden" : "audience.stateVisible")}</span></button>
       ${
         this.message

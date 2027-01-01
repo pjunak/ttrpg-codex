@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { nothing } from "lit";
 import { afterEach, describe, expect, it } from "vitest";
 import { articleReference } from "../src/app/article-context.js";
@@ -12,7 +13,6 @@ import {
   CUSTOM_ICON_PACK_CONTRACT,
   getActiveIconStyle,
   iconPack,
-  iconStyleIds,
   isIconStyleID,
   isUiIconName,
   matchUploadFilename,
@@ -35,37 +35,41 @@ const TINY_PNG =
 describe("icon style packs", () => {
   afterEach(() => {
     setCustomIconPacks([]);
-    setActiveIconStyle("medieval");
+    setActiveIconStyle("standard");
   });
 
-  it("registers medieval, modern, and scifi packs with medieval as the default", () => {
-    expect(iconStyleIds).toEqual(["medieval", "modern", "scifi"]);
-    expect(isIconStyleID("medieval")).toBe(true);
-    expect(isIconStyleID("modern")).toBe(true);
-    expect(isIconStyleID("scifi")).toBe(true);
-    expect(isIconStyleID("steampunk")).toBe(false);
-    expect(getActiveIconStyle()).toBe("medieval");
-    setActiveIconStyle("steampunk" as never);
-    expect(getActiveIconStyle()).toBe("medieval");
+  it("keeps the built-in icons active when asked for a style the campaign does not have", () => {
+    expect(isIconStyleID("standard")).toBe(true);
+    expect(isIconStyleID("medieval")).toBe(false);
     setActiveIconStyle("scifi");
-    expect(getActiveIconStyle()).toBe("scifi");
+    expect(getActiveIconStyle()).toBe("standard");
+    setCustomIconPacks([starterIconPackTemplate()]);
+    setActiveIconStyle("my-custom-pack");
+    expect(getActiveIconStyle()).toBe("my-custom-pack");
+    setCustomIconPacks([]);
+    expect(getActiveIconStyle()).toBe("standard");
   });
 
-  it("provides every UI icon and art slot across medieval, modern, and scifi packs", () => {
-    for (const style of iconStyleIds) {
-      const pack = iconPack(style);
-      for (const name of allUiIconNames) {
-        expect(isUiIconName(name)).toBe(true);
-        const def = pack.icons[name];
-        expect(def).toBeTruthy();
-        expect(uiIcon(name, { style })).toBeTruthy();
-      }
-      for (const slot of allUiArtSlots) {
-        expect(pack.art[slot]).toBeTruthy();
-        expect(uiArt(slot, { style })).toBeTruthy();
-      }
+  it("draws every icon name and art slot, each icon with its own shape", () => {
+    const pack = iconPack();
+    for (const name of allUiIconNames) {
+      expect(isUiIconName(name)).toBe(true);
+      expect(pack.icons[name], name).toBeTruthy();
+      expect(uiIcon(name)).toBeTruthy();
+    }
+    for (const slot of allUiArtSlots) {
+      expect(pack.art[slot]).toBeTruthy();
+      expect(uiArt(slot)).toBeTruthy();
     }
     expect(isUiIconName("not-an-icon")).toBe(false);
+    // A mount is a horse; every other name has a drawing of its own.
+    const drawings = new Set(allUiIconNames.map((name) => JSON.stringify(pack.icons[name])));
+    expect(drawings.size).toBe(allUiIconNames.length - 1);
+  });
+
+  it("credits every drawing of the built-in pack", () => {
+    const credits = readFileSync(new URL("../public/ATTRIBUTIONS.md", import.meta.url), "utf8");
+    for (const name of allUiIconNames) expect(credits).toContain(`\`${name}\``);
   });
 
   it("validates custom packs with vector, raster, and sprite-sheet overrides and merges onto base", () => {
@@ -74,7 +78,6 @@ describe("icon style packs", () => {
       id: "pixel-dungeon",
       name: "Pixel Dungeon",
       description: "Retro RPG sprite pack",
-      extends: "modern",
       sheets: {
         main: { src: TINY_PNG, columns: 4, rows: 4, pixelated: true },
       },
@@ -97,10 +100,10 @@ describe("icon style packs", () => {
     const resolved = iconPack("pixel-dungeon");
     expect(resolved.icons.overview).toEqual({ kind: "sprite", sheet: "main", col: 2, row: 1 });
     expect(resolved.icons.party).toEqual({ kind: "image", src: TINY_PNG, pixelated: true });
-    // Non-overridden icons inherit cleanly from the `extends` base pack (`modern`).
-    expect(resolved.icons.events).toEqual(iconPack("modern").icons.events);
+    // Non-overridden icons inherit cleanly from the built-in pack.
+    expect(resolved.icons.events).toEqual(iconPack("standard").icons.events);
     expect(resolved.art["loading-seal"]).toEqual({ kind: "sprite", sheet: "main", col: 0, row: 0 });
-    expect(resolved.art["empty-graph"]).toEqual(iconPack("modern").art["empty-graph"]);
+    expect(resolved.art["empty-graph"]).toEqual(iconPack("standard").art["empty-graph"]);
     expect(uiIcon("overview", { style: "pixel-dungeon" })).toBeTruthy();
     expect(uiArt("loading-seal", { style: "pixel-dungeon" })).toBeTruthy();
   });
@@ -110,7 +113,7 @@ describe("icon style packs", () => {
     expect(() =>
       parseCustomIconPack({
         ...starterIconPackTemplate(),
-        id: "medieval",
+        id: "standard",
       }),
     ).toThrow();
     expect(() =>
@@ -147,7 +150,7 @@ describe("icon style packs", () => {
     expect(matchUploadFilename("fortress.svg")).toEqual({ kind: "icon", name: "fortress" });
     expect(matchUploadFilename("random-photo.jpg")).toBeUndefined();
     expect(slugifyPackID("Cyberpunk 2099!")).toBe("cyberpunk-2099");
-    expect(slugifyPackID("Medieval")).toBe("custom-medieval");
+    expect(slugifyPackID("Standard")).toBe("custom-standard");
   });
 
   it("resolves stored icon tokens and nothing else", () => {
@@ -240,22 +243,11 @@ describe("icon style packs", () => {
       }),
     ).toThrow();
 
-    // Modern and Sci-Fi built-in packs provide distinct vector map markers for every bundled ID.
-    for (const style of ["modern", "scifi"] as const) {
-      setActiveIconStyle(style);
-      for (const id of allMapMarkerIds) {
-        const marker = uiMarker(id);
-        expect(marker?.kind).toBe("image");
-        expect(bundledMarkerIcon(id)).toMatch(/^data:image\/svg\+xml,/u);
-      }
-    }
-
     // Custom packs also accept vector art and vector marker definitions.
     const vectorCustom = parseCustomIconPack({
       ...starterIconPackTemplate(),
       id: "vector-atlas",
       name: "Vector Atlas",
-      extends: "modern",
       art: {
         "loading-seal": { kind: "vector", paths: [{ kind: "circle", cx: 12, cy: 12, r: 8 }] },
       },
@@ -267,10 +259,6 @@ describe("icon style packs", () => {
     setActiveIconStyle("vector-atlas");
     expect(uiArt("loading-seal")).toBeTruthy();
     expect(bundledMarkerIcon("castle")).toMatch(/^data:image\/svg\+xml,/u);
-    const modernVillage = uiMarker("village", "modern");
-    expect(modernVillage?.kind).toBe("image");
-    if (modernVillage?.kind === "image") {
-      expect(bundledMarkerIcon("village")).toBe(modernVillage.src);
-    }
+    expect(bundledMarkerIcon("village")).toBe("/icons-defaults/village.svg");
   });
 });

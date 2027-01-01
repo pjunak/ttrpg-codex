@@ -6,7 +6,6 @@ import {
   applySiteIconStyle,
   applySiteTheme,
   campaignIconStyle,
-  campaignIconStyles,
   campaignTheme,
   campaignThemes,
   onThemeChange,
@@ -25,11 +24,16 @@ import type {
 } from "../src/core/campaign-data.js";
 
 describe("campaign appearance", () => {
-  it("publishes stable classic and moonlit themes and built-in icon styles", () => {
+  it("publishes stable classic and moonlit themes and the built-in icons", () => {
     expect(campaignThemes.map(({ id }) => id)).toEqual(["classic", "moonlit"]);
     expect(campaignTheme(dataset())).toBe("classic");
-    expect(campaignIconStyles.map(({ id }) => id)).toEqual(["medieval", "modern", "scifi"]);
-    expect(campaignIconStyle(dataset())).toBe("medieval");
+    expect(campaignIconStyle(dataset())).toBe("standard");
+    // A style the site no longer has shows the built-in icons.
+    expect(
+      campaignIconStyle(
+        dataset([{ key: "appearance", revision: 1, value: { iconStyle: "scifi" } }]),
+      ),
+    ).toBe("standard");
   });
 
   it("saves iconStyle independently while preserving theme and extension fields", () => {
@@ -43,14 +47,14 @@ describe("campaign appearance", () => {
     expect(
       prepareCampaignAppearanceSave(campaign, {
         expectedRevision: 4,
-        iconStyle: "medieval",
+        iconStyle: "standard",
       }),
     ).toEqual({
       operation: "put",
       collection: "settings",
       key: "appearance",
       expectedRevision: 4,
-      value: { theme: "moonlit", iconStyle: "medieval", addonDecoration: { corners: true } },
+      value: { theme: "moonlit", iconStyle: "standard", addonDecoration: { corners: true } },
     });
     expect(() =>
       prepareCampaignAppearanceSave(dataset(), {
@@ -113,18 +117,18 @@ describe("browser and site themes", () => {
     setPersonalTheme(undefined);
     applySiteTheme("classic");
     setPersonalIconStyle(undefined);
-    applySiteIconStyle("medieval");
+    applySiteIconStyle("standard");
   });
 
   it("tracks personal and site icon styles independently of theme", () => {
-    expect(activeIconStyle()).toBe("medieval");
-    expect(siteIconStyle()).toBe("medieval");
+    expect(activeIconStyle()).toBe("standard");
+    expect(siteIconStyle()).toBe("standard");
     expect(personalIconStyle()).toBeUndefined();
     setPersonalIconStyle("unknown" as never);
     expect(personalIconStyle()).toBeUndefined();
-    setPersonalIconStyle("medieval");
-    expect(personalIconStyle()).toBe("medieval");
-    expect(activeIconStyle()).toBe("medieval");
+    setPersonalIconStyle("standard");
+    expect(personalIconStyle()).toBe("standard");
+    expect(activeIconStyle()).toBe("standard");
   });
 
   it("follows the site default until the browser picks its own theme", () => {

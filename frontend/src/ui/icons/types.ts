@@ -1,6 +1,5 @@
-export type BuiltInIconStyleID = "medieval" | "modern" | "scifi";
-
-export type IconStyleID = BuiltInIconStyleID | (string & {});
+/** The built-in icons, or the ID of one of the campaign's custom packs. */
+export type IconStyleID = "standard" | (string & {});
 
 export type UiIconName =
   // Navigation & collections
@@ -30,6 +29,7 @@ export type UiIconName =
   | "language"
   | "menu"
   | "eye"
+  | "eye-off"
   // Actions, controls, metadata & status
   | "edit"
   | "delete"
@@ -166,6 +166,7 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "language",
   "menu",
   "eye",
+  "eye-off",
   "edit",
   "delete",
   "add",
@@ -322,11 +323,19 @@ export const allUiArtSlots: readonly UiArtSlot[] = Object.freeze([
   "fallback-companion",
 ]);
 
+/** What a subject's icon stands for; each tone is a colour in tokens.css. */
+export type IconTone =
+  "people" | "earth" | "nature" | "gold" | "magic" | "danger" | "water" | "lore" | "steel" | "fire";
+
 export interface VectorIconDefinition {
   readonly kind?: "vector";
   /** Optional SVG viewBox (defaults to "0 0 24 24"). */
   readonly viewBox?: string;
-  /** SVG inner markup rendered inside a stroke="currentColor" viewBox. */
+  /** The shapes are filled silhouettes instead of strokes. */
+  readonly solid?: boolean;
+  /** The colour a subject's icon takes where nothing else colours it. */
+  readonly tone?: IconTone;
+  /** The shapes, drawn in the surrounding text colour. */
   readonly paths: readonly VectorPath[];
 }
 
@@ -410,7 +419,6 @@ export interface CustomIconPack {
   readonly id: string;
   readonly name: string;
   readonly description: string;
-  readonly extends: BuiltInIconStyleID;
   readonly sheets: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Partial<Record<UiIconName, IconDefinition>>>;
   readonly art: Readonly<Partial<Record<UiArtSlot, ArtDefinition>>>;

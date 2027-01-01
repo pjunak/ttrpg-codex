@@ -23,7 +23,7 @@ export function renderFactionChip(faction: CampaignFactionIdentity, link = true)
   const content = html`${
     faction.picture
       ? html`<img class="faction-chip-mark" src=${previewResourceURL(faction.picture)} alt="" loading="lazy" />`
-      : html`<span class="faction-chip-mark" aria-hidden="true">${renderStoredIcon(faction.icon)}</span>`
+      : html`<span class="faction-chip-mark" aria-hidden="true">${renderStoredIcon(faction.icon, { plain: true })}</span>`
   }<span class="faction-chip-name">${faction.name}</span>`;
   const style = faction.color ? `--faction-color: ${faction.color}` : nothing;
   return link && faction.href

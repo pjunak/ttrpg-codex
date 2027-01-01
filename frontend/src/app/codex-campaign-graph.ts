@@ -437,11 +437,11 @@ export class CodexCampaignGraph extends LitElement {
             <div class=${`cm-cloud${node.kind === "faction" ? " cm-faction-hub" : ` cm-${node.kind}`}${node.status === "dead" ? " cm-dead" : ""}${state.dim ? " cm-vfilter-dim" : ""}${this.focusId === node.key ? " cm-highlighted" : ""}`}>
               <div class="cm-strip">${
                 node.kind === "addon"
-                  ? html`${renderStoredIcon(node.badge)} ${node.title}`
+                  ? html`${renderStoredIcon(node.badge, { plain: true })} ${node.title}`
                   : node.kind === "character"
-                    ? html`${renderStoredIcon(node.badge)} ${node.factionName}`
+                    ? html`${renderStoredIcon(node.badge, { plain: true })} ${node.factionName}`
                     : node.kind === "faction"
-                      ? html`${renderStoredIcon(node.badge)} ${this.#ui.t("graph.factionStrip")}`
+                      ? html`${renderStoredIcon(node.badge, { plain: true })} ${this.#ui.t("graph.factionStrip")}`
                       : node.kind === "location"
                         ? html`${uiIcon("locations")} ${this.#ui.t("graph.placeStrip")}`
                         : html`${uiIcon("mysteries")} ${this.#ui.t("graph.mysteryStrip")}`
@@ -532,7 +532,7 @@ export class CodexCampaignGraph extends LitElement {
               this.hiddenFactions = hidden;
               this.#savePreferences();
             }} />
-            <span style=${`color:${faction.color}`}>${renderStoredIcon(faction.badge)}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
+            <span style=${`color:${faction.color}`}>${renderStoredIcon(faction.badge, { plain: true })}</span> ${faction.name || this.#ui.t("graph.noFaction")}</label>`,
           )}</div>`
             : nothing
         }

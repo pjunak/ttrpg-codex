@@ -15,7 +15,7 @@ export function characterMarks(campaign: CampaignDataset, entity: EntitySummary)
   if (entity.visibility !== "dm" && party === undefined && !status) return nothing;
   return html`<span class="character-marks">
     ${entity.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}
-    ${party === undefined ? nothing : mark(party.name, party.color, renderStoredIcon(party.badge))}
+    ${party === undefined ? nothing : mark(party.name, party.color, renderStoredIcon(party.badge, { plain: true }))}
     ${
       status
         ? mark(
@@ -23,6 +23,7 @@ export function characterMarks(campaign: CampaignDataset, entity: EntitySummary)
             campaignEnumColor(campaign, "characterStatuses", entity.status),
             renderStoredIcon(campaignEnumIcon(campaign, "characterStatuses", entity.status), {
               fallback: defaultStatusIcon,
+              plain: true,
             }),
           )
         : nothing

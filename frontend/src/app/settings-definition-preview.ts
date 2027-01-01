@@ -26,7 +26,7 @@ export function definitionMark(
         style=${`--definition-color: ${color ?? "currentColor"}; --line-style: ${lineStyle(values)}`}></span>`;
     case "characterStatuses": {
       return html`<span class="definition-symbol" aria-hidden="true"
-        style=${color ? `--definition-color: ${color}` : nothing}>${renderStoredIcon(text(values["icon"]), { fallback: defaultStatusIcon })}</span>`;
+        style=${color ? `--definition-color: ${color}` : nothing}>${renderStoredIcon(text(values["icon"]), { fallback: defaultStatusIcon, plain: true })}</span>`;
     }
     case "eventPriorities":
       return html`<span class="definition-flag" aria-hidden="true"

@@ -179,6 +179,7 @@ export class CodexAddonRuleDetails extends LitElement {
     h3 a{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:.2em}h3 a:hover{color:var(--accent-gold);text-decoration-color:currentColor}
     button.close{float:right;min-width:32px;min-height:32px;margin-left:1rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);font-size:var(--text-lg);line-height:1;cursor:pointer}button.close:hover{background:var(--surface-sunken);color:var(--text-parchment)}button.back{border:0;background:transparent;padding:0;margin:0 0 .5rem;color:var(--accent-gold);cursor:pointer;min-height:24px}dl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}dd{margin:0;overflow-wrap:anywhere}.sources{display:flex;gap:.5rem;flex-wrap:wrap}small{display:block}
     .ui-icon{display:inline-block;width:1.05em;height:1.05em;flex-shrink:0;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    .ui-icon-solid{fill:currentColor;stroke:none}
     .ui-icon-sm{width:.95em;height:.95em;vertical-align:-.12em}
     .ui-icon-raster{background-image:var(--ui-icon-src);background-position:center;background-repeat:no-repeat;background-size:contain}
     .ui-icon-sprite{background-image:var(--ui-sprite-src);background-position:var(--ui-sprite-pos);background-repeat:no-repeat;background-size:var(--ui-sprite-size)}

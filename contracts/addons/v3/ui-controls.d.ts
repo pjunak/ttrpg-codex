@@ -17,7 +17,7 @@ export type UIIconName =
   | "overview" | "party" | "characters" | "locations" | "events" | "mysteries" | "factions"
   | "pantheon" | "artifacts" | "history" | "companions" | "world-map" | "graph" | "addons"
   | "search" | "dm" | "settings" | "appearance" | "branding" | "sidebar" | "sessions"
-  | "recovery" | "language" | "menu" | "eye"
+  | "recovery" | "language" | "menu" | "eye" | "eye-off"
   | "edit" | "delete" | "add" | "minus" | "close" | "check" | "link" | "download" | "upload"
   | "move" | "target" | "globe" | "clock" | "candle" | "crown" | "heart" | "flag" | "skull"
   | "sparkle" | "warning" | "split-pane" | "chevron-down" | "chevron-right"

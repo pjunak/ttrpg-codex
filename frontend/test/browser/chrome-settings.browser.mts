@@ -712,27 +712,16 @@ void test("section drag, addition and reset keep layout extensions", async (t) =
   assert.deepEqual(setting("sidebarLayout").value.extension, { keep: true });
 });
 
-void test("DM switches built-in icon styles and imports a custom sprite pack live", async (t) => {
+void test("DM imports a custom sprite pack and only then chooses between icon styles", async (t) => {
   const { page } = await fixture(t);
   await openCategory(page, "appearance");
   const styleRadio = (value: string) =>
     page.locator(`.settings-icon-style-form input[value="${value}"]`);
-  const activeStyle = () => page.evaluate(() => document.documentElement.dataset["iconStyle"]);
-  await styleRadio("scifi").waitFor();
-  assert.equal(await activeStyle(), "medieval");
-
-  const medievalOverview = await page
-    .locator('.core-navigation a[href="/"] [data-ui-icon="overview"]')
-    .innerHTML();
-  await styleRadio("scifi").check();
-  await page.waitForFunction(() => document.documentElement.dataset["iconStyle"] === "scifi");
-  const scifiOverview = await page
-    .locator('.core-navigation a[href="/"] [data-ui-icon="overview"]')
-    .innerHTML();
-  assert.notEqual(
-    scifiOverview,
-    medievalOverview,
-    "switching icon style updates sidebar SVGs live",
+  await page.locator("codex-icon-pack-settings").waitFor();
+  assert.equal(await page.locator(".settings-icon-style-form").count(), 0);
+  assert.equal(
+    await page.evaluate(() => document.documentElement.dataset["iconStyle"]),
+    "standard",
   );
 
   // Import a custom JSON pack with a pixel sprite sheet and verify live selection.
@@ -743,7 +732,6 @@ void test("DM switches built-in icon styles and imports a custom sprite pack liv
     id: "retro-sprites",
     name: "Retro Sprites",
     description: "Custom pixel sprite sheet pack",
-    extends: "modern",
     sheets: {
       sheet1: { src: tinyPng, columns: 2, rows: 2, pixelated: true },
     },
@@ -779,7 +767,7 @@ void test("DM switches built-in icon styles and imports a custom sprite pack liv
   await page.screenshot({ path: output + "appearance-icon-packs-desktop.png", fullPage: true });
 });
 
-void test("semantic emblem picker saves icon tokens and renders style-reactive crests", async (t) => {
+void test("semantic emblem picker saves icon tokens and renders them as crests", async (t) => {
   const { page } = await fixture(t);
   const origin = new URL(page.url()).origin;
   await openCategory(page, "playerParty");
@@ -795,19 +783,4 @@ void test("semantic emblem picker saves icon tokens and renders style-reactive c
   await page.goto(`${origin}/party`);
   const crest = page.locator('#party-heading [data-ui-icon="dragon"]');
   await crest.waitFor();
-  const medievalMarkup = await crest.innerHTML();
-
-  await page.goto(`${origin}/settings`);
-  await openCategory(page, "appearance");
-  await page.locator('.settings-icon-style-form input[value="scifi"]').check();
-  await page.waitForFunction(() => document.documentElement.dataset["iconStyle"] === "scifi");
-
-  await page.goto(`${origin}/party`);
-  await crest.waitFor();
-  const scifiMarkup = await crest.innerHTML();
-  assert.notEqual(
-    scifiMarkup,
-    medievalMarkup,
-    "stored semantic emblem switches artwork with the active style pack",
-  );
 });

@@ -2,11 +2,15 @@ import { LitElement, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import type { BrowserCatalogStore } from "../addons/catalog-store.js";
 import type { CampaignDataset } from "../core/campaign-data.js";
-import { getCustomIconPacks, uiIcon, type UiIconName } from "../ui/icons/index.js";
+import {
+  defaultIconStyle,
+  getCustomIconPacks,
+  uiIcon,
+  type UiIconName,
+} from "../ui/icons/index.js";
 import {
   campaignAppearanceRecord,
   campaignIconStyle,
-  campaignIconStyles,
   campaignTheme,
   campaignThemes,
   onThemeChange,
@@ -29,10 +33,9 @@ interface StyleOption {
   readonly id: CampaignIconStyleID;
   readonly label: string;
   readonly hint: string;
-  readonly previewIcons: readonly UiIconName[];
 }
 
-const CUSTOM_PREVIEW_ICONS: readonly UiIconName[] = Object.freeze([
+const PREVIEW_ICONS: readonly UiIconName[] = Object.freeze([
   "overview",
   "party",
   "world-map",
@@ -106,7 +109,7 @@ export class CodexAppearanceSettings extends LitElement {
     const personal = personalTheme(),
       site = this.campaign === undefined ? "classic" : campaignTheme(this.campaign),
       personalIcons = personalIconStyle(),
-      siteIcons = this.campaign === undefined ? "medieval" : campaignIconStyle(this.campaign);
+      siteIcons = this.campaign === undefined ? defaultIconStyle : campaignIconStyle(this.campaign);
     return html`
       <section class="settings-ledger settings-personal-panel" aria-labelledby="settings-appearance-title">
         <header class="settings-ledger-heading">
@@ -151,51 +154,49 @@ export class CodexAppearanceSettings extends LitElement {
               <codex-interface-consistency .catalogs=${this.catalogs}></codex-interface-consistency>`
             : nothing
         }
+        <p class="settings-hint">${this.#ui.t("settings.iconCredit")}
+          <a href="/ATTRIBUTIONS.md" target="_blank" rel="noopener">${this.#ui.t("settings.iconAuthors")}</a></p>
       </section>`;
   }
 
   #styleOptions(): readonly StyleOption[] {
-    const builtIn: StyleOption[] = campaignIconStyles.map((style) => ({
-      id: style.id,
-      label: this.#ui.t(style.labelKey),
-      hint: this.#ui.t(style.hintKey),
-      previewIcons: style.previewIcons,
-    }));
-    const custom: StyleOption[] = getCustomIconPacks().map((pack) => ({
-      id: pack.id,
-      label: pack.name,
-      hint: pack.description || this.#ui.t("iconPacks.customHint", { base: pack.extends }),
-      previewIcons: CUSTOM_PREVIEW_ICONS,
-    }));
-    return [...builtIn, ...custom];
+    return [
+      {
+        id: defaultIconStyle,
+        label: this.#ui.t("settings.iconStyleStandard"),
+        hint: this.#ui.t("settings.iconStyleStandardHint"),
+      },
+      ...getCustomIconPacks().map((pack) => ({
+        id: pack.id,
+        label: pack.name,
+        hint: pack.description || this.#ui.t("iconPacks.customHint"),
+      })),
+    ];
   }
 
   #iconStyleSection(personal: CampaignIconStyleID | undefined, site: CampaignIconStyleID) {
     const options = this.#styleOptions();
-    const multiple = options.length > 1;
+    // There is nothing to choose until the campaign has a pack of its own.
+    if (options.length === 1) return nothing;
     return html`
       <form class="settings-icon-style-form" @submit=${(event: Event) => event.preventDefault()}>
         <fieldset>
           <legend>${this.#ui.t("settings.iconStyle")}</legend>
           <div class="settings-theme-list">
-            ${
-              multiple
-                ? html`<label class="settings-theme-choice">
-                    <input type="radio" name="iconStyle" value="" .checked=${live(personal === undefined)}
-                      @change=${() => setPersonalIconStyle(undefined)} />
-                    ${this.#iconPreview(site, options)}
-                    <span><strong>${this.#ui.t("settings.appearanceFollowSite")}</strong>
-                      <small>${this.#ui.t("settings.iconStyleFollowSiteHint", { style: this.#iconStyleLabel(site, options) })}</small></span>
-                  </label>`
-                : nothing
-            }
+            <label class="settings-theme-choice">
+              <input type="radio" name="iconStyle" value="" .checked=${live(personal === undefined)}
+                @change=${() => setPersonalIconStyle(undefined)} />
+              ${this.#iconPreview(site)}
+              <span><strong>${this.#ui.t("settings.appearanceFollowSite")}</strong>
+                <small>${this.#ui.t("settings.iconStyleFollowSiteHint", { style: this.#iconStyleLabel(site, options) })}</small></span>
+            </label>
             ${options.map(
               (style) => html`
                 <label class="settings-theme-choice">
                   <input type="radio" name="iconStyle" value=${style.id}
-                    .checked=${live(multiple ? style.id === personal : true)}
-                    @change=${() => setPersonalIconStyle(multiple ? style.id : undefined)} />
-                  ${this.#iconPreview(style.id, options)}
+                    .checked=${live(style.id === personal)}
+                    @change=${() => setPersonalIconStyle(style.id)} />
+                  ${this.#iconPreview(style.id)}
                   <span><strong>${style.label}</strong><small>${style.hint}</small></span>
                 </label>`,
             )}
@@ -204,15 +205,14 @@ export class CodexAppearanceSettings extends LitElement {
         <p class="settings-hint">${this.#ui.t("settings.iconStyleHint")}</p>
       </form>
       ${
-        multiple && this.canManage && this.campaign !== undefined
+        this.canManage && this.campaign !== undefined
           ? this.#siteIconStyleForm(this.pendingIconStyle ?? site, options)
           : nothing
       }`;
   }
 
-  #iconPreview(style: CampaignIconStyleID, options: readonly StyleOption[]) {
-    const definition = options.find(({ id }) => id === style) ?? options[0]!;
-    return html`<span class="settings-icon-style-sample" aria-hidden="true">${definition.previewIcons.map((name) => uiIcon(name, { style }))}</span>`;
+  #iconPreview(style: CampaignIconStyleID) {
+    return html`<span class="settings-icon-style-sample" aria-hidden="true">${PREVIEW_ICONS.map((name) => uiIcon(name, { style }))}</span>`;
   }
 
   #siteForm(current: CampaignThemeID) {

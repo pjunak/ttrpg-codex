@@ -1,14 +1,12 @@
 import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from "lit";
-import { medievalIconPack } from "./packs/medieval.js";
-import { modernIconPack } from "./packs/modern.js";
-import { scifiIconPack } from "./packs/scifi.js";
+import { standardIconPack } from "./packs/standard.js";
 import type {
   ArtDefinition,
-  BuiltInIconStyleID,
   CustomIconPack,
   IconDefinition,
   IconPack,
   IconStyleID,
+  IconTone,
   MarkerDefinition,
   SpriteIconDefinition,
   SpriteSheetDefinition,
@@ -23,7 +21,6 @@ export {
   allUiArtSlots,
   allUiIconNames,
   type ArtDefinition,
-  type BuiltInIconStyleID,
   type CustomIconPack,
   type IconDefinition,
   type IconPack,
@@ -40,7 +37,6 @@ export {
   MAX_ALL_PACKS_JSON_BYTES,
   MAX_CUSTOM_ICON_PACKS,
   encodeRasterFile,
-  isBuiltInIconStyleID,
   isValidCustomPackID,
   matchUploadFilename,
   parseCustomIconPack,
@@ -53,22 +49,13 @@ export { parseSvgToVectorIcon, SvgImportError } from "./svg-import.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const builtInPacks: Readonly<Record<BuiltInIconStyleID, IconPack>> = Object.freeze({
-  medieval: medievalIconPack,
-  modern: modernIconPack,
-  scifi: scifiIconPack,
-});
-
-export const iconStyleIds: readonly BuiltInIconStyleID[] = Object.freeze([
-  "medieval",
-  "modern",
-  "scifi",
-]);
+/** The built-in icons, which every custom pack starts from. */
+export const defaultIconStyle: IconStyleID = "standard";
 
 const iconStyleChangeTarget = new EventTarget();
 let customPacksList: readonly CustomIconPack[] = Object.freeze([]);
 const resolvedCustomPacks = new Map<string, IconPack>();
-let currentIconStyle: IconStyleID = "medieval";
+let currentIconStyle: IconStyleID = defaultIconStyle;
 let iconRegistryRevision = 0;
 
 /** Monotonic counter incremented whenever the active style or custom pack list changes. */
@@ -88,23 +75,18 @@ export function setCustomIconPacks(packs: readonly CustomIconPack[]): void {
   customPacksList = Object.freeze([...packs]);
   resolvedCustomPacks.clear();
   for (const custom of packs) {
-    const base = builtInPacks[custom.extends] ?? medievalIconPack;
-    const markers =
-      base.markers !== undefined || custom.markers !== undefined
-        ? Object.freeze({ ...base.markers, ...custom.markers })
-        : undefined;
     resolvedCustomPacks.set(
       custom.id,
       Object.freeze({
         id: custom.id,
         sheets: custom.sheets,
-        icons: Object.freeze({ ...base.icons, ...custom.icons }),
-        art: Object.freeze({ ...base.art, ...custom.art }),
-        ...(markers ? { markers } : {}),
+        icons: Object.freeze({ ...standardIconPack.icons, ...custom.icons }),
+        art: Object.freeze({ ...standardIconPack.art, ...custom.art }),
+        ...(custom.markers ? { markers: custom.markers } : {}),
       }),
     );
   }
-  if (!isIconStyleID(currentIconStyle)) currentIconStyle = "medieval";
+  if (!isIconStyleID(currentIconStyle)) currentIconStyle = defaultIconStyle;
   iconRegistryRevision++;
   iconStyleChangeTarget.dispatchEvent(new Event("change"));
 }
@@ -115,8 +97,7 @@ export function getCustomIconPacks(): readonly CustomIconPack[] {
 
 export function isIconStyleID(value: unknown): value is IconStyleID {
   return (
-    typeof value === "string" &&
-    (Object.hasOwn(builtInPacks, value) || resolvedCustomPacks.has(value))
+    typeof value === "string" && (value === defaultIconStyle || resolvedCustomPacks.has(value))
   );
 }
 
@@ -132,12 +113,11 @@ export function setActiveIconStyle(style: IconStyleID): void {
 }
 
 export function iconPack(style: IconStyleID = currentIconStyle): IconPack {
-  if (Object.hasOwn(builtInPacks, style)) return builtInPacks[style as BuiltInIconStyleID];
-  return resolvedCustomPacks.get(style) ?? medievalIconPack;
+  return resolvedCustomPacks.get(style) ?? standardIconPack;
 }
 
 export function isUiIconName(value: unknown): value is UiIconName {
-  return typeof value === "string" && Object.hasOwn(medievalIconPack.icons, value);
+  return typeof value === "string" && Object.hasOwn(standardIconPack.icons, value);
 }
 
 const STORED_ICON_PREFIX = "icon:";
@@ -197,7 +177,7 @@ function vectorIconDataUrl(definition: VectorIconDefinition, color = "#ffffff"):
   return `data:image/svg+xml,${encodeURIComponent(markup)}`;
 }
 
-/** Returns a built-in or custom pack's override for a bundled map marker ID, if any. */
+/** Returns the active custom pack's override for a bundled map marker ID, if any. */
 export function uiMarker(
   markerId: string,
   style: IconStyleID = currentIconStyle,
@@ -218,6 +198,8 @@ export interface UiIconOptions {
   readonly className?: string;
   readonly style?: IconStyleID;
   readonly label?: string;
+  /** Keep the surrounding colour: the icon's holder already carries a meaning. */
+  readonly plain?: boolean;
 }
 
 export interface UiArtOptions {
@@ -250,16 +232,24 @@ function renderSvgNode(node: VectorPath): SVGTemplateResult {
   }
 }
 
+function vectorIconClass(definition: VectorIconDefinition, options: UiIconOptions): string {
+  return `ui-icon${definition.solid ? " ui-icon-solid" : ""}${options.className ? ` ${options.className}` : ""}`;
+}
+
+function iconTone(definition: VectorIconDefinition, options: UiIconOptions): IconTone | undefined {
+  return options.plain ? undefined : definition.tone;
+}
+
 function renderVectorTemplate(
   name: UiIconName,
   definition: VectorIconDefinition,
   options: UiIconOptions,
 ): TemplateResult {
-  const classes = options.className ? `ui-icon ${options.className}` : "ui-icon";
   const label = options.label;
   return html`<svg
-    class=${classes}
+    class=${vectorIconClass(definition, options)}
     data-ui-icon=${name}
+    data-tone=${iconTone(definition, options) ?? nothing}
     viewBox=${definition.viewBox ?? "0 0 24 24"}
     role=${label === undefined ? nothing : "img"}
     aria-label=${label ?? nothing}
@@ -299,7 +289,7 @@ export function uiIcon(name: UiIconName, options: UiIconOptions = {}): TemplateR
     }
     return renderVectorTemplate(
       name,
-      medievalIconPack.icons[name] as VectorIconDefinition,
+      standardIconPack.icons[name] as VectorIconDefinition,
       options,
     );
   }
@@ -335,11 +325,13 @@ export function createUiIcon(
   }
   const vectorDef =
     definition.kind === "sprite"
-      ? (medievalIconPack.icons[name] as VectorIconDefinition)
+      ? (standardIconPack.icons[name] as VectorIconDefinition)
       : definition;
   const root = doc.createElementNS(SVG_NS, "svg");
-  root.setAttribute("class", options.className ? `ui-icon ${options.className}` : "ui-icon");
+  root.setAttribute("class", vectorIconClass(vectorDef, options));
   root.setAttribute("data-ui-icon", name);
+  const tone = iconTone(vectorDef, options);
+  if (tone) root.setAttribute("data-tone", tone);
   root.setAttribute("viewBox", vectorDef.viewBox ?? "0 0 24 24");
   root.setAttribute("focusable", "false");
   applyAccessibility(root, options.label);
@@ -413,7 +405,7 @@ export function uiArt(slot: UiArtSlot, options: UiArtOptions = {}): TemplateResu
       >${definition.paths.map(renderSvgNode)}</svg>`;
     }
   }
-  const src = typeof definition === "string" ? definition : (medievalIconPack.art[slot] as string);
+  const src = typeof definition === "string" ? definition : (standardIconPack.art[slot] as string);
   const classes = options.className ? `ui-art ${options.className}` : "ui-art";
   return html`<span
     class=${classes}

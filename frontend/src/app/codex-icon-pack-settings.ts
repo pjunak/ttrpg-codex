@@ -7,7 +7,6 @@ import {
   CUSTOM_ICON_PACK_CONTRACT,
   CustomIconPackError,
   encodeRasterFile,
-  isBuiltInIconStyleID,
   isValidCustomPackID,
   matchUploadFilename,
   MAX_CUSTOM_ICON_PACKS,
@@ -18,7 +17,6 @@ import {
   SvgImportError,
   uiIcon,
   type ArtDefinition,
-  type BuiltInIconStyleID,
   type CustomIconPack,
   type IconDefinition,
   type SpriteSheetDefinition,
@@ -37,7 +35,6 @@ interface PackDraft {
   readonly idTouched: boolean;
   readonly name: string;
   readonly description: string;
-  readonly extends: BuiltInIconStyleID;
   readonly sheets: Readonly<Record<string, SpriteSheetDefinition>>;
   readonly icons: Readonly<Partial<Record<UiIconName, IconDefinition>>>;
   readonly art: Readonly<Partial<Record<UiArtSlot, ArtDefinition>>>;
@@ -151,7 +148,7 @@ export class CodexIconPackSettings extends LitElement {
         <div class="settings-icon-pack-meta">
           <strong>${pack.name}</strong>
           ${pack.description ? html`<small>${pack.description}</small>` : nothing}
-          <small>${this.#ui.t("iconPacks.summary", { base: pack.extends, icons: iconCount, art: artCount, markers: markerCount, sheets: sheetCount })}</small>
+          <small>${this.#ui.t("iconPacks.summary", { icons: iconCount, art: artCount, markers: markerCount, sheets: sheetCount })}</small>
         </div>
         <div class="settings-icon-pack-actions">
           <button type="button" class="ui-action" ?disabled=${this.#locked} @click=${() => this.#startEdit(pack)}>
@@ -207,18 +204,6 @@ export class CodexIconPackSettings extends LitElement {
             <input name="packDescription" maxlength="240" .value=${draft.description} ?disabled=${this.#locked}
               @input=${(event: Event) =>
                 this.#updateDraft({ description: (event.target as HTMLInputElement).value })} />
-          </label>
-          <label>
-            <span>${this.#ui.t("iconPacks.base")}</span>
-            <select name="packBase" .value=${draft.extends} ?disabled=${this.#locked}
-              @change=${(event: Event) => {
-                const val = (event.target as HTMLSelectElement).value;
-                if (isBuiltInIconStyleID(val)) this.#updateDraft({ extends: val });
-              }}>
-              <option value="medieval">${this.#ui.t("settings.iconStyleMedieval")}</option>
-              <option value="modern">${this.#ui.t("settings.iconStyleModern")}</option>
-              <option value="scifi">${this.#ui.t("settings.iconStyleScifi")}</option>
-            </select>
           </label>
         </div>
 
@@ -402,7 +387,6 @@ export class CodexIconPackSettings extends LitElement {
       idTouched: false,
       name: "",
       description: "",
-      extends: "medieval",
       sheets: Object.freeze({}),
       icons: Object.freeze({}),
       art: Object.freeze({}),
@@ -425,7 +409,6 @@ export class CodexIconPackSettings extends LitElement {
       idTouched: true,
       name: pack.name,
       description: pack.description,
-      extends: pack.extends,
       sheets: { ...pack.sheets },
       icons: { ...pack.icons },
       art: { ...pack.art },
@@ -689,7 +672,6 @@ export class CodexIconPackSettings extends LitElement {
         id: this.draft.id,
         name: this.draft.name,
         description: this.draft.description,
-        extends: this.draft.extends,
         sheets: this.draft.sheets,
         icons: this.draft.icons,
         art: this.draft.art,

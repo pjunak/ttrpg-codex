@@ -4,7 +4,6 @@ import {
   allUiArtSlots,
   allUiIconNames,
   type ArtDefinition,
-  type BuiltInIconStyleID,
   type CustomIconPack,
   type IconDefinition,
   type MarkerDefinition,
@@ -28,7 +27,8 @@ const MAX_ART_DATA_URL_CHARS = 264 * 1024;
 const MAX_VECTOR_PRIMITIVES = 48;
 const MAX_PATH_LENGTH = 4096;
 
-const BUILT_IN_IDS = new Set<string>(["medieval", "modern", "scifi"]);
+/** Names the built-in icons, so no custom pack may take it. */
+const RESERVED_PACK_ID = "standard";
 const PACK_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/u;
 const SHEET_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/u;
 const RASTER_DATA_URL_RE = /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/u;
@@ -43,12 +43,8 @@ export class CustomIconPackError extends Error {
   override readonly name = "CustomIconPackError";
 }
 
-export function isBuiltInIconStyleID(value: unknown): value is BuiltInIconStyleID {
-  return value === "medieval" || value === "modern" || value === "scifi";
-}
-
 export function isValidCustomPackID(value: unknown): value is string {
-  return typeof value === "string" && PACK_ID_RE.test(value) && !BUILT_IN_IDS.has(value);
+  return typeof value === "string" && PACK_ID_RE.test(value) && value !== RESERVED_PACK_ID;
 }
 
 export function slugifyPackID(name: string): string {
@@ -59,7 +55,7 @@ export function slugifyPackID(name: string): string {
     .replaceAll(/[^a-z0-9]+/gu, "-")
     .replaceAll(/^-+|-+$/gu, "")
     .slice(0, 44);
-  if (!slug || BUILT_IN_IDS.has(slug)) return `custom-${slug || "pack"}`;
+  if (!slug || slug === RESERVED_PACK_ID) return `custom-${slug || "pack"}`;
   return slug;
 }
 
@@ -78,10 +74,6 @@ export function parseCustomIconPack(raw: unknown): CustomIconPack {
   }
   const name = readLine(raw["name"], 1, 80, "Pack name");
   const description = readLine(raw["description"] ?? "", 0, 240, "Pack description");
-  const base = raw["extends"] ?? "medieval";
-  if (!isBuiltInIconStyleID(base)) {
-    throw new CustomIconPackError("Base pack must be medieval, modern, or scifi.");
-  }
 
   const sheets = parseSheets(raw["sheets"] ?? {});
   const icons = parseIcons(raw["icons"] ?? {}, sheets);
@@ -93,7 +85,6 @@ export function parseCustomIconPack(raw: unknown): CustomIconPack {
     id,
     name,
     description,
-    extends: base,
     sheets,
     icons,
     art,
@@ -133,7 +124,6 @@ export function starterIconPackTemplate(): CustomIconPack {
     id: "my-custom-pack",
     name: "My Custom Pack",
     description: "Custom vector icons, raster sprites, or sprite-sheet overrides.",
-    extends: "medieval",
     sheets: Object.freeze({}),
     icons: Object.freeze({
       overview: Object.freeze({

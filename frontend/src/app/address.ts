@@ -2,7 +2,7 @@ import { isPlayerPreview, playerPreviewMarker } from "../core/player-preview.js"
 import { canonicalAppHref } from "./routes.js";
 
 /** Paths the server answers itself; every other path is a page of the app. */
-const serverPath = /^\/(?:api|assets|icons-defaults)(?:\/|$)|^\/logo\.svg$/u;
+const serverPath = /^\/(?:api|assets|icons-defaults)(?:\/|$)|^\/(?:logo\.svg|ATTRIBUTIONS\.md)$/u;
 
 /** The page the address bar shows, in canonical form. */
 export function currentAppHref(): string {

@@ -10,7 +10,8 @@ export interface UIControlsFixture {
   abort(): void;
   reattach(): void;
   theme(value: string): void;
-  iconStyle(value: string): void;
+  /** Draws icons from a custom pack, or from the built-in icons again. */
+  customIcons(on: boolean): void;
   locale(value: string): void;
   options(count: number): void;
   state(value: string): void;

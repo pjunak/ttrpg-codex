@@ -6,12 +6,12 @@ import {
 } from "../core/campaign-data.js";
 import type { CampaignMutation } from "../core/campaign-mutations.js";
 import {
+  defaultIconStyle,
   getCustomIconPacks,
   isIconStyleID,
   setActiveIconStyle,
   setCustomIconPacks,
   type IconStyleID,
-  type UiIconName,
 } from "../ui/icons/index.js";
 import { campaignIconPacks } from "./campaign-icon-packs.js";
 import type { MessageKey } from "./ui-localization.js";
@@ -24,13 +24,6 @@ export interface CampaignThemeDefinition {
   readonly labelKey: MessageKey;
   readonly hintKey: MessageKey;
   readonly browserColor: string;
-}
-
-export interface CampaignIconStyleDefinition {
-  readonly id: CampaignIconStyleID;
-  readonly labelKey: MessageKey;
-  readonly hintKey: MessageKey;
-  readonly previewIcons: readonly UiIconName[];
 }
 
 export interface CampaignAppearanceSaveDetail {
@@ -65,48 +58,6 @@ export const campaignThemes: readonly CampaignThemeDefinition[] = Object.freeze(
   }),
 ]);
 
-export const campaignIconStyles: readonly CampaignIconStyleDefinition[] = Object.freeze([
-  Object.freeze({
-    id: "medieval",
-    labelKey: "settings.iconStyleMedieval",
-    hintKey: "settings.iconStyleMedievalHint",
-    previewIcons: Object.freeze<readonly UiIconName[]>([
-      "overview",
-      "party",
-      "world-map",
-      "artifacts",
-      "history",
-      "mysteries",
-    ]),
-  }),
-  Object.freeze({
-    id: "modern",
-    labelKey: "settings.iconStyleModern",
-    hintKey: "settings.iconStyleModernHint",
-    previewIcons: Object.freeze<readonly UiIconName[]>([
-      "overview",
-      "party",
-      "world-map",
-      "artifacts",
-      "history",
-      "mysteries",
-    ]),
-  }),
-  Object.freeze({
-    id: "scifi",
-    labelKey: "settings.iconStyleScifi",
-    hintKey: "settings.iconStyleScifiHint",
-    previewIcons: Object.freeze<readonly UiIconName[]>([
-      "overview",
-      "party",
-      "world-map",
-      "artifacts",
-      "history",
-      "mysteries",
-    ]),
-  }),
-]);
-
 /** The cached site default, so startup and the sign-in page avoid a flash. */
 const siteStorageKey = "codex_theme";
 /** This browser's own theme; absent while it follows the site. */
@@ -122,7 +73,7 @@ let siteThemeValue = readTheme(siteStorageKey) ?? "classic";
 let activeThemeValue = resolveActiveTheme();
 
 let personalIconStyleValue = readIconStyle(personalIconStyleStorageKey);
-let siteIconStyleValue = readIconStyle(siteIconStyleStorageKey) ?? "medieval";
+let siteIconStyleValue = readIconStyle(siteIconStyleStorageKey) ?? defaultIconStyle;
 let activeIconStyleValue = resolveActiveIconStyle();
 
 export function campaignAppearanceRecord(campaign: CampaignDataset): CampaignRecord | undefined {
@@ -140,7 +91,7 @@ export function campaignIconStyle(campaign: CampaignDataset): CampaignIconStyleI
   const value = campaignAppearanceRecord(campaign)?.value;
   return isRecord(value) && isCampaignIconStyleID(value["iconStyle"])
     ? value["iconStyle"]
-    : "medieval";
+    : defaultIconStyle;
 }
 
 export function prepareCampaignAppearanceSave(

@@ -185,7 +185,7 @@ select remains present for FormData and constraints.
 | `data-ui-tabs` | A native button-based role=tablist with correct tab/panel IDs, aria-selected and tabIndex supplied by the owner. Shared automatic keyboard activation, including vertical and RTL layouts. |
 | `data-ui-dialog` | Native labelled dialog opened with showModal; shared focus containment/style. Owner supplies cancel/close logic, initial focus and a visible close button. |
 | `data-ui-key` | Unique field key inside this root; restores focus to an equivalent field after owner rerender if focus otherwise fell to the document body. It does not steal focus from another control. |
-| `data-ui-icon="<UIIconName>"` | Decorative or labelled (`aria-label`) icon slot rendered from the active campaign or personal icon pack (`medieval`, `modern`, `scifi` or a custom pack) and updated automatically when the style or `data-ui-icon` changes. Optional `data-ui-icon-size="sm\|lg"` selects the compact or large scale. |
+| `data-ui-icon="<UIIconName>"` | Decorative or labelled (`aria-label`) icon slot rendered from the built-in icons, or from the custom pack the campaign or person chose, and updated automatically when the pack or `data-ui-icon` changes. A subject's icon takes the colour of its meaning mixed with the text colour around it; icons for actions keep the text colour. Optional `data-ui-icon-size="sm\|lg"` selects the compact or large scale. |
 | `data-ui-skip` | Exclude a specialized subtree such as a canvas from generic control enhancement. |
 
 List rendering is bounded to 100 matching options with a localized narrowing

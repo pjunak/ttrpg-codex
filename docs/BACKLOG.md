@@ -23,11 +23,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 ## Next
 
-- **Choose a clearer icon set** `ttrpg-codex`, `ttrpg-companion` — The owner finds
-  the one-colour line icons unclear and misses colour. Pick an openly licensed
-  set to replace the host's own drawings, and let colour carry meaning. **Done
-  when** the owner has chosen from samples and both the website and the app show
-  the set.
 - **Missing Dungeon Master's Guide items** `addon-dnd-2024-books` — About
   90 magic items only that book has are not in the data
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).

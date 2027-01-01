@@ -14,6 +14,7 @@ func TestFrontendServesIndexBuildAssetsAndMarkerArtwork(t *testing.T) {
 		"assets/app-123.js":       &fstest.MapFile{Data: []byte("export default 1")},
 		"icons-defaults/city.svg": &fstest.MapFile{Data: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h10v10z"/></svg>`)},
 		"logo.svg":                &fstest.MapFile{Data: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>`)},
+		"ATTRIBUTIONS.md":         &fstest.MapFile{Data: []byte("# Attributions")},
 		"private.txt":             &fstest.MapFile{Data: []byte("not a public asset")},
 	}
 	handler, err := New(Config{Frontend: files})
@@ -47,6 +48,12 @@ func TestFrontendServesIndexBuildAssetsAndMarkerArtwork(t *testing.T) {
 				t.Fatalf("HEAD %s returned a body", target)
 			}
 		}
+	}
+	credits := httptest.NewRecorder()
+	handler.ServeHTTP(credits, httptest.NewRequest(http.MethodGet, "/ATTRIBUTIONS.md", nil))
+	if credits.Code != http.StatusOK || credits.Header().Get("Content-Type") != "text/plain; charset=utf-8" ||
+		credits.Body.String() != "# Attributions" {
+		t.Fatalf("credits response = %d, %v, %q", credits.Code, credits.Header(), credits.Body.String())
 	}
 	for _, path := range []string{"/api/missing", "/api/login", "/assets/missing.js", "/icons-defaults/", "/icons-defaults/missing.svg", "/icons-defaults/city.txt"} {
 		response := httptest.NewRecorder()

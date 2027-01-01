@@ -56,6 +56,11 @@ func newFrontendHandler(files fs.FS) (http.Handler, error) {
 			// unlike hashed assets, so favicons and catalogs can link them.
 			w.Header().Set("Cache-Control", "no-cache")
 			assets.ServeHTTP(w, r)
+		case r.URL.Path == "/ATTRIBUTIONS.md":
+			// Browsers show plain text but download Markdown.
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			assets.ServeHTTP(w, r)
 		default:
 			// Every other path is a page of the browser app, which routes it.
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -6,6 +6,15 @@ codex-recovery-settings {
   display: block;
   min-width: 0;
 }
+/* A quiet line that explains a setting. */
+.settings-hint {
+  color: var(--text-muted);
+  font: var(--text-xs) / 1.5 var(--font-ui);
+}
+.settings-hint a {
+  color: var(--accent-gold);
+  text-underline-offset: 0.15em;
+}
 .settings-recovery-panel .settings-hint {
   color: var(--text-muted);
   font: var(--text-sm)/1.6 var(--font-ui);
@@ -16,10 +25,6 @@ codex-recovery-settings {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
-}
-.settings-recovery-panel .settings-hint a {
-  color: var(--accent-gold);
-  text-underline-offset: 0.15em;
 }
 .settings-recovery-actions a {
   text-decoration: none;
@@ -217,14 +222,6 @@ codex-sidebar-settings {
 .settings-branding h3 {
   font-family: var(--font-title);
   color: var(--accent-gold);
-}
-.settings-branding .settings-hint,
-.settings-site-languages .settings-hint,
-.settings-site-theme .settings-hint,
-.settings-theme-form .settings-hint,
-.settings-sidebar-panel .settings-hint {
-  color: var(--text-muted);
-  font: var(--text-xs)/1.5 var(--font-ui);
 }
 .settings-branding-preview {
   display: flex;
@@ -428,11 +425,6 @@ codex-vocabulary-settings,
 codex-preparation-settings {
   display: block;
   min-width: 0;
-}
-.settings-party-panel .settings-hint,
-.settings-preparation-panel .settings-hint {
-  font: var(--text-xs)/1.5 var(--font-ui);
-  color: var(--text-muted);
 }
 .settings-party-fields {
   margin: var(--space-4) 0;
@@ -1709,10 +1701,6 @@ codex-addon-settings {
   font: var(--text-md) var(--font-title);
   color: var(--accent-gold);
 }
-.settings-map-panel .settings-hint {
-  font: var(--text-xs)/1.5 var(--font-ui);
-  color: var(--text-muted);
-}
 @media (max-width: 1000px) {
   .settings-maps-shell {
     grid-template-columns: 1fr;
@@ -1813,12 +1801,6 @@ codex-addon-settings {
   margin: 0;
   font-family: var(--font-title);
   font-size: var(--text-base);
-}
-
-.language-coverage .settings-hint,
-.language-comparison .settings-hint {
-  color: var(--text-muted);
-  font: var(--text-xs) / 1.5 var(--font-ui);
 }
 
 .language-coverage-locale {

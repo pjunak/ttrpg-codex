@@ -17,7 +17,7 @@ describe("campaign custom icon packs", () => {
   afterEach(() => {
     setCustomIconPacks([]);
     setPersonalIconStyle(undefined);
-    applySiteIconStyle("medieval");
+    applySiteIconStyle("standard");
   });
 
   it("prepares optimistic settings/iconPacks saves and preserves unknown fields", () => {
@@ -68,13 +68,13 @@ describe("campaign custom icon packs", () => {
     applyCampaignTheme(withPack);
     expect(activeIconStyle()).toBe("my-custom-pack");
 
-    // Deleting the pack reverts active icon style cleanly to medieval.
+    // Deleting the pack reverts active icon style to the built-in icons.
     const removed = dataset([
       { key: "iconPacks", revision: 2, value: { packs: [] } },
       { key: "appearance", revision: 1, value: { theme: "classic", iconStyle: custom.id } },
     ]);
     applyCampaignTheme(removed);
-    expect(activeIconStyle()).toBe("medieval");
+    expect(activeIconStyle()).toBe("standard");
   });
 });
 
