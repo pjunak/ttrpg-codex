@@ -551,7 +551,7 @@ export class CodexApp extends LitElement {
   #openRecordMenu(target: Element, point: { x: number; y: number }): boolean {
     const campaign = this.#campaign.campaign;
     if (campaign === undefined) return false;
-    if (target.closest("input, textarea, select, [contenteditable], .ui-menu, dialog"))
+    if (target.closest("input, textarea, select, [contenteditable], .ui-menu, dialog:modal"))
       return false;
     const canEdit = this.#session.authenticated;
     const writeBlocked = this.busy || this.#guard.editing ? uiText("menu.blocked") : "";

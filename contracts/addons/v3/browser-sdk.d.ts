@@ -7,7 +7,7 @@
  * implementation is type-checked against it. See examples/addons/API_V3.md.
  */
 import type { BrowserContributionEditHandle } from "./contribution-edits.js";
-import type { UIControlsHandle } from "./ui-controls.js";
+import type { UIControlsHandle, UIIconName } from "./ui-controls.js";
 
 export type AddonRole = "dm" | "player";
 
@@ -355,11 +355,46 @@ export interface WikiPreview {
   readonly footnote?: string;
 }
 
+/** One row of a menu; see {@link UIAPI.provideMenu}. */
+export interface MenuItem {
+  readonly label: string;
+  readonly icon?: UIIconName;
+  /** Small text at the end of the row, such as the current value. */
+  readonly detail?: string;
+  /** True, or the reason, shown as the row's tooltip. */
+  readonly disabled?: boolean | string;
+  /** Makes the row a toggle with a check mark. */
+  readonly checked?: boolean;
+  readonly danger?: boolean;
+  /** Draws a divider above the row. */
+  readonly separator?: boolean;
+  readonly run?: () => void;
+  readonly children?: readonly MenuItem[];
+  /** Gives the menu of `children` a filter field. */
+  readonly searchable?: boolean;
+}
+
+export interface Menu {
+  readonly title: string;
+  readonly items: readonly MenuItem[];
+}
+
 export interface UIAPI {
   /** Requires ui.controls.v1. */
   enhance(root: HTMLElement): UIControlsHandle;
   /** Requires ui.rule-details. Settles when the panel closes. */
   showRuleDetails(details: RuleDetails): Promise<void>;
+  /**
+   * Requires ui.menu.v1. Gives elements inside `root` the app's menu: a right
+   * click, a long press or the keyboard's menu key asks `find` for the menu of
+   * the element under it. Return undefined where there is none. It stops with
+   * this generation or `options.signal`.
+   */
+  provideMenu(
+    root: HTMLElement,
+    find: (target: Element) => Menu | undefined,
+    options?: { readonly signal?: AbortSignal },
+  ): void;
   /**
    * Opens an app page such as `/addons/<addon-id>/<path>?item=x`, asking about
    * unsaved edits first. With `replace`, only the query of the page that is

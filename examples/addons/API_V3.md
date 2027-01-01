@@ -22,6 +22,7 @@ requirements. Machine-readable definitions live in
 | Browser SDK | `addon`, `signal`, `capabilities`, `permissions`, `ui`, `data`, `content`, `services` and `i18n`. `ui.navigate` opens app pages ([navigation](#settings-navigation-events-and-logs)). Contributions also receive host context, navigation and edit guards. |
 | Languages | `message-catalog.v1` files per language, inspected and served by the host; `ui.i18n` lends `context.i18n` for translations that follow the site's language ([message catalogs](#message-catalogs)). |
 | Shared controls | `ui.controls.v1` lends `ui.enhance(ownRoot)` for native fields, searchable choices, states, actions, tabs and modal focus ([shared UI](../../docs/reference/UI_FOUNDATIONS.md)). |
+| Menus | `ui.menu.v1` lends `ui.provideMenu(root, find)`, which gives an add-on's entries the app's own menu ([menus](#menus)). |
 | UI contributions | Routes, sidebar items, settings panels, article actions and sections, editor panels, named slots, wiki providers, graph views and graph contributors. |
 | Workers | Native Go workers with lifecycle, health, cancellation, brokered service calls and package data. |
 | Imports | Import adapters (`codex.import-adapter` v2) with reviewed preview and commit, and an add-on's part of a campaign bundle (`codex.campaign-bundle-contributor` v1). |
@@ -1108,6 +1109,17 @@ reopening it, for filters and selections. Add-ons must not write `location` or
 
 Scoped settings, event publication, job progress and add-on logging are not
 available. Source and provider credential controls are host-owned.
+
+#### Menus
+
+`context.ui.provideMenu(root, find, { signal })` gives the elements inside
+`root` the app's menu. A right click, a long press on touch or the keyboard's
+menu key calls `find(element)`; return `{ title, items }` for an entry, or
+undefined where there is none. Rows may be toggles (`checked`), have `children`
+or be `disabled` with a reason. Text fields and modal dialogs keep the
+browser's menu. Declare `ui.menu.v1`; as an optional capability, test it with
+`capabilities.has` before the call. A menu repeats actions that the page also
+offers visibly, because nothing shows that it exists.
 
 ## Worker protocol
 

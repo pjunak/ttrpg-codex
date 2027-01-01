@@ -66,10 +66,23 @@ function enginePackage(): Buffer {
 
 function interfacePackage(): Buffer {
   const entry = `export function activate(context) {
+    const entry = document.createElement('button'), loose = document.createElement('dialog');
+    entry.textContent = 'Ward';
+    entry.dataset.entry = '';
+    loose.open = true;
+    loose.innerHTML = '<button data-entry>Loose Ward</button>';
+    const menu = (target) => target.closest('[data-entry]') ? {
+      title: 'Ward',
+      items: [
+        { label: 'Prepare', icon: 'spell', checked: true, run: () => { document.title = 'prepared'; } },
+        { label: 'Forget', disabled: 'Always prepared' },
+      ],
+    } : undefined;
     const tag = 'lang-ui-' + context.addon.generation;
     if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {
       connectedCallback() {
         this.stop = context.i18n.onChange(() => this.render());
+        context.ui.provideMenu(this, menu);
         this.render();
       }
       disconnectedCallback() { this.stop?.(); }
@@ -82,6 +95,7 @@ function interfacePackage(): Buffer {
           i18n.message({ text: 'The spell Ward is unknown.', key: 'engine.unknownSpell', args: { name: 'Ward' }, addon: 'lang-engine' }),
           i18n.t('missing.key'),
         ].join(' | ');
+        this.append(entry, loose);
       }
     });
     context.ui.bind('page', { kind: 'element', tag });
@@ -93,7 +107,7 @@ function interfacePackage(): Buffer {
       name: "Language fixture",
       version: "1.0.0",
       compatibility,
-      capabilities: { required: ["ui.contributions", "ui.i18n"], optional: [] },
+      capabilities: { required: ["ui.contributions", "ui.i18n", "ui.menu.v1"], optional: [] },
       runtime: { ui: { mode: "integrated", entry: "web/index.js", styles: ["web/index.css"] } },
       permissions: [],
       contributions: [
@@ -238,6 +252,29 @@ void test("add-on texts, labels and provider messages follow the site language l
     .waitFor();
   await link.filter({ hasText: "Jazyková stránka" }).waitFor();
   await setSiteLanguage("en");
+});
+
+void test("an add-on's entries open the app's menu by mouse, keyboard and in a loose window", async (t) => {
+  const page = await open(t, "player");
+  await page.goto("/addons/lang-ui/language-page");
+  const menu = page.getByRole("menu", { name: "Ward" });
+
+  await page.getByRole("button", { name: "Ward", exact: true }).click({ button: "right" });
+  const forget = menu.getByRole("menuitem", { name: "Forget" });
+  assert.equal(await forget.getAttribute("aria-disabled"), "true");
+  assert.equal(await forget.getAttribute("title"), "Always prepared");
+  await menu.getByRole("menuitemcheckbox", { name: "Prepare", checked: true }).click();
+  await page.waitForFunction(() => document.title === "prepared");
+  assert.equal(await menu.count(), 0);
+
+  await page.getByRole("button", { name: "Ward", exact: true }).focus();
+  await page.keyboard.press("Shift+F10");
+  await menu.waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.count(), 0);
+
+  await page.getByRole("button", { name: "Loose Ward" }).click({ button: "right" });
+  await menu.waitFor();
 });
 
 void test("catalogs are served immutably by exact generation and digest", async (t) => {

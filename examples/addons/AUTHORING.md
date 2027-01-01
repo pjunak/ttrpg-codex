@@ -69,6 +69,7 @@ saved-data and integration namespaces. Display names may change.
 | --- | --- |
 | `ui.contributions` | Browser modules (`runtime.ui.mode` is always `integrated`) |
 | `ui.controls.v1` | The host's shared fields, searchable choices, tabs and dialogs |
+| `ui.menu.v1` | The app's right-click, long-press and keyboard menu for an add-on's own entries |
 | `ui.markdown`, `ui.rule-details` | Shared Markdown rendering and rule-detail popovers |
 | `ui.markdown-editor` | The host's Markdown writer, with links to add-on references |
 | `ui.i18n` | `context.i18n`, translations from message catalogs in the reader's language |

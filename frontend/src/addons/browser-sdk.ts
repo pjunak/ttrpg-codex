@@ -13,6 +13,7 @@ import type { BrowserServiceAPI } from "./service-client.js";
 import { BrowserContributionEdits } from "./edit-state.js";
 import { showRuleDetails, type RuleDetails } from "./rule-details.js";
 import { requestNavigation } from "../app/address.js";
+import { provideMenu, type AddonMenu } from "./menus.js";
 import { enhanceControls, type UIControlsHandle } from "../ui/controls.js";
 import { BrowserCatalogStore } from "./catalog-store.js";
 import { createI18nAPI, type BrowserI18nAPI } from "./i18n.js";
@@ -56,6 +57,11 @@ interface BrowserContributionHandle {
 interface BrowserUIAPI {
   enhance(root: HTMLElement): UIControlsHandle;
   showRuleDetails(details: RuleDetails): Promise<void>;
+  provideMenu(
+    root: HTMLElement,
+    find: (target: Element) => AddonMenu | undefined,
+    options?: { readonly signal?: AbortSignal },
+  ): void;
   /**
    * Opens an app page such as `/addons/<id>/<path>?item=x`. `replace` changes
    * only the query of the page that is showing, without reopening it.
@@ -306,6 +312,19 @@ class RegistrySession {
           this.#assertOpen();
           this.context.capabilities.require("ui.rule-details");
           return showRuleDetails(details, signal);
+        },
+        provideMenu: (
+          root: HTMLElement,
+          find: (target: Element) => AddonMenu | undefined,
+          options?: { readonly signal?: AbortSignal },
+        ) => {
+          this.#assertOpen();
+          this.context.capabilities.require("ui.menu.v1");
+          provideMenu(
+            root,
+            find,
+            options?.signal ? AbortSignal.any([signal, options.signal]) : signal,
+          );
         },
         navigate: (href: string, options?: { readonly replace?: boolean }) => {
           this.#assertOpen();
