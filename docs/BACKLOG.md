@@ -100,11 +100,13 @@ not obvious. Move an entry between sections instead of duplicating it.
   started: turn Builder controls into commands one at a time on the play
   commands' envelope. Start when a second client should build or level up, or
   when character history is wanted; do not rewrite the Builder in one go.
-- **More of what magic items do** `addon-dnd-engine`, `addon-dnd-5.5e-srd` —
-  Three things still live only in an item's text: a choice per copy (Belt of
-  Giant Strength, Ring of Resistance, Ioun Stone), charges with the spells they
-  cast (most staffs and wands), and numbers that depend on the wearer (Belt of
-  Dwarvenkind). Magic ammunition waits for ammunition attacks.
+- **Magic ammunition** `addon-dnd-engine`, `addon-dnd-character-sheets` —
+  Attacks do not track ammunition, so a +1 arrow's bonus is only in its text.
+  Add it with ammunition attacks.
+- **Drop the previous sheet format** `addon-dnd-character-sheets` — 7.4.0 reads
+  sheets and exports saved as 6.2.0. Remove that in the next release after
+  every character was opened and saved once
+  ([how](../../addon-dnd-character-sheets/docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
 
 ## Ideas
 
