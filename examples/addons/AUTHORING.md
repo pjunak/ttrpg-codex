@@ -35,11 +35,21 @@ Paths are forward-slash and normalized. Symbolic links, duplicate or
 case-colliding paths, unlisted files, external schema references and undeclared
 entrypoints are rejected before anything is extracted.
 
-Check a package with the host's inspector. It runs from any directory; pick the
-host version you target:
+Build one with the host's packer; pick the host version you target. In the
+add-on's directory, after building its browser code, name what goes in beside
+`addon.json`:
 
 ```text
-go run github.com/pjunak/ttrpg-codex/cmd/codex-addon-inspect@<host-version> dist/my-addon.zip
+go run github.com/pjunak/ttrpg-codex/cmd/codex-addon-pack@<host-version> contracts locales web
+```
+
+It compiles `./cmd/worker` for every entrypoint in the manifest, writes
+`checksums.json` and `dist/<id>-<version>.zip`, and fails when the host would
+refuse the package. The same sources always give the same ZIP. To see what the
+host reads from a package, built this way or not:
+
+```text
+go run github.com/pjunak/ttrpg-codex/cmd/codex-addon-inspect@<host-version> dist/my-addon-1.0.0.zip
 ```
 
 To try it, run a local host (see the host [README](../../README.md#run-locally)),

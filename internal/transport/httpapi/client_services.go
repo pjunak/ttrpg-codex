@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
@@ -83,7 +84,7 @@ func (s *server) clientServiceCall(w http.ResponseWriter, r *http.Request) {
 	}
 	if request.ContractVersion != clientServiceCallVersion || request.Contract == "" ||
 		request.ProviderAddonID == "" || request.ProviderVersion == "" ||
-		!validAddonGeneration(request.ProviderGeneration) ||
+		!addonv3.ValidSHA256(request.ProviderGeneration) ||
 		request.Method == "" || request.DeadlineMS < 1 || request.DeadlineMS > 30_000 ||
 		!objectOrArrayJSON(request.Params) || len(request.IdempotencyKey) > 200 {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "client service call is invalid")

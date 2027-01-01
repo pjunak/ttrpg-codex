@@ -1209,8 +1209,9 @@ No domain request is sent until the initial health check succeeds. Graceful
 termination uses `codex/shutdown`, after which the worker must exit without new
 host calls.
 
-Go workers should use `workerrpc.RunNativeWorker` as their process composition
-root. It validates and answers the serialized startup sequence, creates the
+Go workers decode requests with `sdk/go/jsonexact`, which refuses unknown
+fields and trailing data, and should use `workerrpc.RunNativeWorker` as their
+process composition root. It validates and answers the serialized startup sequence, creates the
 concurrent generation-scoped peer, requires metadata on domain calls, serves
 runtime health, and exits only after the shutdown response has been written.
 The negotiated `maxConcurrentRequests` remains the zero-queue domain budget.

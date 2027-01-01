@@ -62,7 +62,7 @@ func compileBoundServices(addonID string, handles []servicebroker.Handle) (bound
 		_, versionErr := semver.StrictNewVersion(handle.ContractVersion)
 		if handle.ConsumerAddonID != addonID || !validServiceContract(handle.Contract) ||
 			!addonv3.ValidAddonID(handle.ProviderAddonID) || versionErr != nil ||
-			!validGeneration(handle.Generation) || handle.BindingRevision < 0 ||
+			!addonv3.ValidSHA256(handle.Generation) || handle.BindingRevision < 0 ||
 			(handle.Transport != servicebroker.TransportUI &&
 				handle.Transport != servicebroker.TransportWorker &&
 				handle.Transport != servicebroker.TransportContent) {
@@ -154,7 +154,7 @@ func validateServiceResponse(body json.RawMessage) error {
 	response, err := decodeExact[serviceCallResponse](body)
 	if err != nil || response.ContractVersion != serviceResultVersion ||
 		!validServiceContract(response.Contract) || !addonv3.ValidAddonID(response.ProviderAddonID) ||
-		!validGeneration(response.ProviderGeneration) || !validServicePayload(response.Result) {
+		!addonv3.ValidSHA256(response.ProviderGeneration) || !validServicePayload(response.Result) {
 		return errors.New("invalid host/service.call response")
 	}
 	if _, err := semver.StrictNewVersion(response.ProviderContractVersion); err != nil {

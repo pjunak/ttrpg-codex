@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datalifecycle"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
@@ -41,7 +42,7 @@ func (s *server) resolveAddonUpdate(w http.ResponseWriter, r *http.Request) {
 		if !decodeAdminJSON(w, r, &input) {
 			return
 		}
-		if !validAddonGeneration(input.ProposalSHA256) || !validAddonGeneration(input.SchemaReviewSHA256) || input.SchemaReviewID == "" || len(input.SchemaReviewID) > 128 || (input.Action != "heal" && input.Action != "remove") {
+		if !addonv3.ValidSHA256(input.ProposalSHA256) || !addonv3.ValidSHA256(input.SchemaReviewSHA256) || input.SchemaReviewID == "" || len(input.SchemaReviewID) > 128 || (input.Action != "heal" && input.Action != "remove") {
 			writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "the exact update review and a saved-data action are required")
 			return
 		}

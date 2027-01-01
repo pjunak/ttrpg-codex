@@ -3,7 +3,6 @@ package workerrpc
 import (
 	"bytes"
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -13,7 +12,7 @@ import (
 
 	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 var (
@@ -98,7 +97,7 @@ func (client *ServiceClient) Call(
 	if response.ContractVersion != "host-service-result.v1" ||
 		response.Contract != call.Contract || !validServiceClientContract(response.Contract) ||
 		!addonv3.ValidAddonID(response.ProviderAddonID) || versionErr != nil ||
-		!validServiceClientGeneration(response.ProviderGeneration) ||
+		!addonv3.ValidSHA256(response.ProviderGeneration) ||
 		!validServiceClientPayload(response.Result) ||
 		(call.ProviderAddonID != "" && response.ProviderAddonID != call.ProviderAddonID) {
 		return ServiceResult{}, errors.New("host returned an invalid bound service result")
@@ -124,14 +123,6 @@ func DecodeServiceResult[T any](result ServiceResult) (T, error) {
 
 func validServiceClientContract(value string) bool {
 	return len(value) <= 120 && serviceClientContractPattern.MatchString(value)
-}
-
-func validServiceClientGeneration(value string) bool {
-	if len(value) != 64 || value != strings.ToLower(value) {
-		return false
-	}
-	_, err := hex.DecodeString(value)
-	return err == nil
 }
 
 func validServiceClientPayload(value json.RawMessage) bool {

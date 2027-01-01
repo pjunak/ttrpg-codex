@@ -185,7 +185,7 @@ func (manager *Manager) OpenLocaleCatalog(
 	if err := ctx.Err(); err != nil {
 		return LocaleCatalog{}, err
 	}
-	if !addonv3.ValidAddonID(addonID) || !validGenerationID(generationID) {
+	if !addonv3.ValidAddonID(addonID) || !addonv3.ValidSHA256(generationID) {
 		return LocaleCatalog{}, ErrLocaleCatalogNotFound
 	}
 	manager.mu.Lock()
@@ -348,7 +348,7 @@ func (manager *Manager) OpenBrowserAsset(
 	if err := ctx.Err(); err != nil {
 		return BrowserAsset{}, err
 	}
-	if !addonv3.ValidAddonID(addonID) || !validGenerationID(generationID) ||
+	if !addonv3.ValidAddonID(addonID) || !addonv3.ValidSHA256(generationID) ||
 		!validBrowserAssetPath(packagePath) {
 		return BrowserAsset{}, ErrBrowserAssetNotFound
 	}

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
 	"github.com/pjunak/ttrpg-codex/internal/application/addondata"
 	sessionauth "github.com/pjunak/ttrpg-codex/internal/auth"
@@ -89,27 +90,13 @@ func addonDataAccess(
 		return addondata.Access{}, false
 	}
 	generation, ok := pathResourceID(w, r, "generationID")
-	if !ok || !validAddonGeneration(generation) {
+	if !ok || !addonv3.ValidSHA256(generation) {
 		if ok {
 			writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "generationID is invalid")
 		}
 		return addondata.Access{}, false
 	}
 	return addondata.Access{AddonID: addonID, Generation: generation, Role: role, ActorID: actorID}, true
-}
-
-func validAddonGeneration(value string) bool {
-	if len(value) != 64 {
-		return false
-	}
-	for _, character := range value {
-		if character < '0' || character > '9' {
-			if character < 'a' || character > 'f' {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 func addonDataAccessFromContext(ctx context.Context) addondata.Access {

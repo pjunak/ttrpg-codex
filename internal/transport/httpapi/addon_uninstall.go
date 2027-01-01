@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
 
@@ -30,7 +31,7 @@ func (s *server) uninstallAddon(w http.ResponseWriter, r *http.Request) {
 	if !decodeAdminJSON(w, r, &request) {
 		return
 	}
-	if !validAddonGeneration(request.ReviewSHA256) {
+	if !addonv3.ValidSHA256(request.ReviewSHA256) {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "the current uninstall review fingerprint is required")
 		return
 	}

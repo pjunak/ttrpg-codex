@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"path/filepath"
-	"regexp"
 
 	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packageinspect"
@@ -48,9 +47,8 @@ func validatePackageReferences(ctx context.Context, db *sql.DB, packageRoot stri
 	if err != nil {
 		return err
 	}
-	validHash := regexp.MustCompile(`^[a-f0-9]{64}$`)
 	for _, ref := range refs {
-		if !addonv3.ValidAddonID(ref.addon) || !validHash.MatchString(ref.hash) {
+		if !addonv3.ValidAddonID(ref.addon) || !addonv3.ValidSHA256(ref.hash) {
 			return fmt.Errorf("%w: invalid recovery package identity", ErrInvalidArchive)
 		}
 		root := filepath.Join(packageRoot, ref.addon, "generations", ref.hash)

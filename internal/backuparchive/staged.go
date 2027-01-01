@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 // A staged restore is installed inside the data directory itself, so it also

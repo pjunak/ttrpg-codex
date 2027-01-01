@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/contentcontract"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
@@ -65,7 +66,7 @@ func (s *server) addonContentRegistry(
 		return nil, "", "", false
 	}
 	generationID, ok := pathResourceID(w, r, "generationID")
-	if !ok || !validAddonGeneration(generationID) {
+	if !ok || !addonv3.ValidSHA256(generationID) {
 		if ok {
 			writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "generationID is invalid")
 		}

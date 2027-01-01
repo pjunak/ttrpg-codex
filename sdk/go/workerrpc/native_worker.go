@@ -12,7 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 const NativeWorkerProtocolVersion = "1.0.0"

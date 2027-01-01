@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
 
@@ -50,7 +51,7 @@ func (s *server) setSourcePolicy(w http.ResponseWriter, r *http.Request) {
 	if !decodeAdminJSON(w, r, &plan) {
 		return
 	}
-	if plan.ExpectedRevision < 1 || !validAddonGeneration(plan.ExpectedGraphRevision) || plan.Enabled == nil {
+	if plan.ExpectedRevision < 1 || !addonv3.ValidSHA256(plan.ExpectedGraphRevision) || plan.Enabled == nil {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "revision, graph revision and enabled sources are required")
 		return
 	}
@@ -88,7 +89,7 @@ func (s *server) setServiceSelection(w http.ResponseWriter, r *http.Request) {
 	if !decodeAdminJSON(w, r, &plan) {
 		return
 	}
-	if plan.ExpectedRevision < 1 || !validAddonGeneration(plan.ExpectedGraphRevision) || !validAddonGeneration(plan.GenerationID) || plan.ExpectedBindingRevision < 0 || plan.ProviderAddonIDs == nil {
+	if plan.ExpectedRevision < 1 || !addonv3.ValidSHA256(plan.ExpectedGraphRevision) || !addonv3.ValidSHA256(plan.GenerationID) || plan.ExpectedBindingRevision < 0 || plan.ProviderAddonIDs == nil {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "current revisions, generation and provider selections are required")
 		return
 	}

@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
 
@@ -51,7 +52,7 @@ func (s *server) localeCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	locale, digest := r.PathValue("locale"), r.PathValue("sha256")
-	if r.URL.RawQuery != "" || !localeTagPattern.MatchString(locale) || !validSHA256(digest) {
+	if r.URL.RawQuery != "" || !localeTagPattern.MatchString(locale) || !addonv3.ValidSHA256(digest) {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "locale catalog path is invalid")
 		return
 	}
@@ -71,18 +72,6 @@ func (s *server) localeCatalog(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("ETag", quotedETag(catalog.SHA256))
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 	http.ServeContent(w, r, "catalog.json", time.Time{}, bytes.NewReader(catalog.Body))
-}
-
-func validSHA256(value string) bool {
-	if len(value) != 64 {
-		return false
-	}
-	for _, character := range value {
-		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
-			return false
-		}
-	}
-	return true
 }
 
 func (s *server) requireBrowserAccess(next http.Handler) http.Handler {

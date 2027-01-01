@@ -89,16 +89,10 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
 ### Contracts, SDK and shared tooling
 
-- **SDK as its own module** `ttrpg-codex` and add-ons — The SDK imports host
-  internals, so add-ons require the whole host module and keep copies of the
-  strict JSON decoder. Publish a small SDK module that exports the decoder and
-  ID validators, tag host versions so add-ons pin tags and reference the
-  publish action by tag instead of commit SHA, and delete the copies.
 - **Shared add-on tooling** `ttrpg-codex` and add-ons — Every add-on copies
-  `codex-sdk.mts`, the host `.d.ts` files, `tools/check.go`, a package builder
-  and its workflows. Provide them from the host (a sync/check command next to
-  `codex-addon-inspect`, one package builder, a reusable CI workflow) and drop
-  the copies.
+  a package builder and the strict JSON decoder. The host provides both
+  (`cmd/codex-addon-pack`, `sdk/go/jsonexact`); move each add-on to them and
+  drop its copies.
 
 ### Host backend structure
 

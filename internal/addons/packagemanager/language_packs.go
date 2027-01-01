@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packageinspect"
 )
 
@@ -342,7 +343,7 @@ func (manager *Manager) removeUnusedLanguagePackFilesLocked() {
 
 func cutZip(name string) (string, bool) {
 	digest, found := strings.CutSuffix(name, ".zip")
-	return digest, found && validGenerationID(digest)
+	return digest, found && addonv3.ValidSHA256(digest)
 }
 
 // packCatalogKey names a merged catalog: a generation's catalogs and a pack

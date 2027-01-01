@@ -11,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 	"github.com/pjunak/ttrpg-codex/internal/addons/requestcontext"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
@@ -136,7 +137,7 @@ func (s *server) browserServiceCall(w http.ResponseWriter, r *http.Request) {
 	}
 	if request.ContractVersion != browserServiceCallVersion || request.Contract == "" ||
 		request.ProviderAddonID == "" || request.ProviderVersion == "" ||
-		!validAddonGeneration(request.ProviderGeneration) || request.BindingRevision < 0 ||
+		!addonv3.ValidSHA256(request.ProviderGeneration) || request.BindingRevision < 0 ||
 		request.Method == "" || request.DeadlineMS < 1 || request.DeadlineMS > 30_000 ||
 		!objectOrArrayJSON(request.Params) || len(request.IdempotencyKey) > 200 {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "browser service call is invalid")
@@ -185,7 +186,7 @@ func browserServiceIdentity(w http.ResponseWriter, r *http.Request) (string, str
 		return "", "", false
 	}
 	generationID, ok := pathResourceID(w, r, "generationID")
-	if !ok || !validAddonGeneration(generationID) {
+	if !ok || !addonv3.ValidSHA256(generationID) {
 		if ok {
 			writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "generationID is invalid")
 		}

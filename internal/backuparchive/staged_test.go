@@ -12,7 +12,7 @@ import (
 	codexsqlite "github.com/pjunak/ttrpg-codex/internal/storage/sqlite"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/migrations"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 func TestStagedRestoreInstallsOnNextStartInsideTheDataDirectory(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 const (

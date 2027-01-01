@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -546,7 +545,7 @@ func (err *DeletedError) Error() string {
 func (err *DeletedError) Unwrap() error { return ErrNotFound }
 
 func prepareTransaction(input Transaction) ([]preparedMutation, error) {
-	if !addonv3.ValidAddonID(input.AddonID) || !validGenerationID(input.GenerationID) ||
+	if !addonv3.ValidAddonID(input.AddonID) || !addonv3.ValidSHA256(input.GenerationID) ||
 		!validActorID(input.ActorID) || len(input.Mutations) == 0 || len(input.Mutations) > MaximumOperations {
 		return nil, ErrInvalidTransaction
 	}
@@ -606,7 +605,7 @@ func validDefinition(value datacontract.Description) bool {
 	return (value.Kind == datacontract.Collection && value.Target == "" ||
 		value.Kind == datacontract.RecordExtension && localIDPattern.MatchString(value.Target)) &&
 		localIDPattern.MatchString(value.ID) && len(value.ID) <= 100 && value.SchemaVersion != "" &&
-		len(value.SchemaSHA256) == 64 && lowercaseHex(value.SchemaSHA256)
+		addonv3.ValidSHA256(value.SchemaSHA256)
 }
 
 // CollectionAudience is the audience for changes to a collection document of
@@ -652,13 +651,6 @@ func validIdentity(addonID string, kind datacontract.Kind, dataID, key string) b
 func validDataIdentity(addonID string, kind datacontract.Kind, dataID string) bool {
 	return addonv3.ValidAddonID(addonID) && (kind == datacontract.Collection || kind == datacontract.RecordExtension) &&
 		localIDPattern.MatchString(dataID) && len(dataID) <= 100
-}
-
-func validGenerationID(value string) bool { return len(value) == 64 && lowercaseHex(value) }
-
-func lowercaseHex(value string) bool {
-	decoded, err := hex.DecodeString(value)
-	return err == nil && hex.EncodeToString(decoded) == value
 }
 
 func validDocumentKey(value string) bool {
@@ -775,7 +767,7 @@ func scanDocument(row rowScanner) (Document, error) {
 		document.TargetCreatedAt = &parsed
 	}
 	if createdErr != nil || updatedErr != nil || document.Position < 0 || document.Revision < 1 ||
-		!json.Valid([]byte(value)) || !lowercaseHex(document.SchemaSHA256) {
+		!json.Valid([]byte(value)) || !addonv3.ValidSHA256(document.SchemaSHA256) {
 		return Document{}, ErrStorageInvariant
 	}
 	document.Value = json.RawMessage(value)
@@ -846,7 +838,7 @@ func scanState(row rowScanner) (State, error) {
 	state.Target = target.String
 	state.Keyed = keyed.Int64 == 1
 	if state.Materialized && (!schemaVersion.Valid || !schemaSHA256.Valid || len(state.SchemaSHA256) != 64 ||
-		!lowercaseHex(state.SchemaSHA256) || !keyed.Valid || (keyed.Int64 != 0 && keyed.Int64 != 1) ||
+		!addonv3.ValidSHA256(state.SchemaSHA256) || !keyed.Valid || (keyed.Int64 != 0 && keyed.Int64 != 1) ||
 		(state.Kind == datacontract.RecordExtension) != target.Valid ||
 		(state.Kind == datacontract.RecordExtension && state.Keyed)) {
 		return State{}, ErrStorageInvariant

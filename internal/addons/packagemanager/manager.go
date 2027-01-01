@@ -897,7 +897,7 @@ func (manager *Manager) activeReport(ctx context.Context, addonID, generationID 
 }
 
 func (manager *Manager) loadPackage(ctx context.Context, addonID, generationID string) (packageinspect.Report, error) {
-	if !addonv3.ValidAddonID(addonID) || !validGenerationID(generationID) {
+	if !addonv3.ValidAddonID(addonID) || !addonv3.ValidSHA256(generationID) {
 		return packageinspect.Report{}, ErrGenerationNotFound
 	}
 	archive := filepath.Join(manager.generationDirectory(addonID, generationID), "package.zip")
@@ -968,14 +968,6 @@ func validStageID(value string) bool {
 		}
 	}
 	return true
-}
-
-func validGenerationID(value string) bool {
-	if len(value) != 64 {
-		return false
-	}
-	_, err := hex.DecodeString(value)
-	return err == nil && value == strings.ToLower(value)
 }
 
 func randomID() (string, error) {

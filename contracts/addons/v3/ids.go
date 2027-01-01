@@ -24,3 +24,17 @@ func ValidAddonID(value string) bool {
 	}
 	return !hyphen
 }
+
+// ValidSHA256 reports whether value is a lowercase hexadecimal SHA-256 digest,
+// the form of generation IDs, review fingerprints and content addresses.
+func ValidSHA256(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, character := range []byte(value) {
+		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
+			return false
+		}
+	}
+	return true
+}

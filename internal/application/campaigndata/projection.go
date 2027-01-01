@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 var identityCollections = []campaign.Collection{

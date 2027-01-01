@@ -23,7 +23,7 @@ import (
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/addondatastore"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 const (
@@ -139,7 +139,7 @@ type commitResponse struct {
 
 func New(config Config) (*workerbroker.Dispatcher, error) {
 	if config.Data == nil || config.ContextResolver == nil || config.Manifest.ID != config.AddonID ||
-		!addonv3.ValidAddonID(config.AddonID) || !validGeneration(config.Generation) ||
+		!addonv3.ValidAddonID(config.AddonID) || !addonv3.ValidSHA256(config.Generation) ||
 		(len(config.BoundServices) > 0 && config.Services == nil) {
 		return nil, errors.New("worker host data configuration is invalid")
 	}
@@ -541,14 +541,6 @@ func validLocalID(value string) bool {
 		return false
 	}
 	return !separator
-}
-
-func validGeneration(value string) bool {
-	if len(value) != 64 || value != strings.ToLower(value) {
-		return false
-	}
-	_, err := hex.DecodeString(value)
-	return err == nil
 }
 
 func validKey(value string) bool {

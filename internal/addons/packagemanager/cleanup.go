@@ -72,7 +72,7 @@ func (scope CleanupScope) valid() bool {
 		return false
 	}
 	if scope.GenerationID != "" {
-		return scope.AddonID != "" && validGenerationID(scope.GenerationID) && scope.KeepInactive == nil
+		return scope.AddonID != "" && addonv3.ValidSHA256(scope.GenerationID) && scope.KeepInactive == nil
 	}
 	return scope.KeepInactive != nil && *scope.KeepInactive >= 0 && *scope.KeepInactive <= 5
 }
@@ -248,7 +248,7 @@ func cleanupReferences(ctx context.Context, tx *sql.Tx, generation *CleanupGener
 func (manager *Manager) Cleanup(ctx context.Context, scope CleanupScope, reviewSHA256 string) (CleanupResult, error) {
 	manager.mu.Lock()
 	defer manager.mu.Unlock()
-	if !scope.valid() || !validGenerationID(reviewSHA256) {
+	if !scope.valid() || !addonv3.ValidSHA256(reviewSHA256) {
 		return CleanupResult{}, ErrInvalidPackage
 	}
 	return manager.cleanupLocked(ctx, scope, reviewSHA256)
@@ -401,14 +401,14 @@ func (store *store) cleanupReceipt(ctx context.Context, hash string) (CleanupRev
 }
 
 func validateCleanupReceipt(review CleanupReview, hash string) error {
-	if review.ContractVersion != "addon-package-cleanup-review.v1" || !review.Scope.valid() || !validGenerationID(hash) || review.ReviewSHA256 != hash || review.RemoveCount < 1 || len(review.Generations) > 512 {
+	if review.ContractVersion != "addon-package-cleanup-review.v1" || !review.Scope.valid() || !addonv3.ValidSHA256(hash) || review.ReviewSHA256 != hash || review.RemoveCount < 1 || len(review.Generations) > 512 {
 		return ErrInvalidPackage
 	}
 	count, bytes := 0, int64(0)
 	seen := map[string]bool{}
 	for _, g := range review.Generations {
 		key := g.AddonID + ":" + g.GenerationID
-		if !addonv3.ValidAddonID(g.AddonID) || !validGenerationID(g.GenerationID) || seen[key] || g.Bytes < 0 {
+		if !addonv3.ValidAddonID(g.AddonID) || !addonv3.ValidSHA256(g.GenerationID) || seen[key] || g.Bytes < 0 {
 			return ErrInvalidPackage
 		}
 		seen[key] = true
@@ -485,7 +485,7 @@ func (manager *Manager) retryCleanupsLocked(ctx context.Context) (CleanupResult,
 }
 
 func (manager *Manager) cleanupRoot(addonID, generationID string) (*os.Root, string, error) {
-	if !addonv3.ValidAddonID(addonID) || !validGenerationID(generationID) {
+	if !addonv3.ValidAddonID(addonID) || !addonv3.ValidSHA256(generationID) {
 		return nil, "", ErrInvalidPackage
 	}
 	root, err := os.OpenRoot(manager.directory)

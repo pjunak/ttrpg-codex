@@ -10,9 +10,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/pjunak/ttrpg-codex/internal/jsonexact"
 	"github.com/pjunak/ttrpg-codex/internal/storage/blobstore"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/recoverystore"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 // Import validates the bundle at path and adds each of its parts as an
