@@ -27,7 +27,7 @@ func TestClientHandlesReachLiveWorkerProvidersWithTheSessionActor(t *testing.T) 
 		return json.RawMessage(`{"result":8}`), nil
 	})
 	registry := testRegistry(t, declaration)
-	if err := broker.ActivateRuntime(ctx, "sheets", "generation-1", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "sheets", "generation-1", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	if handles, err := broker.ConnectClient(ctx, declaration.Contract, "^5.0.0"); err != nil || len(handles) != 0 {
@@ -54,7 +54,7 @@ func TestClientHandlesReachLiveWorkerProvidersWithTheSessionActor(t *testing.T) 
 	if _, err := broker.ValidateHandle(ctx, decoded); err == nil {
 		t.Fatal("a serialized handle acquired client authority")
 	}
-	if err := broker.ActivateRuntime(ctx, "sheets", "generation-2", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "sheets", "generation-2", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := broker.Call(ctx, handles[0], call); !errors.Is(err, ErrStaleBinding) {

@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"path"
 	"sort"
 	"strings"
-	"unicode"
 
 	semver "github.com/Masterminds/semver/v3"
 	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
@@ -207,25 +205,7 @@ func packageResourceURL(filename string) string {
 }
 
 func validSchemaPath(value string) bool {
-	return strings.HasPrefix(value, "contracts/") && strings.HasSuffix(value, ".json") && validPackagePath(value)
-}
-
-func validPackagePath(value string) bool {
-	if value == "" || len(value) > 500 || strings.Contains(value, "\\") ||
-		strings.HasPrefix(value, "/") || hasControl(value) || path.Clean(value) != value {
-		return false
-	}
-	first, _, _ := strings.Cut(value, "/")
-	return !strings.Contains(first, ":") && value != "." && value != ".." && !strings.HasPrefix(value, "../")
-}
-
-func hasControl(value string) bool {
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return true
-		}
-	}
-	return false
+	return strings.HasPrefix(value, "contracts/") && strings.HasSuffix(value, ".json") && addonv3.ValidPackagePath(value)
 }
 
 func errorsAt(filename string, sentinel error, format string, values ...any) error {

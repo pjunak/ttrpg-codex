@@ -1,11 +1,12 @@
 package httpapi
 
 import (
-	"github.com/pjunak/ttrpg-codex/internal/application/addondata"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/pjunak/ttrpg-codex/internal/application/addondata"
 )
 
 func TestAddonDataRevisionWireFields(t *testing.T) {

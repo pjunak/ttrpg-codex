@@ -57,7 +57,7 @@ func TestRuntimeHandoffRejectsOldRepliesAndRetainsHandles(t *testing.T) {
 					return RuntimeAdapters{Worker: caller}
 				}
 				oldAdapters := adapters(old)
-				if err := broker.ActivateRuntimeWithAdapters(ctx, "provider", "same-generation", contracts, oldAdapters); err != nil {
+				if err := broker.ActivateRuntime(ctx, "provider", "same-generation", contracts, oldAdapters); err != nil {
 					t.Fatal(err)
 				}
 				handle, err := broker.ConnectOne(ctx, oneRequirement("consumer", declaration.Contract, "^1.0.0"))
@@ -85,7 +85,7 @@ func TestRuntimeHandoffRejectsOldRepliesAndRetainsHandles(t *testing.T) {
 						return json.RawMessage(`{"result":8}`), nil
 					}))
 				}
-				if err := broker.ActivateRuntimeWithAdapters(ctx, "provider", "same-generation", contracts, nextAdapters); err != nil {
+				if err := broker.ActivateRuntime(ctx, "provider", "same-generation", contracts, nextAdapters); err != nil {
 					t.Fatal(err)
 				}
 				releaseCall()

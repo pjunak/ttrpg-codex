@@ -8,8 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
@@ -391,117 +389,6 @@ func (service *Service) ValidateImport(ctx context.Context, transaction addondat
 	return service.validateUniqueIndexes(ctx, transaction.AddonID, transaction.Mutations)
 }
 
-func (service *Service) ReviewActivation(
-	ctx context.Context,
-	addonID string,
-	registry *datacontract.Registry,
-) ([]datalifecycle.Issue, error) {
-	service.mu.RLock()
-	defer service.mu.RUnlock()
-	return service.reviewActivationLocked(ctx, addonID, registry)
-}
-
-func (service *Service) BeginActivation(
-	ctx context.Context,
-	addonID string,
-	generation string,
-	registry *datacontract.Registry,
-) (datalifecycle.Transition, error) {
-	service.mu.Lock()
-	if err := ctx.Err(); err != nil {
-		service.mu.Unlock()
-		return nil, err
-	}
-	issues, err := service.reviewActivationLocked(ctx, addonID, registry)
-	if err != nil {
-		service.mu.Unlock()
-		return nil, err
-	}
-	if len(issues) != 0 {
-		service.mu.Unlock()
-		return nil, fmt.Errorf("%w: %s", ErrMigrationRequired, issues[0].Message)
-	}
-	return &transition{
-		service: service, addonID: addonID,
-		next: &activeRegistry{generation: generation, registry: registry},
-	}, nil
-}
-
-func (service *Service) BeginDeactivation(addonID string, generation string) datalifecycle.Transition {
-	service.mu.Lock()
-	current, exists := service.active[addonID]
-	remove := exists && current.generation == generation
-	return &transition{service: service, addonID: addonID, remove: remove}
-}
-
-func (service *Service) reviewActivationLocked(
-	ctx context.Context,
-	addonID string,
-	registry *datacontract.Registry,
-) ([]datalifecycle.Issue, error) {
-	if addonID == "" || registry == nil {
-		return nil, ErrInvalidRequest
-	}
-	snapshot, err := service.repository.SnapshotAddon(ctx, addonID)
-	if err != nil {
-		return nil, err
-	}
-	issues := make([]datalifecycle.Issue, 0)
-	appendIssue := func(issue datalifecycle.Issue) {
-		if len(issues) < MaximumLifecycleIssues {
-			issues = append(issues, issue)
-		}
-	}
-	for _, state := range snapshot.States {
-		if !state.Materialized {
-			continue
-		}
-		description, err := registry.Description(state.Kind, state.DataID)
-		if errors.Is(err, datacontract.ErrDefinitionNotFound) {
-			appendIssue(datalifecycle.Issue{
-				Code: "DATA_DEFINITION_REMOVED", Kind: state.Kind, DataID: state.DataID,
-				Message: fmt.Sprintf("%s %q still owns campaign data but is not declared by the target package", state.Kind, state.DataID),
-			})
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if hasUniqueIndex(description.Indexes) {
-			values := make(map[string]json.RawMessage)
-			for _, document := range snapshot.Documents {
-				if document.Kind == state.Kind && document.DataID == state.DataID {
-					values[document.Key] = document.Value
-				}
-			}
-			if err := validateUniqueValues(description, values); errors.Is(err, ErrUniqueIndexConflict) {
-				appendIssue(datalifecycle.Issue{Code: "UNIQUE_INDEX_CONFLICT", Kind: state.Kind, DataID: state.DataID, Message: "Saved values conflict with a target unique index."})
-			} else if err != nil {
-				return nil, err
-			}
-		}
-		if state.SchemaVersion != description.SchemaVersion || state.SchemaSHA256 != description.SchemaSHA256 ||
-			state.Target != description.Target || state.Keyed != description.Keyed {
-			appendIssue(datalifecycle.Issue{
-				Code: "DATA_MIGRATION_REQUIRED", Kind: state.Kind, DataID: state.DataID,
-				Message: fmt.Sprintf("%s %q has stored data under a different schema, key mode, or target", state.Kind, state.DataID),
-			})
-		}
-	}
-	for _, document := range snapshot.Documents {
-		if _, err := registry.Description(document.Kind, document.DataID); err != nil {
-			continue
-		}
-		if err := registry.Validate(document.Kind, document.DataID, document.Value); err != nil {
-			appendIssue(datalifecycle.Issue{
-				Code: "INVALID_STORED_DOCUMENT", Kind: document.Kind, DataID: document.DataID,
-				Message: fmt.Sprintf("%s %q contains document %q that fails the target schema", document.Kind, document.DataID, document.Key),
-			})
-		}
-	}
-	return issues, nil
-}
-
 func (service *Service) authorizeDefinition(
 	access Access,
 	kind datacontract.Kind,
@@ -625,21 +512,6 @@ type transition struct {
 	remove  bool
 }
 
-func (value *transition) Commit() {
-	value.once.Do(func() {
-		if value.next != nil {
-			value.service.active[value.addonID] = *value.next
-		} else if value.remove {
-			delete(value.service.active, value.addonID)
-		}
-		value.service.mu.Unlock()
-	})
-}
-
-func (value *transition) Rollback() {
-	value.once.Do(func() { value.service.mu.Unlock() })
-}
-
 func validAccess(access Access) bool {
 	return access.AddonID != "" && access.Generation != "" &&
 		(access.Role == RolePlayer || access.Role == RoleDM || access.Role == RoleSystem) &&
@@ -697,98 +569,6 @@ func hasUniqueIndex(indexes []datacontract.Index) bool {
 type preparedCondition struct {
 	path      string
 	canonical string
-}
-
-func prepareConditions(
-	description datacontract.Description,
-	conditions []QueryCondition,
-) ([]preparedCondition, error) {
-	declared := make(map[string]struct{}, len(description.Indexes))
-	for _, index := range description.Indexes {
-		declared[index.Path] = struct{}{}
-	}
-	result := make([]preparedCondition, 0, len(conditions))
-	seen := make(map[string]struct{}, len(conditions))
-	for _, condition := range conditions {
-		if _, allowed := declared[condition.Path]; !allowed {
-			return nil, fmt.Errorf("%w: query path %q is not a declared index", ErrInvalidRequest, condition.Path)
-		}
-		if _, duplicate := seen[condition.Path]; duplicate || !json.Valid(condition.Equals) {
-			return nil, ErrInvalidRequest
-		}
-		seen[condition.Path] = struct{}{}
-		var value any
-		decoder := json.NewDecoder(strings.NewReader(string(condition.Equals)))
-		decoder.UseNumber()
-		if err := decoder.Decode(&value); err != nil {
-			return nil, ErrInvalidRequest
-		}
-		canonical, err := json.Marshal(value)
-		if err != nil {
-			return nil, ErrInvalidRequest
-		}
-		result = append(result, preparedCondition{path: condition.Path, canonical: string(canonical)})
-	}
-	return result, nil
-}
-
-func matchesConditions(body json.RawMessage, conditions []preparedCondition) (bool, error) {
-	for _, condition := range conditions {
-		value, found, err := jsonPointer(body, condition.path)
-		if err != nil {
-			return false, err
-		}
-		if !found {
-			return false, nil
-		}
-		canonical, err := json.Marshal(value)
-		if err != nil {
-			return false, err
-		}
-		if string(canonical) != condition.canonical {
-			return false, nil
-		}
-	}
-	return true, nil
-}
-
-func jsonPointer(body json.RawMessage, pointer string) (any, bool, error) {
-	if pointer == "" {
-		var value any
-		if err := json.Unmarshal(body, &value); err != nil {
-			return nil, false, err
-		}
-		return value, true, nil
-	}
-	if !strings.HasPrefix(pointer, "/") {
-		return nil, false, ErrInvalidRequest
-	}
-	var current any
-	decoder := json.NewDecoder(strings.NewReader(string(body)))
-	decoder.UseNumber()
-	if err := decoder.Decode(&current); err != nil {
-		return nil, false, err
-	}
-	for _, encoded := range strings.Split(pointer[1:], "/") {
-		token := strings.ReplaceAll(strings.ReplaceAll(encoded, "~1", "/"), "~0", "~")
-		switch value := current.(type) {
-		case map[string]any:
-			var exists bool
-			current, exists = value[token]
-			if !exists {
-				return nil, false, nil
-			}
-		case []any:
-			index, err := strconv.Atoi(token)
-			if err != nil || index < 0 || index >= len(value) {
-				return nil, false, nil
-			}
-			current = value[index]
-		default:
-			return nil, false, nil
-		}
-	}
-	return current, true, nil
 }
 
 var _ datalifecycle.Coordinator = (*Service)(nil)

@@ -3,10 +3,11 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
 
 type recordingCleaner struct {

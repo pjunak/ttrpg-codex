@@ -1,46 +1,34 @@
 package httpapi
 
 import (
-	"context"
 	"fmt"
 	"net/http"
-	"os"
 	"strconv"
 
 	applicationmedia "github.com/pjunak/ttrpg-codex/internal/application/media"
-	"github.com/pjunak/ttrpg-codex/internal/storage/maptiles"
 )
 
-type MapTileAssets interface {
-	MapManifest(context.Context, applicationmedia.Authority, string) (maptiles.Manifest, applicationmedia.Asset, error)
-	OpenMapTile(context.Context, applicationmedia.Authority, string, int, int, int) (*os.File, applicationmedia.Asset, error)
-}
-
-func (s *server) mapTileRequest(w http.ResponseWriter, r *http.Request) (MapTileAssets, applicationmedia.Authority, bool) {
+func (s *server) mapTileRequest(w http.ResponseWriter, r *http.Request) (applicationmedia.Authority, bool) {
 	// Errors must never cache a now-hidden map or a temporary generation failure.
 	w.Header().Set("Cache-Control", "private, no-store")
 	authority, err := s.mediaAuthorizer(r)
 	if err != nil {
 		writeAPIError(w, http.StatusForbidden, "FORBIDDEN", "media read authorization is required")
-		return nil, authority, false
+		return authority, false
 	}
 	if r.URL.RawQuery != "" {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "map tile query parameters are not supported")
-		return nil, authority, false
+		return authority, false
 	}
-	tiles, ok := s.media.(MapTileAssets)
-	if !ok {
-		writeAPIError(w, http.StatusServiceUnavailable, "MAP_TILES_UNAVAILABLE", "map tiles are unavailable")
-	}
-	return tiles, authority, ok
+	return authority, true
 }
 
 func (s *server) mapManifest(w http.ResponseWriter, r *http.Request) {
-	tiles, authority, ok := s.mapTileRequest(w, r)
+	authority, ok := s.mapTileRequest(w, r)
 	if !ok {
 		return
 	}
-	manifest, asset, err := tiles.MapManifest(r.Context(), authority, r.PathValue("blobID"))
+	manifest, asset, err := s.media.MapManifest(r.Context(), authority, r.PathValue("blobID"))
 	if err != nil {
 		s.writeMediaError(w, err)
 		return
@@ -52,7 +40,7 @@ func (s *server) mapManifest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) readMapTile(w http.ResponseWriter, r *http.Request) {
-	tiles, authority, ok := s.mapTileRequest(w, r)
+	authority, ok := s.mapTileRequest(w, r)
 	if !ok {
 		return
 	}
@@ -66,7 +54,7 @@ func (s *server) readMapTile(w http.ResponseWriter, r *http.Request) {
 		}
 		coordinates[index] = parsed
 	}
-	file, asset, err := tiles.OpenMapTile(r.Context(), authority, r.PathValue("blobID"), coordinates[0], coordinates[1], coordinates[2])
+	file, asset, err := s.media.OpenMapTile(r.Context(), authority, r.PathValue("blobID"), coordinates[0], coordinates[1], coordinates[2])
 	if err != nil {
 		s.writeMediaError(w, err)
 		return

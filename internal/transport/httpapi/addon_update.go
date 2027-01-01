@@ -1,26 +1,13 @@
 package httpapi
 
 import (
-	"context"
 	"net/http"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
-	"github.com/pjunak/ttrpg-codex/internal/addons/datalifecycle"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 )
 
-type addonUpdateResolver interface {
-	PrepareUpdateDataReview(context.Context, string) (datalifecycle.SchemaReview, error)
-	ResolveAndActivate(context.Context, string, packagemanager.UpdateResolution) (packagemanager.ActivationResult, error)
-	CancelActivationReview(context.Context, string) error
-}
-
 func (s *server) resolveAddonUpdate(w http.ResponseWriter, r *http.Request) {
-	resolver, ok := s.addonLifecycle.(addonUpdateResolver)
-	if !ok {
-		s.writeLifecycleError(w, r, datalifecycle.ErrUpgradeUnavailable)
-		return
-	}
 	id, ok := pathResourceID(w, r, "reviewID")
 	if !ok {
 		return
@@ -31,7 +18,7 @@ func (s *server) resolveAddonUpdate(w http.ResponseWriter, r *http.Request) {
 		if !decodeAdminJSON(w, r, &input) {
 			return
 		}
-		review, err := resolver.PrepareUpdateDataReview(r.Context(), id)
+		review, err := s.addonLifecycle.PrepareUpdateDataReview(r.Context(), id)
 		if err != nil {
 			s.writeLifecycleError(w, r, err)
 			return
@@ -46,7 +33,7 @@ func (s *server) resolveAddonUpdate(w http.ResponseWriter, r *http.Request) {
 			writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "the exact update review and a saved-data action are required")
 			return
 		}
-		result, err := resolver.ResolveAndActivate(r.Context(), id, input)
+		result, err := s.addonLifecycle.ResolveAndActivate(r.Context(), id, input)
 		if err != nil {
 			s.writeLifecycleError(w, r, err)
 			return
@@ -57,7 +44,7 @@ func (s *server) resolveAddonUpdate(w http.ResponseWriter, r *http.Request) {
 		if !decodeAdminJSON(w, r, &input) {
 			return
 		}
-		if err := resolver.CancelActivationReview(r.Context(), id); err != nil {
+		if err := s.addonLifecycle.CancelActivationReview(r.Context(), id); err != nil {
 			s.writeLifecycleError(w, r, err)
 			return
 		}

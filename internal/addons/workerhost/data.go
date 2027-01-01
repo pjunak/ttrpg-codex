@@ -6,15 +6,13 @@ package workerhost
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packageinspect"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
@@ -206,7 +204,7 @@ func dataQueryMethod(data Data) workerbroker.Method {
 				len(request.Where) > addondata.MaximumQueryConditions || (request.ExpectedDataRevision != nil && *request.ExpectedDataRevision < 0) {
 				return errors.New("invalid host/data.query request")
 			}
-			if _, err := decodeCursor(request.Cursor); err != nil {
+			if _, err := addondatastore.DecodeCursor(request.Cursor); err != nil {
 				return errors.New("invalid host/data.query cursor")
 			}
 			for _, condition := range request.Where {
@@ -222,7 +220,7 @@ func dataQueryMethod(data Data) workerbroker.Method {
 			if err != nil {
 				return nil, err
 			}
-			after, err := decodeCursor(request.Cursor)
+			after, err := addondatastore.DecodeCursor(request.Cursor)
 			if err != nil {
 				return nil, err
 			}
@@ -248,7 +246,7 @@ func dataQueryMethod(data Data) workerbroker.Method {
 				response.Documents = append(response.Documents, wireDocument("", document))
 			}
 			if result.NextPosition != nil {
-				response.NextCursor = encodeCursor(*result.NextPosition)
+				response.NextCursor = addondatastore.EncodeCursor(*result.NextPosition)
 			}
 			return response, nil
 		},
@@ -467,7 +465,7 @@ func validateQueryResponse(body json.RawMessage) error {
 		len(response.Documents) > addondata.MaximumQueryDocuments || (response.DataRevision != nil && *response.DataRevision < 0) {
 		return errors.New("invalid host/data.query response")
 	}
-	if _, err := decodeCursor(response.NextCursor); err != nil {
+	if _, err := addondatastore.DecodeCursor(response.NextCursor); err != nil {
 		return errors.New("invalid host/data.query response cursor")
 	}
 	for _, document := range response.Documents {
@@ -545,28 +543,6 @@ func validLocalID(value string) bool {
 
 func validKey(value string) bool {
 	return len(value) > 0 && len(value) <= 1_024
-}
-
-func encodeCursor(position int64) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(position, 10)))
-}
-
-func decodeCursor(value string) (int64, error) {
-	if value == "" {
-		return -1, nil
-	}
-	if len(value) > 32 {
-		return 0, errors.New("cursor is too long")
-	}
-	body, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil {
-		return 0, err
-	}
-	position, err := strconv.ParseInt(string(body), 10, 64)
-	if err != nil || position < 0 || encodeCursor(position) != value {
-		return 0, errors.New("cursor is invalid")
-	}
-	return position, nil
 }
 
 func decodeExact[T any](body json.RawMessage) (T, error) {

@@ -49,7 +49,7 @@ func TestBrokerRejectsExpiredServiceCompletion(t *testing.T) {
 				}
 				return json.RawMessage(`{"value":7}`), nil
 			})
-			if err := broker.ActivateRuntime(ctx, "provider", "generation-1", contracts, caller); err != nil {
+			if err := broker.ActivateRuntime(ctx, "provider", "generation-1", contracts, RuntimeAdapters{Worker: caller}); err != nil {
 				t.Fatal(err)
 			}
 			handle, err := broker.ConnectOne(ctx, oneRequirement("consumer", declaration.Contract, "^1.0.0"))

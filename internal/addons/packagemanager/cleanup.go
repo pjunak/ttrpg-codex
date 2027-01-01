@@ -16,7 +16,7 @@ import (
 
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/recoverystore"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 )
 
 var ErrCleanupPending = errors.New("approved package cleanup still has pending files")

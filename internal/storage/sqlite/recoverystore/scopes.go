@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 )
 
 // Scope names one part of the campaign: the campaign itself or one add-on.

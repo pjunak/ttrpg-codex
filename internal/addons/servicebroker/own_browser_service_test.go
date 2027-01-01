@@ -34,7 +34,7 @@ func TestOwnBrowserServiceKeepsWorkerExclusionAndValidatedCalls(t *testing.T) {
 		}
 		return json.RawMessage(`{"ok":true}`), nil
 	})
-	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-1", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-1", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	ordinary, err := broker.Resolve(ctx, oneRequirement("dm-tools", declaration.Contract, "^2.0.0"))
@@ -78,7 +78,7 @@ func TestOwnBrowserServiceKeepsWorkerExclusionAndValidatedCalls(t *testing.T) {
 	if _, err := broker.ConnectOwnBrowserService(ctx, "dm-tools", "generation-1", declaration.Contract, "^3.0.0"); !errors.Is(err, ErrServiceUnavailable) {
 		t.Fatalf("wrong range = %v", err)
 	}
-	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-2", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-2", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := broker.Call(ctx, handle, call); !errors.Is(err, ErrStaleBinding) {
@@ -107,7 +107,7 @@ func TestOwnBrowserServiceRejectsResultAfterReplacement(t *testing.T) {
 		return json.RawMessage(`{}`), nil
 	})
 	registry := testRegistry(t, declaration)
-	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-1", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-1", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	handle, err := broker.ConnectOwnBrowserService(ctx, "dm-tools", "generation-1", declaration.Contract, "^2.0.0")
@@ -126,7 +126,7 @@ func TestOwnBrowserServiceRejectsResultAfterReplacement(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("call did not reach worker")
 	}
-	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-2", registry, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "dm-tools", "generation-2", registry, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	resume <- struct{}{}

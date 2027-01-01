@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/packagemanager"
 	"github.com/pjunak/ttrpg-codex/internal/addons/servicebroker"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"

@@ -32,6 +32,14 @@ import (
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
 
+// Activate runs the activation step without a review, so tests can set up
+// installed packages directly.
+func (manager *Manager) Activate(ctx context.Context, plan ActivationPlan) (ActivationResult, error) {
+	manager.mu.Lock()
+	defer manager.mu.Unlock()
+	return manager.activateLocked(ctx, plan, "activated", "")
+}
+
 func TestStagePublishesContentAddressedGenerationWithoutActivation(t *testing.T) {
 	t.Parallel()
 
@@ -222,7 +230,7 @@ func TestActivateUpdateAndRollbackUseExactReviewedGenerations(t *testing.T) {
 	}
 	assertProviderGeneration(t, broker, "dnd5e.rules-engine", second.GenerationID, "3.2.0")
 
-	rollback, err := manager.Rollback(context.Background(), ActivationPlan{
+	rollback, err := manager.Activate(context.Background(), ActivationPlan{
 		AddonID: "engine-addon", GenerationID: first.GenerationID,
 		ExpectedStateRevision: 2, GrantedPermissionIDs: []string{"core.data.read"},
 	})

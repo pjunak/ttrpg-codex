@@ -30,7 +30,7 @@ func clearSessions(ctx context.Context, databasePath string) error {
 	if err != nil {
 		return fmt.Errorf("open database image: %w", err)
 	}
-	_, clearErr := database.ExecContext(ctx, `DELETE FROM host_sessions`)
+	clearErr := deleteSessions(ctx, database)
 	if clearErr == nil {
 		_, clearErr = database.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
 	}
@@ -44,6 +44,11 @@ func clearSessions(ctx context.Context, databasePath string) error {
 	return nil
 }
 
+func deleteSessions(ctx context.Context, database *sql.DB) error {
+	_, err := database.ExecContext(ctx, `DELETE FROM host_sessions`)
+	return err
+}
+
 func validateAndMigrateDatabase(
 	ctx context.Context,
 	databasePath string,
@@ -55,7 +60,7 @@ func validateAndMigrateDatabase(
 	}
 	result, migrationErr := codexsqlite.Migrate(ctx, database, migrationFS)
 	if migrationErr == nil {
-		_, migrationErr = database.ExecContext(ctx, `DELETE FROM host_sessions`)
+		migrationErr = deleteSessions(ctx, database)
 	}
 	if migrationErr == nil {
 		migrationErr = integrityCheck(ctx, database)

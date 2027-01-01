@@ -4,17 +4,19 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
 	"github.com/pjunak/ttrpg-codex/internal/events"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/unitofwork"
@@ -175,12 +177,12 @@ func (store *Store) Get(
 		return Document{}, err
 	}
 	if !found {
-		revision, deleted, versionFound, err := readDocumentVersion(ctx, store.database, addonID, kind, dataID, key)
+		version, err := readDocumentVersion(ctx, store.database, addonID, kind, dataID, key)
 		if err != nil {
 			return Document{}, err
 		}
-		if versionFound && deleted {
-			return Document{}, &DeletedError{Revision: revision}
+		if version.Deleted {
+			return Document{}, &DeletedError{Revision: version.Revision}
 		}
 		return Document{}, ErrNotFound
 	}
@@ -331,134 +333,17 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 		}
 	}
 	occurredAt := store.now().UTC()
-	timestamp := occurredAt.Format(time.RFC3339Nano)
 	results := make([]MutationResult, 0, len(prepared))
 	changes := make(map[string]*setChange)
 
 	for _, mutation := range prepared {
 		definition := mutation.Definition
-		if _, err := transaction.ExecContext(ctx, `
-			INSERT INTO addon_data_sets(
-				addon_id, data_kind, data_id, schema_version, schema_sha256, target_collection, keyed
-			) VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?)
-			ON CONFLICT(addon_id, data_kind, data_id) DO UPDATE SET
-				schema_version = excluded.schema_version,
-				schema_sha256 = excluded.schema_sha256,
-				target_collection = excluded.target_collection,
-				keyed = excluded.keyed
-			WHERE addon_data_sets.materialized = 0 OR (
-				addon_data_sets.schema_version = excluded.schema_version AND
-				addon_data_sets.schema_sha256 = excluded.schema_sha256 AND
-				addon_data_sets.target_collection IS excluded.target_collection AND
-				addon_data_sets.keyed = excluded.keyed
-			)`,
-			input.AddonID, definition.Kind, definition.ID, definition.SchemaVersion,
-			definition.SchemaSHA256, definition.Target, boolInt(definition.Keyed),
-		); err != nil {
-			return Commit{}, fmt.Errorf("materialize add-on data set: %w", err)
-		}
-		var storedSchemaVersion, storedSchemaSHA256 string
-		var storedTarget sql.NullString
-		var storedKeyed int
-		if err := transaction.QueryRowContext(ctx, `
-			SELECT schema_version, schema_sha256, target_collection, keyed
-			FROM addon_data_sets
-			WHERE addon_id = ? AND data_kind = ? AND data_id = ?`,
-			input.AddonID, definition.Kind, definition.ID,
-		).Scan(&storedSchemaVersion, &storedSchemaSHA256, &storedTarget, &storedKeyed); err != nil {
-			return Commit{}, fmt.Errorf("read add-on data schema identity: %w", err)
-		}
-		if storedSchemaVersion != definition.SchemaVersion || storedSchemaSHA256 != definition.SchemaSHA256 ||
-			storedTarget.String != definition.Target || storedTarget.Valid != (definition.Target != "") ||
-			storedKeyed != boolInt(definition.Keyed) {
-			return Commit{}, ErrSchemaMismatch
-		}
-		current, found, err := readDocument(
-			ctx, transaction, input.AddonID, definition.Kind, definition.ID, mutation.Key,
-		)
-		if err != nil {
+		if err := materializeDataSet(ctx, transaction, input.AddonID, definition); err != nil {
 			return Commit{}, err
 		}
-		actualRevision, deleted, versionFound, err := readDocumentVersion(
-			ctx, transaction, input.AddonID, definition.Kind, definition.ID, mutation.Key,
-		)
+		result, err := applyMutation(ctx, transaction, input.AddonID, mutation, occurredAt)
 		if err != nil {
 			return Commit{}, err
-		}
-		if found && (!versionFound || deleted || current.Revision != actualRevision) ||
-			!found && versionFound && !deleted {
-			return Commit{}, ErrStorageInvariant
-		}
-		if mutation.ExpectedRevision != actualRevision {
-			return Commit{}, &ConflictError{
-				Kind: definition.Kind, DataID: definition.ID, Key: mutation.Key,
-				Expected: mutation.ExpectedRevision, Actual: actualRevision,
-			}
-		}
-		afterRevision := actualRevision + 1
-		if mutation.Kind == Put {
-			position := current.Position
-			createdAt := current.CreatedAt
-			if !found {
-				position, err = nextPosition(ctx, transaction, input.AddonID, definition.Kind, definition.ID)
-				if err != nil {
-					return Commit{}, err
-				}
-				createdAt = occurredAt
-			}
-			if _, err := transaction.ExecContext(ctx, `
-				INSERT INTO addon_documents(
-					addon_id, data_kind, data_id, document_key, position, body_json,
-					schema_version, schema_sha256, revision, created_at, updated_at,
-					target_created_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-				ON CONFLICT(addon_id, data_kind, data_id, document_key) DO UPDATE SET
-					body_json = excluded.body_json,
-					schema_version = excluded.schema_version,
-					schema_sha256 = excluded.schema_sha256,
-					revision = excluded.revision,
-					updated_at = excluded.updated_at,
-					target_created_at = excluded.target_created_at`,
-				input.AddonID, definition.Kind, definition.ID, mutation.Key, position,
-				string(mutation.value), definition.SchemaVersion, definition.SchemaSHA256,
-				afterRevision, createdAt.Format(time.RFC3339Nano), timestamp,
-				nullTime(mutation.TargetCreatedAt),
-			); err != nil {
-				return Commit{}, fmt.Errorf("put add-on document: %w", err)
-			}
-		} else {
-			if !found {
-				return Commit{}, ErrNotFound
-			}
-			result, err := transaction.ExecContext(ctx, `
-				DELETE FROM addon_documents
-				WHERE addon_id = ? AND data_kind = ? AND data_id = ? AND document_key = ?`,
-				input.AddonID, definition.Kind, definition.ID, mutation.Key,
-			)
-			if err != nil {
-				return Commit{}, fmt.Errorf("delete add-on document: %w", err)
-			}
-			changed, err := result.RowsAffected()
-			if err != nil || changed != 1 {
-				return Commit{}, ErrStorageInvariant
-			}
-		}
-		deletedValue := 0
-		if mutation.Kind == Delete {
-			deletedValue = 1
-		}
-		if _, err := transaction.ExecContext(ctx, `
-			INSERT INTO addon_document_versions(
-				addon_id, data_kind, data_id, document_key, revision, deleted, updated_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT(addon_id, data_kind, data_id, document_key) DO UPDATE SET
-				revision = excluded.revision,
-				deleted = excluded.deleted,
-				updated_at = excluded.updated_at`,
-			input.AddonID, definition.Kind, definition.ID, mutation.Key,
-			afterRevision, deletedValue, timestamp,
-		); err != nil {
-			return Commit{}, fmt.Errorf("advance add-on document revision: %w", err)
 		}
 		setKey := definitionKey(definition.Kind, definition.ID)
 		change := changes[setKey]
@@ -468,17 +353,187 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 		} else {
 			change.audience = broaderAudience(change.audience, mutation.Audience)
 		}
-		results = append(results, MutationResult{
-			Kind: definition.Kind, DataID: definition.ID, Key: mutation.Key,
-			BeforeRevision: actualRevision, AfterRevision: afterRevision,
-			Deleted: mutation.Kind == Delete,
-		})
+		results = append(results, result)
 	}
 
 	commitID, err := recordCommit(ctx, transaction, input, occurredAt, prepared, results)
 	if err != nil {
 		return Commit{}, err
 	}
+	dataRevisions, committedEvents, err := store.advanceDataSets(ctx, transaction, input.AddonID, changes, occurredAt)
+	if err != nil {
+		return Commit{}, err
+	}
+	if err := unitofwork.Commit(ctx, transaction, func() {
+		for _, event := range committedEvents {
+			store.events.NotifyCommitted(event)
+		}
+	}); err != nil {
+		return Commit{}, fmt.Errorf("commit add-on data transaction: %w", err)
+	}
+	return Commit{ID: commitID, OccurredAt: occurredAt, Results: results, DataRevisions: dataRevisions}, nil
+}
+
+// materializeDataSet records the schema a data set is written with and refuses
+// a different one once it holds data.
+func materializeDataSet(
+	ctx context.Context,
+	transaction *sql.Tx,
+	addonID string,
+	definition datacontract.Description,
+) error {
+	if _, err := transaction.ExecContext(ctx, `
+		INSERT INTO addon_data_sets(
+			addon_id, data_kind, data_id, schema_version, schema_sha256, target_collection, keyed
+		) VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?)
+		ON CONFLICT(addon_id, data_kind, data_id) DO UPDATE SET
+			schema_version = excluded.schema_version,
+			schema_sha256 = excluded.schema_sha256,
+			target_collection = excluded.target_collection,
+			keyed = excluded.keyed
+		WHERE addon_data_sets.materialized = 0 OR (
+			addon_data_sets.schema_version = excluded.schema_version AND
+			addon_data_sets.schema_sha256 = excluded.schema_sha256 AND
+			addon_data_sets.target_collection IS excluded.target_collection AND
+			addon_data_sets.keyed = excluded.keyed
+		)`,
+		addonID, definition.Kind, definition.ID, definition.SchemaVersion,
+		definition.SchemaSHA256, definition.Target, boolInt(definition.Keyed),
+	); err != nil {
+		return fmt.Errorf("materialize add-on data set: %w", err)
+	}
+	var storedSchemaVersion, storedSchemaSHA256 string
+	var storedTarget sql.NullString
+	var storedKeyed int
+	if err := transaction.QueryRowContext(ctx, `
+		SELECT schema_version, schema_sha256, target_collection, keyed
+		FROM addon_data_sets
+		WHERE addon_id = ? AND data_kind = ? AND data_id = ?`,
+		addonID, definition.Kind, definition.ID,
+	).Scan(&storedSchemaVersion, &storedSchemaSHA256, &storedTarget, &storedKeyed); err != nil {
+		return fmt.Errorf("read add-on data schema identity: %w", err)
+	}
+	if storedSchemaVersion != definition.SchemaVersion || storedSchemaSHA256 != definition.SchemaSHA256 ||
+		storedTarget.String != definition.Target || storedTarget.Valid != (definition.Target != "") ||
+		storedKeyed != boolInt(definition.Keyed) {
+		return ErrSchemaMismatch
+	}
+	return nil
+}
+
+// applyMutation writes one document and its version.
+func applyMutation(
+	ctx context.Context,
+	transaction *sql.Tx,
+	addonID string,
+	mutation preparedMutation,
+	occurredAt time.Time,
+) (MutationResult, error) {
+	definition := mutation.Definition
+	timestamp := occurredAt.Format(time.RFC3339Nano)
+	current, found, err := readDocument(
+		ctx, transaction, addonID, definition.Kind, definition.ID, mutation.Key,
+	)
+	if err != nil {
+		return MutationResult{}, err
+	}
+	version, err := readDocumentVersion(
+		ctx, transaction, addonID, definition.Kind, definition.ID, mutation.Key,
+	)
+	if err != nil {
+		return MutationResult{}, err
+	}
+	if !version.Agrees(found, current.Revision) {
+		return MutationResult{}, ErrStorageInvariant
+	}
+	if mutation.ExpectedRevision != version.Revision {
+		return MutationResult{}, &ConflictError{
+			Kind: definition.Kind, DataID: definition.ID, Key: mutation.Key,
+			Expected: mutation.ExpectedRevision, Actual: version.Revision,
+		}
+	}
+	afterRevision := version.Revision + 1
+	if mutation.Kind == Put {
+		position := current.Position
+		createdAt := current.CreatedAt
+		if !found {
+			position, err = nextPosition(ctx, transaction, addonID, definition.Kind, definition.ID)
+			if err != nil {
+				return MutationResult{}, err
+			}
+			createdAt = occurredAt
+		}
+		if _, err := transaction.ExecContext(ctx, `
+			INSERT INTO addon_documents(
+				addon_id, data_kind, data_id, document_key, position, body_json,
+				schema_version, schema_sha256, revision, created_at, updated_at,
+				target_created_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(addon_id, data_kind, data_id, document_key) DO UPDATE SET
+				body_json = excluded.body_json,
+				schema_version = excluded.schema_version,
+				schema_sha256 = excluded.schema_sha256,
+				revision = excluded.revision,
+				updated_at = excluded.updated_at,
+				target_created_at = excluded.target_created_at`,
+			addonID, definition.Kind, definition.ID, mutation.Key, position,
+			string(mutation.value), definition.SchemaVersion, definition.SchemaSHA256,
+			afterRevision, createdAt.Format(time.RFC3339Nano), timestamp,
+			nullTime(mutation.TargetCreatedAt),
+		); err != nil {
+			return MutationResult{}, fmt.Errorf("put add-on document: %w", err)
+		}
+	} else {
+		if !found {
+			return MutationResult{}, ErrNotFound
+		}
+		result, err := transaction.ExecContext(ctx, `
+			DELETE FROM addon_documents
+			WHERE addon_id = ? AND data_kind = ? AND data_id = ? AND document_key = ?`,
+			addonID, definition.Kind, definition.ID, mutation.Key,
+		)
+		if err != nil {
+			return MutationResult{}, fmt.Errorf("delete add-on document: %w", err)
+		}
+		changed, err := result.RowsAffected()
+		if err != nil || changed != 1 {
+			return MutationResult{}, ErrStorageInvariant
+		}
+	}
+	deletedValue := 0
+	if mutation.Kind == Delete {
+		deletedValue = 1
+	}
+	if _, err := transaction.ExecContext(ctx, `
+		INSERT INTO addon_document_versions(
+			addon_id, data_kind, data_id, document_key, revision, deleted, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(addon_id, data_kind, data_id, document_key) DO UPDATE SET
+			revision = excluded.revision,
+			deleted = excluded.deleted,
+			updated_at = excluded.updated_at`,
+		addonID, definition.Kind, definition.ID, mutation.Key,
+		afterRevision, deletedValue, timestamp,
+	); err != nil {
+		return MutationResult{}, fmt.Errorf("advance add-on document revision: %w", err)
+	}
+	return MutationResult{
+		Kind: definition.Kind, DataID: definition.ID, Key: mutation.Key,
+		BeforeRevision: version.Revision, AfterRevision: afterRevision,
+		Deleted: mutation.Kind == Delete,
+	}, nil
+}
+
+// advanceDataSets raises the revision of every changed data set and records
+// its change event.
+func (store *Store) advanceDataSets(
+	ctx context.Context,
+	transaction *sql.Tx,
+	addonID string,
+	changes map[string]*setChange,
+	occurredAt time.Time,
+) (map[string]int64, []events.Event, error) {
+	timestamp := occurredAt.Format(time.RFC3339Nano)
 	setKeys := make([]string, 0, len(changes))
 	for key := range changes {
 		setKeys = append(setKeys, key)
@@ -493,29 +548,22 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 			UPDATE addon_data_sets
 			SET materialized = 1, revision = revision + 1, updated_at = ?
 			WHERE addon_id = ? AND data_kind = ? AND data_id = ?
-			RETURNING revision`, timestamp, input.AddonID, kind, dataID,
+			RETURNING revision`, timestamp, addonID, kind, dataID,
 		).Scan(&revision); err != nil {
-			return Commit{}, fmt.Errorf("advance add-on data revision: %w", err)
+			return nil, nil, fmt.Errorf("advance add-on data revision: %w", err)
 		}
 		dataRevisions[setKey] = revision
 		event, err := store.events.Append(ctx, transaction, events.Publication{
 			Audience: changes[setKey].audience, Topic: "addon-data-changed",
-			ResourceID: input.AddonID + "/" + string(kind) + "/" + dataID,
+			ResourceID: addonID + "/" + string(kind) + "/" + dataID,
 			Revision:   fmt.Sprintf("%d", revision),
 		})
 		if err != nil {
-			return Commit{}, fmt.Errorf("append add-on data event: %w", err)
+			return nil, nil, fmt.Errorf("append add-on data event: %w", err)
 		}
 		committedEvents = append(committedEvents, event)
 	}
-	if err := unitofwork.Commit(ctx, transaction, func() {
-		for _, event := range committedEvents {
-			store.events.NotifyCommitted(event)
-		}
-	}); err != nil {
-		return Commit{}, fmt.Errorf("commit add-on data transaction: %w", err)
-	}
-	return Commit{ID: commitID, OccurredAt: occurredAt, Results: results, DataRevisions: dataRevisions}, nil
+	return dataRevisions, committedEvents, nil
 }
 
 type ConflictError struct {
@@ -546,7 +594,7 @@ func (err *DeletedError) Unwrap() error { return ErrNotFound }
 
 func prepareTransaction(input Transaction) ([]preparedMutation, error) {
 	if !addonv3.ValidAddonID(input.AddonID) || !addonv3.ValidSHA256(input.GenerationID) ||
-		!validActorID(input.ActorID) || len(input.Mutations) == 0 || len(input.Mutations) > MaximumOperations {
+		!unitofwork.ValidActorID(input.ActorID) || len(input.Mutations) == 0 || len(input.Mutations) > MaximumOperations {
 		return nil, ErrInvalidTransaction
 	}
 	if len(input.ExpectedDataSets) > MaximumOperations {
@@ -665,18 +713,6 @@ func validDocumentKey(value string) bool {
 	return value != "__proto__" && value != "constructor" && value != "prototype"
 }
 
-func validActorID(value string) bool {
-	if len(value) == 0 || len(value) > 200 || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
-		return false
-	}
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return false
-		}
-	}
-	return true
-}
-
 type documentQuery interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
@@ -781,23 +817,19 @@ func readDocumentVersion(
 	kind datacontract.Kind,
 	dataID string,
 	key string,
-) (revision int64, deleted bool, found bool, err error) {
-	var deletedValue int
-	err = query.QueryRowContext(ctx, `
+) (unitofwork.Version, error) {
+	version, err := unitofwork.ScanVersion(query.QueryRowContext(ctx, `
 		SELECT revision, deleted FROM addon_document_versions
 		WHERE addon_id = ? AND data_kind = ? AND data_id = ? AND document_key = ?`,
 		addonID, kind, dataID, key,
-	).Scan(&revision, &deletedValue)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, false, false, nil
+	))
+	if errors.Is(err, unitofwork.ErrInvalidVersion) {
+		return version, ErrStorageInvariant
 	}
 	if err != nil {
-		return 0, false, false, fmt.Errorf("read add-on document revision: %w", err)
+		return version, fmt.Errorf("read add-on document revision: %w", err)
 	}
-	if revision < 1 || (deletedValue != 0 && deletedValue != 1) {
-		return 0, false, false, ErrStorageInvariant
-	}
-	return revision, deletedValue == 1, true, nil
+	return version, nil
 }
 
 func readState(
@@ -926,4 +958,29 @@ func boolInt(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+// EncodeCursor writes a list position as the opaque cursor clients send back.
+func EncodeCursor(position int64) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(position, 10)))
+}
+
+// DecodeCursor reads a cursor EncodeCursor wrote; an empty one starts before
+// the first document.
+func DecodeCursor(value string) (int64, error) {
+	if value == "" {
+		return -1, nil
+	}
+	if len(value) > 32 {
+		return 0, errors.New("cursor is too long")
+	}
+	body, err := base64.RawURLEncoding.DecodeString(value)
+	if err != nil {
+		return 0, err
+	}
+	position, err := strconv.ParseInt(string(body), 10, 64)
+	if err != nil || position < 0 || EncodeCursor(position) != value {
+		return 0, errors.New("cursor is invalid")
+	}
+	return position, nil
 }

@@ -18,6 +18,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/ctxio"
 )
 
@@ -333,7 +334,7 @@ func (store *Store) publish(ctx context.Context, content io.Reader, bytes uint64
 // such as a file from a backup bundle. Publishing an existing object only
 // validates it.
 func (store *Store) ImportObject(ctx context.Context, digest string, bytes uint64, content io.Reader) error {
-	if !validDigest(digest) || bytes > store.maximumBytes {
+	if !addonv3.ValidSHA256(digest) || bytes > store.maximumBytes {
 		return ErrInvalid
 	}
 	_, err := store.publish(ctx, content, bytes, digest)
@@ -343,7 +344,7 @@ func (store *Store) ImportObject(ctx context.Context, digest string, bytes uint6
 // ObjectFile opens the immutable object with this digest, whether or not any
 // handle to it is currently deleted.
 func (store *Store) ObjectFile(digest string, bytes uint64) (*os.File, error) {
-	if !validDigest(digest) {
+	if !addonv3.ValidSHA256(digest) {
 		return nil, ErrInvalid
 	}
 	file, err := os.Open(store.objectPath(digest))
@@ -367,7 +368,7 @@ func (store *Store) ImportHandle(ctx context.Context, tx *sql.Tx, blob Blob) err
 		Content: strings.NewReader(""), Bytes: blob.Bytes, OwnerKind: blob.OwnerKind, OwnerID: blob.OwnerID,
 		Purpose: blob.Purpose, MediaType: blob.MediaType, OriginalName: blob.OriginalName, Visibility: blob.Visibility,
 	}, store.maximumBytes)
-	if err != nil || !validID(blob.ID) || !validDigest(blob.SHA256) {
+	if err != nil || !validID(blob.ID) || !addonv3.ValidSHA256(blob.SHA256) {
 		return ErrInvalid
 	}
 	var existingDigest, existingOwner string
@@ -505,14 +506,6 @@ func validID(value string) bool {
 		return false
 	}
 	_, err := hex.DecodeString(value[2:])
-	return err == nil
-}
-
-func validDigest(value string) bool {
-	if len(value) != 64 || strings.ToLower(value) != value {
-		return false
-	}
-	_, err := hex.DecodeString(value)
 	return err == nil
 }
 

@@ -1,8 +1,9 @@
 package campaigndata
 
 import (
-	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
 	"time"
+
+	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
 )
 
 // PlanImport uses the interactive mutation planner without publishing. The

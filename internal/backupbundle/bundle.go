@@ -13,10 +13,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/storage/blobstore"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/recoverystore"
 )
@@ -108,11 +107,6 @@ func digestOf(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func validDigest(value string) bool {
-	_, err := hex.DecodeString(value)
-	return len(value) == 64 && err == nil && strings.ToLower(value) == value
-}
-
 func validTime(value string) bool {
 	_, err := time.Parse(time.RFC3339Nano, value)
 	return err == nil && len(value) <= 64
@@ -147,7 +141,7 @@ func (manifest Manifest) validate(hostMigration int64) error {
 		switch {
 		case scope.Scope == "campaign" && scope.AddonID == "" && part.GenerationID == "" && part.AddonVersion == "":
 		case scope.Scope == "addon" && addonv3.ValidAddonID(scope.AddonID) &&
-			(part.GenerationID == "" || validDigest(part.GenerationID)) && len(part.AddonVersion) <= 100:
+			(part.GenerationID == "" || addonv3.ValidSHA256(part.GenerationID)) && len(part.AddonVersion) <= 100:
 		default:
 			return invalid("part %q %q", part.Scope, part.AddonID)
 		}
@@ -156,7 +150,7 @@ func (manifest Manifest) validate(hostMigration int64) error {
 		}
 		seen[scope] = true
 		if part.PointID < 1 || !validTime(part.CreatedAt) || !reasons[part.Reason] || part.Path != partPath(scope) ||
-			part.Bytes < 1 || part.Bytes > recoverystore.MaxImageBytes || !validDigest(part.SHA256) {
+			part.Bytes < 1 || part.Bytes > recoverystore.MaxImageBytes || !addonv3.ValidSHA256(part.SHA256) {
 			return invalid("part %s metadata", partPath(scope))
 		}
 	}
@@ -165,7 +159,7 @@ func (manifest Manifest) validate(hostMigration int64) error {
 	}
 	ids, sizes := map[string]bool{}, map[string]uint64{}
 	for _, blob := range manifest.Blobs {
-		if ids[blob.ID] || !validDigest(blob.SHA256) || blob.Bytes > MaximumArchiveBytes || !validTime(blob.CreatedAt) {
+		if ids[blob.ID] || !addonv3.ValidSHA256(blob.SHA256) || blob.Bytes > MaximumArchiveBytes || !validTime(blob.CreatedAt) {
 			return invalid("file %q metadata", blob.ID)
 		}
 		if size, ok := sizes[blob.SHA256]; ok && size != blob.Bytes {

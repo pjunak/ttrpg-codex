@@ -36,6 +36,22 @@ type AddonLifecycle interface {
 	ActivateReviewed(context.Context, string) (packagemanager.ActivationResult, error)
 	Reload(context.Context, string, int64) (packagemanager.ActivationResult, error)
 	Disable(context.Context, packagemanager.DisablePlan) (packagemanager.DisableResult, error)
+	PrepareDisable(context.Context, string) (packagemanager.DisableReview, error)
+	DisableReviewed(context.Context, string, string) (packagemanager.ReviewedDisableResult, error)
+	PrepareUninstall(context.Context, string) (packagemanager.UninstallReview, error)
+	Uninstall(context.Context, string, string) (packagemanager.UninstallResult, error)
+	PrepareUpdateDataReview(context.Context, string) (datalifecycle.SchemaReview, error)
+	ResolveAndActivate(context.Context, string, packagemanager.UpdateResolution) (packagemanager.ActivationResult, error)
+	CancelActivationReview(context.Context, string) error
+	SchemaReviewRecovery(context.Context, string) ([]byte, error)
+	PrepareCleanup(context.Context, packagemanager.CleanupScope) (packagemanager.CleanupReview, error)
+	Cleanup(context.Context, packagemanager.CleanupScope, string) (packagemanager.CleanupResult, error)
+	RetryCleanups(context.Context) (packagemanager.CleanupResult, error)
+	PackageStorage(context.Context) (packagemanager.PackageStorage, error)
+	RulesPolicy(context.Context) (packagemanager.RulesPolicy, error)
+	SetSourcePolicy(context.Context, packagemanager.SourcePolicyPlan) (packagemanager.ConfigurationResult, error)
+	ServiceSelections(context.Context) (packagemanager.ServiceSelections, error)
+	SetServiceSelection(context.Context, packagemanager.ServiceSelectionPlan) (packagemanager.ConfigurationResult, error)
 }
 
 type AdminAuthorizer func(*http.Request) error

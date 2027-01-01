@@ -2,10 +2,11 @@ package workerhost
 
 import (
 	"context"
+	"testing"
+
 	"github.com/pjunak/ttrpg-codex/internal/application/addondata"
 	"github.com/pjunak/ttrpg-codex/internal/storage/sqlite/addondatastore"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
-	"testing"
 )
 
 func TestWorkerDataRevisionGuards(t *testing.T) {

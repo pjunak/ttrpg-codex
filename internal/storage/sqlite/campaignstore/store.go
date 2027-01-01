@@ -8,10 +8,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/pjunak/ttrpg-codex/internal/domain/campaign"
 	"github.com/pjunak/ttrpg-codex/internal/events"
@@ -127,14 +124,11 @@ func (store *Store) State(
 	if err := campaign.ValidateKey(descriptor, key); err != nil {
 		return RecordState{}, err
 	}
-	revision, deleted, found, err := readRecordVersion(ctx, store.db, collection, key)
+	version, err := readRecordVersion(ctx, store.db, collection, key)
 	if err != nil {
 		return RecordState{}, err
 	}
-	if !found {
-		return RecordState{}, nil
-	}
-	return RecordState{Revision: revision, Exists: !deleted}, nil
+	return RecordState{Revision: version.Revision, Exists: version.Known && !version.Deleted}, nil
 }
 
 func (store *Store) List(
@@ -232,133 +226,22 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 	changes := make(map[campaign.Collection]*collectionChange)
 	replaced := make([]*Record, len(prepared))
 	for index, mutation := range prepared {
-		current, found, err := readRecord(ctx, transaction, mutation.Collection, mutation.Key)
+		result, previous, err := applyMutation(ctx, transaction, mutation, occurredAt)
 		if err != nil {
 			return Commit{}, err
 		}
-		actualRevision, deleted, versionFound, err := readRecordVersion(
-			ctx,
-			transaction,
-			mutation.Collection,
-			mutation.Key,
-		)
-		if err != nil {
-			return Commit{}, err
-		}
-		if found && (!versionFound || deleted || current.Revision != actualRevision) ||
-			!found && versionFound && !deleted {
-			return Commit{}, fmt.Errorf(
-				"%w: record and revision state disagree for %s:%s",
-				ErrStorageInvariant,
-				mutation.Collection,
-				mutation.Key,
-			)
-		}
-		if mutation.ExpectedRevision != actualRevision {
-			return Commit{}, &ConflictError{
-				Collection: mutation.Collection,
-				Key:        mutation.Key,
-				Expected:   mutation.ExpectedRevision,
-				Actual:     actualRevision,
-			}
-		}
-
-		if found {
-			replaced[index] = &current
-		}
-		visibility := mutation.visibility
-		afterRevision := actualRevision + 1
-		if mutation.Kind == Put {
-			position := current.Position
-			createdAt := current.CreatedAt
-			if !found {
-				position, err = nextPosition(ctx, transaction, mutation.Collection)
-				if err != nil {
-					return Commit{}, err
-				}
-				createdAt = occurredAt
-			}
-			if _, err := transaction.ExecContext(ctx, `
-				INSERT INTO campaign_records(
-					collection_name, record_key, position, body_json, visibility,
-					revision, created_at, updated_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-				ON CONFLICT(collection_name, record_key) DO UPDATE SET
-					body_json = excluded.body_json,
-					visibility = excluded.visibility,
-					revision = excluded.revision,
-					updated_at = excluded.updated_at`,
-				mutation.Collection,
-				mutation.Key,
-				position,
-				string(mutation.value),
-				visibility,
-				afterRevision,
-				createdAt.Format(time.RFC3339Nano),
-				occurredAt.Format(time.RFC3339Nano),
-			); err != nil {
-				return Commit{}, fmt.Errorf("put campaign record: %w", err)
-			}
-		} else {
-			if !found {
-				return Commit{}, ErrNotFound
-			}
-			visibility = current.Visibility
-			result, err := transaction.ExecContext(ctx, `
-				DELETE FROM campaign_records
-				WHERE collection_name = ? AND record_key = ?`,
-				mutation.Collection,
-				mutation.Key,
-			)
-			if err != nil {
-				return Commit{}, fmt.Errorf("delete campaign record: %w", err)
-			}
-			rows, err := result.RowsAffected()
-			if err != nil {
-				return Commit{}, fmt.Errorf("read deleted campaign row count: %w", err)
-			}
-			if rows != 1 {
-				return Commit{}, fmt.Errorf("%w: delete affected %d rows", ErrStorageInvariant, rows)
-			}
-		}
-		deletedValue := 0
-		if mutation.Kind == Delete {
-			deletedValue = 1
-		}
-		if _, err := transaction.ExecContext(ctx, `
-			INSERT INTO campaign_record_versions(
-				collection_name, record_key, revision, deleted, updated_at
-			) VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT(collection_name, record_key) DO UPDATE SET
-				revision = excluded.revision,
-				deleted = excluded.deleted,
-				updated_at = excluded.updated_at`,
-			mutation.Collection,
-			mutation.Key,
-			afterRevision,
-			deletedValue,
-			occurredAt.Format(time.RFC3339Nano),
-		); err != nil {
-			return Commit{}, fmt.Errorf("advance campaign record revision: %w", err)
-		}
+		replaced[index] = previous
 		change := changes[mutation.Collection]
 		if change == nil {
 			change = &collectionChange{}
 			changes[mutation.Collection] = change
 		}
 		change.count++
-		if visibility == campaign.VisibilityPublic ||
-			(found && current.Visibility == campaign.VisibilityPublic) {
+		if result.Visibility == campaign.VisibilityPublic ||
+			previous != nil && previous.Visibility == campaign.VisibilityPublic {
 			change.publicCount++
 		}
-		results = append(results, MutationResult{
-			Collection:     mutation.Collection,
-			Key:            mutation.Key,
-			BeforeRevision: actualRevision,
-			AfterRevision:  afterRevision,
-			Deleted:        mutation.Kind == Delete,
-			Visibility:     visibility,
-		})
+		results = append(results, result)
 	}
 
 	commitID, err := recordCommit(ctx, transaction, input.ActorID, occurredAt, prepared, results)
@@ -378,6 +261,161 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 			return Commit{}, err
 		}
 	}
+	collectionRevisions, committedEvents, err := store.advanceCollections(ctx, transaction, commitID, changes, occurredAt)
+	if err != nil {
+		return Commit{}, err
+	}
+	if err := unitofwork.Commit(ctx, transaction, func() {
+		for _, event := range committedEvents {
+			store.events.NotifyCommitted(event)
+		}
+	}); err != nil {
+		return Commit{}, fmt.Errorf("commit campaign transaction: %w", err)
+	}
+	return Commit{
+		ID:                  commitID,
+		OccurredAt:          occurredAt,
+		Results:             results,
+		CollectionRevisions: collectionRevisions,
+	}, nil
+}
+
+// applyMutation writes one record and its version, and returns the record it
+// replaced, if any.
+func applyMutation(
+	ctx context.Context,
+	transaction *sql.Tx,
+	mutation preparedMutation,
+	occurredAt time.Time,
+) (MutationResult, *Record, error) {
+	current, found, err := readRecord(ctx, transaction, mutation.Collection, mutation.Key)
+	if err != nil {
+		return MutationResult{}, nil, err
+	}
+	version, err := readRecordVersion(
+		ctx,
+		transaction,
+		mutation.Collection,
+		mutation.Key,
+	)
+	if err != nil {
+		return MutationResult{}, nil, err
+	}
+	if !version.Agrees(found, current.Revision) {
+		return MutationResult{}, nil, fmt.Errorf(
+			"%w: record and revision state disagree for %s:%s",
+			ErrStorageInvariant,
+			mutation.Collection,
+			mutation.Key,
+		)
+	}
+	if mutation.ExpectedRevision != version.Revision {
+		return MutationResult{}, nil, &ConflictError{
+			Collection: mutation.Collection,
+			Key:        mutation.Key,
+			Expected:   mutation.ExpectedRevision,
+			Actual:     version.Revision,
+		}
+	}
+
+	var previous *Record
+	if found {
+		previous = &current
+	}
+	visibility := mutation.visibility
+	afterRevision := version.Revision + 1
+	if mutation.Kind == Put {
+		position := current.Position
+		createdAt := current.CreatedAt
+		if !found {
+			position, err = nextPosition(ctx, transaction, mutation.Collection)
+			if err != nil {
+				return MutationResult{}, nil, err
+			}
+			createdAt = occurredAt
+		}
+		if _, err := transaction.ExecContext(ctx, `
+			INSERT INTO campaign_records(
+				collection_name, record_key, position, body_json, visibility,
+				revision, created_at, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(collection_name, record_key) DO UPDATE SET
+				body_json = excluded.body_json,
+				visibility = excluded.visibility,
+				revision = excluded.revision,
+				updated_at = excluded.updated_at`,
+			mutation.Collection,
+			mutation.Key,
+			position,
+			string(mutation.value),
+			visibility,
+			afterRevision,
+			createdAt.Format(time.RFC3339Nano),
+			occurredAt.Format(time.RFC3339Nano),
+		); err != nil {
+			return MutationResult{}, nil, fmt.Errorf("put campaign record: %w", err)
+		}
+	} else {
+		if !found {
+			return MutationResult{}, nil, ErrNotFound
+		}
+		visibility = current.Visibility
+		result, err := transaction.ExecContext(ctx, `
+			DELETE FROM campaign_records
+			WHERE collection_name = ? AND record_key = ?`,
+			mutation.Collection,
+			mutation.Key,
+		)
+		if err != nil {
+			return MutationResult{}, nil, fmt.Errorf("delete campaign record: %w", err)
+		}
+		rows, err := result.RowsAffected()
+		if err != nil {
+			return MutationResult{}, nil, fmt.Errorf("read deleted campaign row count: %w", err)
+		}
+		if rows != 1 {
+			return MutationResult{}, nil, fmt.Errorf("%w: delete affected %d rows", ErrStorageInvariant, rows)
+		}
+	}
+	deletedValue := 0
+	if mutation.Kind == Delete {
+		deletedValue = 1
+	}
+	if _, err := transaction.ExecContext(ctx, `
+		INSERT INTO campaign_record_versions(
+			collection_name, record_key, revision, deleted, updated_at
+		) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT(collection_name, record_key) DO UPDATE SET
+			revision = excluded.revision,
+			deleted = excluded.deleted,
+			updated_at = excluded.updated_at`,
+		mutation.Collection,
+		mutation.Key,
+		afterRevision,
+		deletedValue,
+		occurredAt.Format(time.RFC3339Nano),
+	); err != nil {
+		return MutationResult{}, nil, fmt.Errorf("advance campaign record revision: %w", err)
+	}
+	return MutationResult{
+		Collection:     mutation.Collection,
+		Key:            mutation.Key,
+		BeforeRevision: version.Revision,
+		AfterRevision:  afterRevision,
+		Deleted:        mutation.Kind == Delete,
+		Visibility:     visibility,
+	}, previous, nil
+}
+
+// advanceCollections raises the revision of every changed collection and
+// records its change event.
+func (store *Store) advanceCollections(
+	ctx context.Context,
+	transaction *sql.Tx,
+	commitID int64,
+	changes map[campaign.Collection]*collectionChange,
+	occurredAt time.Time,
+) (map[campaign.Collection]int64, []events.Event, error) {
 	collectionRevisions := make(map[campaign.Collection]int64, len(changes))
 	committedEvents := make([]events.Event, 0, len(changes))
 	collections := make([]campaign.Collection, 0, len(changes))
@@ -395,7 +433,7 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 			occurredAt.Format(time.RFC3339Nano),
 			collection,
 		).Scan(&revision); err != nil {
-			return Commit{}, fmt.Errorf("advance campaign collection revision: %w", err)
+			return nil, nil, fmt.Errorf("advance campaign collection revision: %w", err)
 		}
 		collectionRevisions[collection] = revision
 		audience := events.AudienceDM
@@ -415,24 +453,11 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 			},
 		})
 		if err != nil {
-			return Commit{}, fmt.Errorf("append campaign change event: %w", err)
+			return nil, nil, fmt.Errorf("append campaign change event: %w", err)
 		}
 		committedEvents = append(committedEvents, event)
 	}
-
-	if err := unitofwork.Commit(ctx, transaction, func() {
-		for _, event := range committedEvents {
-			store.events.NotifyCommitted(event)
-		}
-	}); err != nil {
-		return Commit{}, fmt.Errorf("commit campaign transaction: %w", err)
-	}
-	return Commit{
-		ID:                  commitID,
-		OccurredAt:          occurredAt,
-		Results:             results,
-		CollectionRevisions: collectionRevisions,
-	}, nil
+	return collectionRevisions, committedEvents, nil
 }
 
 func (store *Store) verifySchema(ctx context.Context) error {
@@ -510,7 +535,7 @@ func collectionStates(ctx context.Context, reader recordRowsQuery) ([]Collection
 }
 
 func prepareTransaction(input Transaction) ([]preparedMutation, error) {
-	if !validActorID(input.ActorID) || len(input.Mutations) == 0 || len(input.Mutations) > MaximumMutations {
+	if !unitofwork.ValidActorID(input.ActorID) || len(input.Mutations) == 0 || len(input.Mutations) > MaximumMutations {
 		return nil, fmt.Errorf(
 			"%w: actor and 1-%d mutations are required",
 			ErrInvalidTransaction,
@@ -555,18 +580,6 @@ func prepareTransaction(input Transaction) ([]preparedMutation, error) {
 	return prepared, nil
 }
 
-func validActorID(value string) bool {
-	if len(value) == 0 || len(value) > 200 || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
-		return false
-	}
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return false
-		}
-	}
-	return true
-}
-
 type recordScanner interface {
 	Scan(...any) error
 }
@@ -584,25 +597,21 @@ func readRecordVersion(
 	query recordQuery,
 	collection campaign.Collection,
 	key string,
-) (revision int64, deleted bool, found bool, err error) {
-	var deletedValue int
-	err = query.QueryRowContext(ctx, `
+) (unitofwork.Version, error) {
+	version, err := unitofwork.ScanVersion(query.QueryRowContext(ctx, `
 		SELECT revision, deleted
 		FROM campaign_record_versions
 		WHERE collection_name = ? AND record_key = ?`,
 		collection,
 		key,
-	).Scan(&revision, &deletedValue)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, false, false, nil
+	))
+	if errors.Is(err, unitofwork.ErrInvalidVersion) {
+		return version, ErrStorageInvariant
 	}
 	if err != nil {
-		return 0, false, false, fmt.Errorf("read campaign record revision: %w", err)
+		return version, fmt.Errorf("read campaign record revision: %w", err)
 	}
-	if revision < 1 || (deletedValue != 0 && deletedValue != 1) {
-		return 0, false, false, ErrStorageInvariant
-	}
-	return revision, deletedValue == 1, true, nil
+	return version, nil
 }
 
 func readRecord(

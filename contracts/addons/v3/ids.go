@@ -1,5 +1,11 @@
 package addonv3
 
+import (
+	"path"
+	"strings"
+	"unicode"
+)
+
 // MaxAddonIDLength is the manifest schema's limit for an add-on ID, in bytes.
 const MaxAddonIDLength = 80
 
@@ -37,4 +43,16 @@ func ValidSHA256(value string) bool {
 		}
 	}
 	return true
+}
+
+// ValidPackagePath reports whether value names a file inside a package: a
+// clean relative path with forward slashes, no drive letter and no control
+// characters, at most 500 bytes.
+func ValidPackagePath(value string) bool {
+	if value == "" || len(value) > 500 || strings.Contains(value, "\\") || strings.HasPrefix(value, "/") ||
+		strings.ContainsFunc(value, unicode.IsControl) || path.Clean(value) != value {
+		return false
+	}
+	first, _, _ := strings.Cut(value, "/")
+	return !strings.Contains(first, ":") && value != "." && value != ".." && !strings.HasPrefix(value, "../")
 }

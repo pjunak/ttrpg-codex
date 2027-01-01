@@ -179,6 +179,7 @@ func TestSessionMediaAuthorizerUsesEffectiveRoleAndBoundCSRF(t *testing.T) {
 }
 
 type mediaStub struct {
+	MediaAssets
 	uploadCalls int
 	uploadBody  string
 	uploadName  string

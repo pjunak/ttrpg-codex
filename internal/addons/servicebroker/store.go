@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"path"
 	"sort"
 	"strings"
 	"time"
@@ -13,7 +12,7 @@ import (
 
 	semver "github.com/Masterminds/semver/v3"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 )
 
 type Store struct {
@@ -539,7 +538,7 @@ func validateProviderDeclaration(declaration ProviderDeclaration) (*semver.Versi
 	if declaration.Transport != TransportUI && declaration.Transport != TransportWorker && declaration.Transport != TransportContent {
 		return nil, fmt.Errorf("%w: invalid transport %q", ErrInvalidDeclaration, declaration.Transport)
 	}
-	if !validPackagePath(declaration.Schema) {
+	if !addonv3.ValidPackagePath(declaration.Schema) {
 		return nil, fmt.Errorf("%w: invalid service schema path", ErrInvalidDeclaration)
 	}
 	return version, nil
@@ -598,7 +597,7 @@ func validateScope(scope Scope) error {
 		}
 		return nil
 	}
-	if scope.ID == "" || len(scope.ID) > 200 || hasControl(scope.ID) {
+	if scope.ID == "" || len(scope.ID) > 200 || strings.ContainsFunc(scope.ID, unicode.IsControl) {
 		return fmt.Errorf("%w: non-global service scope requires an ID", ErrInvalidDeclaration)
 	}
 	return nil
@@ -619,24 +618,6 @@ func normalizedTargets(values []string, cardinality Cardinality) ([]string, erro
 		return nil, fmt.Errorf("%w: cardinality one accepts at most one provider", ErrInvalidSelection)
 	}
 	return result, nil
-}
-
-func validPackagePath(value string) bool {
-	if value == "" || len(value) > 500 || strings.Contains(value, "\\") ||
-		strings.HasPrefix(value, "/") || hasControl(value) || path.Clean(value) != value {
-		return false
-	}
-	first, _, _ := strings.Cut(value, "/")
-	return !strings.Contains(first, ":") && value != "." && value != ".." && !strings.HasPrefix(value, "../")
-}
-
-func hasControl(value string) bool {
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return true
-		}
-	}
-	return false
 }
 
 func requireChanged(result sql.Result, sentinel error) error {

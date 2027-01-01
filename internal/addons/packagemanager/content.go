@@ -2,6 +2,7 @@ package packagemanager
 
 import (
 	"context"
+
 	"github.com/pjunak/ttrpg-codex/internal/addons/contentcontract"
 )
 

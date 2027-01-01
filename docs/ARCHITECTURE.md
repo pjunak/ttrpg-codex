@@ -47,6 +47,10 @@ HttpOnly cookies whose digests persist in SQLite, so restarts and deploys keep
 people signed in. State-changing requests additionally require a session-bound
 `X-Codex-CSRF` token. Restoring a backup signs everyone out.
 
+Packages import inwards only: transport → add-ons and application → storage →
+domain, events and the public contracts. `internal/layers_test.go` lists what
+each layer may import.
+
 ## Campaign data
 
 Core collections retain their established list or keyed shapes. SQLite stores

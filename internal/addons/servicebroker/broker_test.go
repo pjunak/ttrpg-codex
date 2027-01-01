@@ -191,7 +191,7 @@ func TestCatalogReplacementCannotReuseOldRuntimeGeneration(t *testing.T) {
 	}
 	caller := runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) { return nil, nil })
 	declaration := testProvider("dnd5e.rules-engine", "3.2.0", false)
-	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-2", testRegistry(t, declaration), caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-2", testRegistry(t, declaration), RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	newHandle, err := broker.ConnectOne(ctx, requirement)
@@ -324,7 +324,7 @@ func TestBrokerCallValidatesPayloadAndCarriesHostIssuedLineage(t *testing.T) {
 		servicecontract.IdempotencyOptional,
 		2_000,
 	)
-	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-a", contracts, caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-a", contracts, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	requirement := oneRequirement("character-sheets", "dnd5e.rules-engine", "^3.0.0")
@@ -390,7 +390,7 @@ func TestBrokerCallEnforcesCompiledMethodPolicies(t *testing.T) {
 		}
 		return json.RawMessage(`{"unexpected":true}`), nil
 	})
-	if err := broker.ActivateRuntime(context.Background(), "engine-a", "generation-a", contracts, caller); err != nil {
+	if err := broker.ActivateRuntime(context.Background(), "engine-a", "generation-a", contracts, RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	handle, err := broker.ConnectOne(context.Background(), oneRequirement("character-sheets", "dnd5e.rules-engine", "^3.0.0"))
@@ -443,7 +443,7 @@ func TestActivateRuntimeRejectsRegistryThatDoesNotMatchCatalog(t *testing.T) {
 	mismatch := testProvider("dnd5e.rules-engine", "3.2.0", false)
 	err := broker.ActivateRuntime(
 		context.Background(), "engine-a", "generation-a", testRegistry(t, mismatch),
-		runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) { return nil, nil }),
+		RuntimeAdapters{Worker: runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) { return nil, nil })},
 	)
 	if !errors.Is(err, ErrInvalidDeclaration) {
 		t.Fatalf("mismatched registry activation = %v, want ErrInvalidDeclaration", err)
@@ -483,7 +483,7 @@ func TestBrokerRoutesContentServicesThroughTheirDedicatedAdapter(t *testing.T) {
 		},
 		methods: map[string]bool{"catalog": true},
 	}
-	if err := broker.ActivateRuntimeWithAdapters(
+	if err := broker.ActivateRuntime(
 		context.Background(), "compendium", "generation-a", contracts,
 		RuntimeAdapters{Content: adapter},
 	); err != nil {
@@ -521,7 +521,7 @@ func TestContentRuntimeRejectsMissingAndUnsupportedAdapters(t *testing.T) {
 		t, declaration, "search", `{"type":"object"}`, `{"type":"object"}`,
 		servicecontract.IdempotencyNone, 2_000,
 	)
-	if err := broker.ActivateRuntimeWithAdapters(
+	if err := broker.ActivateRuntime(
 		context.Background(), "compendium", "generation-a", contracts, RuntimeAdapters{},
 	); !errors.Is(err, ErrRuntimeUnavailable) {
 		t.Fatalf("missing adapter error = %v", err)
@@ -532,7 +532,7 @@ func TestContentRuntimeRejectsMissingAndUnsupportedAdapters(t *testing.T) {
 		},
 		methods: map[string]bool{"catalog": true},
 	}
-	if err := broker.ActivateRuntimeWithAdapters(
+	if err := broker.ActivateRuntime(
 		context.Background(), "compendium", "generation-a", contracts,
 		RuntimeAdapters{Content: adapter},
 	); !errors.Is(err, ErrInvalidDeclaration) {
@@ -587,14 +587,14 @@ func TestBindingUpdateInvalidatesUnlockedInFlightCall(t *testing.T) {
 		return json.RawMessage(`{}`), nil
 	})
 	declaration := testProvider("dnd5e.rules-engine", "3.1.0", false)
-	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-a", testRegistry(t, declaration), blocking); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine-a", "generation-a", testRegistry(t, declaration), RuntimeAdapters{Worker: blocking}); err != nil {
 		t.Fatal(err)
 	}
-	if err := broker.ActivateRuntime(ctx, "engine-b", "generation-b", testRegistry(t, declaration), runtimeCallerFunc(
+	if err := broker.ActivateRuntime(ctx, "engine-b", "generation-b", testRegistry(t, declaration), RuntimeAdapters{Worker: runtimeCallerFunc(
 		func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) {
 			return json.RawMessage(`{}`), nil
 		},
-	)); err != nil {
+	)}); err != nil {
 		t.Fatal(err)
 	}
 	requirement := oneRequirement("character-sheets", "dnd5e.rules-engine", "^3.0.0")
@@ -655,7 +655,7 @@ func TestCatalogReplacementInvalidatesInFlightCallAtTheSameGeneration(t *testing
 		<-release
 		return json.RawMessage(`{}`), nil
 	})
-	if err := broker.ActivateRuntime(ctx, "engine", "same-generation", testRegistry(t, declaration), caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine", "same-generation", testRegistry(t, declaration), RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 	handle, err := broker.ConnectOne(ctx, oneRequirement("sheets", "dnd5e.rules-engine", "^3.0.0"))
@@ -676,7 +676,7 @@ func TestCatalogReplacementInvalidatesInFlightCallAtTheSameGeneration(t *testing
 		close(release)
 		t.Fatal(err)
 	}
-	if err := broker.ActivateRuntime(ctx, "engine", "same-generation", testRegistry(t, declaration), caller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine", "same-generation", testRegistry(t, declaration), RuntimeAdapters{Worker: caller}); err != nil {
 		close(release)
 		t.Fatal(err)
 	}
@@ -704,9 +704,9 @@ func TestProviderCanCallBoundServiceWhileCatalogWriteCompletes(t *testing.T) {
 		servicecontract.IdempotencyNone, 2_000,
 	)
 	if err := broker.ActivateRuntime(ctx, "data-provider", "data-generation", dataContracts,
-		runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) {
+		RuntimeAdapters{Worker: runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) {
 			return json.RawMessage(`{"result":8}`), nil
-		})); err != nil {
+		})}); err != nil {
 		t.Fatal(err)
 	}
 	dataHandle, err := broker.ConnectOne(ctx, oneRequirement("engine", "codex.test-data", "^1.0.0"))
@@ -734,7 +734,7 @@ func TestProviderCanCallBoundServiceWhileCatalogWriteCompletes(t *testing.T) {
 			},
 		})
 	})
-	if err := broker.ActivateRuntime(ctx, "engine", "engine-generation", engineContracts, engineCaller); err != nil {
+	if err := broker.ActivateRuntime(ctx, "engine", "engine-generation", engineContracts, RuntimeAdapters{Worker: engineCaller}); err != nil {
 		t.Fatal(err)
 	}
 	engineHandle, err := broker.ConnectOne(ctx, oneRequirement("sheets", "codex.test-engine", "^1.0.0"))
@@ -848,7 +848,7 @@ func installActiveProvider(
 	caller := runtimeCallerFunc(func(context.Context, string, any, *workerrpc.Meta) (json.RawMessage, error) {
 		return nil, errors.New("test provider was not expected to receive a call")
 	})
-	if err := broker.ActivateRuntime(context.Background(), addonID, generation, testRegistry(t, testProvider(contract, version, false)), caller); err != nil {
+	if err := broker.ActivateRuntime(context.Background(), addonID, generation, testRegistry(t, testProvider(contract, version, false)), RuntimeAdapters{Worker: caller}); err != nil {
 		t.Fatal(err)
 	}
 }

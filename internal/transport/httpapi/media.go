@@ -27,6 +27,8 @@ type MediaAssets interface {
 	Open(context.Context, applicationmedia.Authority, string) (*os.File, applicationmedia.Asset, error)
 	Latest(context.Context, applicationmedia.Authority, applicationmedia.Kind, string) (applicationmedia.Asset, error)
 	Delete(context.Context, applicationmedia.Authority, string, int64) (applicationmedia.Asset, error)
+	MapManifest(context.Context, applicationmedia.Authority, string) (maptiles.Manifest, applicationmedia.Asset, error)
+	OpenMapTile(context.Context, applicationmedia.Authority, string, int, int, int) (*os.File, applicationmedia.Asset, error)
 }
 
 type MediaAuthorizer func(*http.Request) (applicationmedia.Authority, error)

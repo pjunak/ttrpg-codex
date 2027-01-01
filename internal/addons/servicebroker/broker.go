@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	semver "github.com/Masterminds/semver/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/requestcontext"
@@ -216,25 +218,13 @@ func (broker *Broker) ListProviders(ctx context.Context, contract string) ([]Pro
 	return broker.runtimes.attach(providers), nil
 }
 
-// ActivateRuntime binds one live generation to the exact provider catalog it
-// was initialized from. A package replacement changes catalog revisions and
-// therefore cannot accidentally reuse the old process during the handoff.
+// ActivateRuntime binds transport-specific callers to one exact live generation
+// and the provider catalog it was initialized from. A package replacement
+// changes catalog revisions and therefore cannot accidentally reuse the old
+// process during the handoff. A package may provide worker and
+// immutable-content services without routing either through the other's
+// execution boundary.
 func (broker *Broker) ActivateRuntime(
-	ctx context.Context,
-	addonID string,
-	generation string,
-	contracts *servicecontract.Registry,
-	caller RuntimeCaller,
-) error {
-	return broker.ActivateRuntimeWithAdapters(
-		ctx, addonID, generation, contracts, RuntimeAdapters{Worker: caller},
-	)
-}
-
-// ActivateRuntimeWithAdapters binds transport-specific callers to one exact
-// live generation. A package may provide worker and immutable-content services
-// without routing either through the other's execution boundary.
-func (broker *Broker) ActivateRuntimeWithAdapters(
 	ctx context.Context,
 	addonID string,
 	generation string,
@@ -246,7 +236,7 @@ func (broker *Broker) ActivateRuntimeWithAdapters(
 	if err := validateAddonID(addonID); err != nil {
 		return err
 	}
-	if generation == "" || len(generation) > 200 || hasControl(generation) {
+	if generation == "" || len(generation) > 200 || strings.ContainsFunc(generation, unicode.IsControl) {
 		return fmt.Errorf("%w: generation is required", ErrInvalidDeclaration)
 	}
 	providers, err := broker.store.listAddonProviders(ctx, addonID)

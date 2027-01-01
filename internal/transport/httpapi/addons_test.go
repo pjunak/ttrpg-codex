@@ -300,7 +300,10 @@ func serveAdminRequest(handler http.Handler, method string, path string, body st
 	return response
 }
 
+// recordingLifecycle records the calls it implements; any other method of the
+// embedded interface panics, which fails the test that reaches it.
 type recordingLifecycle struct {
+	AddonLifecycle
 	stagedBody           string
 	prepareCalls         int
 	preparedAddonID      string

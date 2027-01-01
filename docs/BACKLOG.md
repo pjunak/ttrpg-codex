@@ -87,16 +87,6 @@ stages in the order listed; entries within a stage are independent, and the
 last three stages can be reordered. Each fix adds a regression test.
 File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
 
-### Host backend structure
-
-- **Clearer host packages** `ttrpg-codex` — The HTTP layer reaches the package
-  manager through unchecked runtime interface tests and a very large config;
-  the mutation planner, package manager and add-on data service each mix
-  several jobs; the two stores implement the same revision and tombstone
-  protocol twice; storage imports add-on packages; small validators are copied
-  across packages. Use one explicit admin interface, split those files, share
-  the store protocol, add a layer-direction test and delete test-only code.
-
 ### UI styling and structure
 
 - **Split the remaining large UI files** `ttrpg-codex` —

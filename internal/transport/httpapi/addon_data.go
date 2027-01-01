@@ -2,14 +2,12 @@ package httpapi
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"sort"
-	"strconv"
 
-	"github.com/pjunak/ttrpg-codex/contracts/addons/v3"
+	addonv3 "github.com/pjunak/ttrpg-codex/contracts/addons/v3"
 	"github.com/pjunak/ttrpg-codex/internal/addons/datacontract"
 	"github.com/pjunak/ttrpg-codex/internal/application/addondata"
 	sessionauth "github.com/pjunak/ttrpg-codex/internal/auth"
@@ -153,7 +151,7 @@ func (s *server) addonDataQuery(w http.ResponseWriter, r *http.Request) {
 	if !decodeBoundedJSON(w, r, &request, 32<<10, "add-on data query") {
 		return
 	}
-	after, err := decodeAddonDataCursor(request.Cursor)
+	after, err := addondatastore.DecodeCursor(request.Cursor)
 	if request.ContractVersion != addonDataQueryVersion || err != nil {
 		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "add-on data query contract is invalid")
 		return
@@ -185,7 +183,7 @@ func (s *server) addonDataQuery(w http.ResponseWriter, r *http.Request) {
 		response["dataRevision"] = *result.DataRevision
 	}
 	if result.NextPosition != nil {
-		response["nextCursor"] = encodeAddonDataCursor(*result.NextPosition)
+		response["nextCursor"] = addondatastore.EncodeCursor(*result.NextPosition)
 	}
 	writeJSON(w, http.StatusOK, response)
 }
@@ -283,28 +281,6 @@ func addonDocumentResponse(contractVersion string, document addondatastore.Docum
 		result["contractVersion"] = contractVersion
 	}
 	return result
-}
-
-func encodeAddonDataCursor(position int64) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(position, 10)))
-}
-
-func decodeAddonDataCursor(value string) (int64, error) {
-	if value == "" {
-		return -1, nil
-	}
-	if len(value) > 32 {
-		return 0, ErrInvalidConfig
-	}
-	body, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil {
-		return 0, err
-	}
-	position, err := strconv.ParseInt(string(body), 10, 64)
-	if err != nil || position < 0 || encodeAddonDataCursor(position) != value {
-		return 0, ErrInvalidConfig
-	}
-	return position, nil
 }
 
 func (s *server) writeAddonDataError(w http.ResponseWriter, r *http.Request, err error) {
