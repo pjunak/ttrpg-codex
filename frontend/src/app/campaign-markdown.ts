@@ -9,6 +9,7 @@ import {
 import { isRecord } from "../core/boundary.js";
 import { campaignPages, recordHref, type CampaignPageDefinition } from "./routes.js";
 import type { AddonLinkState } from "./addon-links-controller.js";
+import type { RuleReference } from "../addons/rule-details.js";
 import { uiText } from "./ui-localization.js";
 import { linkableTitle, recordNaming } from "./record-name.js";
 import { parseMarkdownFormat, markdownFormatClose } from "./markdown-formats.js";
@@ -77,6 +78,8 @@ export interface CampaignMarkdownContext {
   readonly currentCollection?: CampaignCollectionName;
   readonly currentKey?: string;
   readonly addonWiki?: (label: string, hint: string) => AddonLinkState;
+  /** An add-on's own lookup for its prose; undefined for a reference it does not know. */
+  readonly resolveRule?: (label: string, hint: string) => RuleReference | undefined;
 }
 
 export interface CampaignWikiLink {
@@ -422,6 +425,9 @@ function renderInlineTokens(
 
 function renderInlineToken(token: Token, context: CampaignMarkdownContext): MarkdownRenderable {
   if (isWikiToken(token)) {
+    const rule = context.resolveRule?.(token.label, token.hint ?? "");
+    if (rule !== undefined)
+      return html`<codex-addon-rule-details .details=${{ label: token.label, reference: { kind: rule.kind, id: rule.id } }}></codex-addon-rule-details>`;
     const target = resolveCampaignWikiLink(context, token.label, token.hint);
     const addon = target ? undefined : context.addonWiki?.(token.label, token.hint ?? "");
     const href = target?.href ?? (addon?.status === "resolved" ? addon.href : undefined);

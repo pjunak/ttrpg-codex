@@ -531,8 +531,11 @@ container.append(prose);
 The reactive `source` property accepts a string of at most 200,000 characters.
 It uses the host's safe Markdown renderer for headings, lists, tables, code,
 emphasis, links, images and supported inline formatting. Raw HTML stays text;
-unsafe URLs do not become links. Heading IDs are unique per component. The
-component receives no campaign data, so wiki references never link campaign
+unsafe URLs do not become links. Heading IDs are unique per component. Set the
+optional `resolve` property to `(label, hint) => ({ kind, id })` to find a
+reference in records you already hold, for example by an old name; return
+undefined for one you do not know. Without it the component receives no data of
+its own and no campaign data, so wiki references never link campaign
 records: each `[[Label|kind:id]]` becomes a [rule-details](../../docs/reference/RULE_DETAILS.md)
 link resolved through the active [wiki providers](#wiki-references-and-library-search),
 `![[Label|kind:id]]` shows that provider's [preview card](#preview-cards) in place,

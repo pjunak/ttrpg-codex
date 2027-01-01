@@ -27,6 +27,17 @@ describe("campaign markdown", () => {
       "Lights. Reeds.",
     );
   });
+  it("links a reference an add-on's prose resolves itself", () => {
+    const rendered = JSON.stringify(
+      renderCampaignMarkdown(parseCampaignMarkdown("[[Ward]] and [[Gone]]."), {
+        dataset: dataset({}),
+        resolveRule: (label) => (label === "Ward" ? { kind: "spell", id: "shield" } : undefined),
+      }),
+    );
+    expect(rendered).toContain('"reference":{"kind":"spell","id":"shield"}');
+    expect(rendered).toContain("Gone");
+    expect(rendered).not.toContain('{"label":"Gone"');
+  });
   it("offers only unresolved visible wiki references to the add-on resolver", () => {
     const addonWiki = vi.fn(() => ({
       status: "resolved" as const,

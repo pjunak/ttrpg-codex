@@ -70,6 +70,9 @@ function interfacePackage(): Buffer {
     entry.textContent = 'Ward';
     entry.dataset.entry = '';
     loose.open = true;
+    const prose = document.createElement('codex-addon-markdown');
+    prose.resolve = (label) => label === 'Ward' ? { kind: 'spell', id: 'ward' } : undefined;
+    prose.source = 'See [[Ward]] and [[Nothing]].';
     loose.innerHTML = '<button data-entry>Loose Ward</button>';
     const menu = (target) => target.closest('[data-entry]') ? {
       title: 'Ward',
@@ -95,7 +98,7 @@ function interfacePackage(): Buffer {
           i18n.message({ text: 'The spell Ward is unknown.', key: 'engine.unknownSpell', args: { name: 'Ward' }, addon: 'lang-engine' }),
           i18n.t('missing.key'),
         ].join(' | ');
-        this.append(entry, loose);
+        this.append(entry, loose, prose);
       }
     });
     context.ui.bind('page', { kind: 'element', tag });
@@ -107,7 +110,10 @@ function interfacePackage(): Buffer {
       name: "Language fixture",
       version: "1.0.0",
       compatibility,
-      capabilities: { required: ["ui.contributions", "ui.i18n", "ui.menu.v1"], optional: [] },
+      capabilities: {
+        required: ["ui.contributions", "ui.i18n", "ui.markdown", "ui.menu.v1"],
+        optional: [],
+      },
       runtime: { ui: { mode: "integrated", entry: "web/index.js", styles: ["web/index.css"] } },
       permissions: [],
       contributions: [
@@ -254,12 +260,31 @@ void test("add-on texts, labels and provider messages follow the site language l
   await setSiteLanguage("en");
 });
 
+void test("an add-on's prose links what the add-on resolves and keeps the rest readable", async (t) => {
+  const page = await open(t, "player");
+  await page.goto("/addons/lang-ui/language-page");
+  const prose = page.locator("codex-addon-markdown");
+  await prose.getByText("See").waitFor();
+  assert.deepEqual(
+    await prose
+      .locator("codex-addon-rule-details")
+      .evaluateAll((links) =>
+        links.map((link) => (link as HTMLElement & { details: unknown }).details),
+      ),
+    [
+      { label: "Ward", reference: { kind: "spell", id: "ward" } },
+      { label: "Nothing", wiki: { label: "Nothing", hint: "" } },
+    ],
+  );
+});
+
 void test("an add-on's entries open the app's menu by mouse, keyboard and in a loose window", async (t) => {
   const page = await open(t, "player");
   await page.goto("/addons/lang-ui/language-page");
-  const menu = page.getByRole("menu", { name: "Ward" });
+  const menu = page.getByRole("menu", { name: "Ward" }),
+    entry = page.locator("button[data-entry]").filter({ hasText: /^Ward$/u });
 
-  await page.getByRole("button", { name: "Ward", exact: true }).click({ button: "right" });
+  await entry.click({ button: "right" });
   const forget = menu.getByRole("menuitem", { name: "Forget" });
   assert.equal(await forget.getAttribute("aria-disabled"), "true");
   assert.equal(await forget.getAttribute("title"), "Always prepared");
@@ -267,7 +292,7 @@ void test("an add-on's entries open the app's menu by mouse, keyboard and in a l
   await page.waitForFunction(() => document.title === "prepared");
   assert.equal(await menu.count(), 0);
 
-  await page.getByRole("button", { name: "Ward", exact: true }).focus();
+  await entry.focus();
   await page.keyboard.press("Shift+F10");
   await menu.waitFor();
   await page.keyboard.press("Escape");
@@ -497,6 +522,25 @@ void test("the add-on manager and its activation review read the package's trans
   await row.locator('.addon-chip[data-tone="ok"]').waitFor();
   assert.equal(await row.locator("h3").textContent(), "Kontrola jazyka");
   assert.equal(await row.locator(".addon-row-description").textContent(), "Kontroluje překlady.");
+});
+
+void test("names a language pack translates reach the add-on manager", async (t) => {
+  await setSiteLanguage("cs");
+  t.after(() => setSiteLanguage("en"));
+  const page = await open(t, "dm");
+  // The host merges a pack into the active catalog; the stored package stays English here.
+  await page.route("**/generations/*/locales/cs/*", async (route) => {
+    const response = await route.fetch(),
+      catalog = await response.json();
+    if (catalog.sections.main?.["main.title"] === "Název ukázky")
+      catalog.sections.manifest["manifest.name"] = "Jazyková ukázka";
+    await route.fulfill({ response, json: catalog });
+  });
+  await page.goto("/settings/addons");
+  await page
+    .locator('.addon-row[data-addon-id="lang-ui"] h3')
+    .filter({ hasText: "Jazyková ukázka" })
+    .waitFor();
 });
 
 /** A small headless package named in English and Czech. */
