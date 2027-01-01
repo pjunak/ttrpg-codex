@@ -175,13 +175,16 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   commands' envelope. Start when a second client should build or level up, or
   when character history is wanted; do not rewrite the Builder in one go.
 - **More of what magic items do** `addon-dnd-engine`, `addon-dnd-5.5e-srd` —
-  Named weapons, armor and staffs count with their bonus, but some rules have
-  no field: extra damage dice (Flame Tongue), a changed damage type or finesse
-  (Sun Blade), a choice per copy (Belt of Giant Strength, Ring of Resistance),
-  armor training from the item (Elven Chain), bonuses only without armor
-  (Bracers of Defense), Climb/Swim/Fly Speeds, and charges with their spells.
-  The sheet says to read the item's text. Magic ammunition waits for ammunition
-  attacks.
+  Three things still live only in an item's text: a choice per copy (Belt of
+  Giant Strength, Ring of Resistance, Ioun Stone), charges with the spells they
+  cast (most staffs and wands), and numbers that depend on the wearer (Belt of
+  Dwarvenkind). Magic ammunition waits for ammunition attacks.
+- **Extra damage and item powers in Homebrew** `addon-dnd-homebrew` — Rules
+  records can declare a weapon's extra damage and changes, and an item's speeds,
+  senses and Armor Class; Homebrew's item editor and schema do not offer them.
+- **The books' items on the newer open rules** `addon-dnd-2024-books` — Once
+  the Compendium 5.3.0 is published, pin its commit and declare the Fly Speeds,
+  languages and extra damage of the books' items.
 - **Markdown reference links for add-ons** `ttrpg-codex` — The Compendium ships
   its own Markdown renderer because the host's Markdown component shows add-on
   references only as rule-detail popovers, never as in-place links. Lend a

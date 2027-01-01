@@ -100,10 +100,15 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
         {
           ...input.play.inventory.find((entry: { id: string }) => entry.id === "flame")!,
           location: "equipped",
+          attuned: true,
         },
       ];
       const flame = await save(f, key, input, magic.revision, "flame");
       assert.equal(row(flame.state.projection.sheet, "flame").ref, "shortsword");
+      const combat = await openSheet(t, f, key, "en", "combat");
+      await combat.sheet.locator(".dsc-attack-table").getByText("+2d6 Fire while ablaze").waitFor();
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await combat.page.screenshot({ path: resolve(f.output, "magic-gear-extra.png") });
       const equipment = await openSheet(t, f, key, "en", "equipment");
       await equipment.sheet.locator('[data-focus-key^="storage/open"]').first().click();
       const backpack = equipment.sheet.getByRole("dialog");
