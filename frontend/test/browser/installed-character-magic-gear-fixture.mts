@@ -102,6 +102,12 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
           location: "equipped",
           attuned: true,
         },
+        // What this one's bonus turns into each turn is only in its text.
+        item("defender", "magic-item", "defender", {
+          name: "Defender",
+          baseItemId: "longsword",
+          attuned: true,
+        }),
       ];
       const flame = await save(f, key, input, magic.revision, "flame");
       assert.equal(row(flame.state.projection.sheet, "flame").ref, "shortsword");
@@ -117,10 +123,73 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
       const location = equipment.page.getByRole("menuitem", { name: "Location", exact: true });
       await location.waitFor();
       await equipment.page.keyboard.press("Escape");
-      await flameRow.locator(".dsc-bp-name").click();
+      await backpack.locator('.dsc-bp-row[data-item="defender"] .dsc-bp-name').click();
       await backpack.getByText("The sheet does not calculate everything this item does").waitFor();
       if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
         await equipment.page.screenshot({ path: resolve(f.output, "magic-gear-note.png") });
+    },
+  );
+
+  void test(
+    "An item's kind, charges and spells work on the sheet, and dawn is not a rest",
+    { skip: !enabled, timeout: 120000 },
+    async (t) => {
+      const f = fixture(),
+        key = "item-charges",
+        initial = await readyCharacter(f, key),
+        input = initial.state.inputs;
+      const worn = (id: string, ref: string, name: string) => ({
+        id,
+        name,
+        reference: { kind: "magic-item", id: ref },
+        quantity: 1,
+        location: "equipped",
+        attuned: true,
+        acquisition: "",
+        notes: "",
+      });
+      input.play.inventory = [
+        worn("belt", "belt-of-giant-strength", "Belt of Giant Strength"),
+        worn("helm", "medallion-of-thoughts", "Medallion of Thoughts"),
+        worn("ring", "ring-of-elemental-command", "Ring of Elemental Command"),
+      ];
+      await save(f, key, input, initial.revision, "charges");
+
+      // The owner says which giant's belt it is.
+      const { page, sheet, saveChange } = await openSheet(t, f, key, "en", "equipment");
+      const shot = async (name: string): Promise<void> => {
+        if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+          await page.screenshot({ path: resolve(f.output, name) });
+      };
+      await sheet.locator('[data-focus-key^="storage/open"]').first().click();
+      const backpack = sheet.getByRole("dialog");
+      await backpack.locator('.dsc-bp-row[data-item="belt"] .dsc-bp-name').click();
+      await saveChange(() => backpack.getByLabel("Kind", { exact: true }).selectOption("storm"));
+      await backpack.locator(".dsc-gear", { hasText: "Storm Giant" }).first().waitFor();
+      await shot("item-kind.png");
+      await backpack.locator('.dsc-bp-row[data-item="ring"] .dsc-bp-name').click();
+      await saveChange(() => backpack.getByLabel("Kind", { exact: true }).selectOption("fire"));
+
+      // Its own level, save DC and charges stand beside each spell.
+      const spells = await openSheet(t, f, key, "en", "spells");
+      const firestorm = spells.sheet.locator('[data-spell-grant="item:ring:fire-storm"]');
+      await firestorm.getByText("Save DC 18 · Charges: 4").waitFor();
+      await spells.sheet.locator('[data-spell-grant="item:helm:detect-thoughts"]').waitFor();
+      await firestorm.scrollIntoViewIfNeeded();
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await spells.page.screenshot({ path: resolve(f.output, "item-spells.png") });
+      await spells.saveChange(() =>
+        firestorm.getByRole("button", { name: "Cast", exact: true }).click(),
+      );
+
+      // A long rest only reminds of what dawn gives back.
+      const rest = await openSheet(t, f, key, "en", "combat");
+      await rest.sheet.getByText("1 / 5", { exact: true }).first().waitFor();
+      await rest.sheet.getByRole("button", { name: "Long rest", exact: true }).click();
+      const dawn = rest.sheet.getByRole("dialog").locator("li", { hasText: "Dawn +1d4+1" });
+      await dawn.getByText("1 / 5").waitFor();
+      if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
+        await rest.page.screenshot({ path: resolve(f.output, "item-dawn.png") });
     },
   );
 }
