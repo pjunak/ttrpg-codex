@@ -32,7 +32,9 @@ not obvious. Move an entry between sections instead of duplicating it.
   90 magic items only that book has are not in the data
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
   Add their facts (type, rarity, attunement, base item) and short rules text in
-  our own words. **Done when** every item of the book opens in the Compendium.
+  our own words. Waits for an export of the items from the owner; the book export
+  has only their names. **Done when** every item of the book opens in the
+  Compendium.
 - **Source-text book spot-check** `addon-dnd-2024-books` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
