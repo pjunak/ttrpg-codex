@@ -153,9 +153,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   magic-item `grants` allowlist checks field names as strings, and many Sheets
   panels read through generic `object()` helpers. Type them when the area is
   next touched.
-- **Align owned-feature filters** `addon-dnd-5.5e-srd`,
-  `addon-dnd-engine` — The Compendium's owned-feature filter and the Engine's
-  ownership rules can disagree; make them match.
 - **Collapse add-on confirmation flows when next touched** `ttrpg-codex` —
   Activation, disable, uninstall, cleanup, schema and update reviews each have
   their own review type and SHA-256 confirmation token. Do not add another;
