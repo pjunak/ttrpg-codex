@@ -16,7 +16,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 | Section | Meaning |
 | --- | --- |
 | [Next](#next) | Agreed development work, ready to start |
-| [Quality pass](#quality-pass) | Agreed fixes and cleanup from the full review, worked stage by stage |
 | [Undecided](#undecided) | The owner is still deciding; do not start |
 | [Later](#later) | Worth doing when the area is next touched |
 | [Ideas](#ideas) | Only with a concrete need |
@@ -79,21 +78,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   phone, then delete this entry. Verify both Back actions with a pending save,
   a rules policy change while the sheet stays open, revoked access, and the
   link to the web Builder for an unfinished character.
-
-## Quality pass
-
-Agreed fixes and cleanup from a full review of all five repositories. Work the
-stages in the order listed; entries within a stage are independent, and the
-last three stages can be reordered. Each fix adds a regression test.
-File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
-
-### UI styling and structure
-
-- **Split the remaining large UI files** `ttrpg-codex` —
-  Split `campaign-record-editor.ts` (field descriptors, parsing, relationship
-  planning), the article and collection views out of `codex-record-page.ts`,
-  `codex-map.ts` (one panel state, layers, search), and the vocabulary editor
-  out of `codex-settings.ts`.
 
 ## Undecided
 
