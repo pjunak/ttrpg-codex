@@ -92,10 +92,9 @@ reads can be translated.
   data-only ZIP ([`language-pack.v1`](../../contracts/addons/v3/language-pack.schema.json)):
   `pack.json` names one add-on, one language other than English, the add-on
   versions it applies to (a semantic version range that includes
-  `builtFrom`, the version it was checked against) and its files: one
-  `message-catalog.v1` catalog and, reserved, `content/**.json` translation
-  overlays that the host validates and stores but does not apply yet. A pack
-  holds nothing else. Authors keep sources in `packs/<locale>/`;
+  `builtFrom`, the version it was checked against) and its
+  `message-catalog.v1` catalog. A pack holds nothing else: Compendium record
+  translations are rules data and ship in the Compendium or in a data add-on. Authors keep sources in `packs/<locale>/`;
   `codex-addon-inspect -build-packs` builds and checks
   `<package file name>.<locale>.langpack.zip` against the package's English,
   and the publish action uploads them beside the package in its release.
@@ -140,9 +139,6 @@ reads can be translated.
   compressed.
 - The host's own languages stay built in; there are no host packs until a
   host language beyond English and Czech is wanted.
-- Follow-up work is in the [backlog](../BACKLOG.md): moving each add-on to the
-  catalog format and keyed worker messages, and applying Compendium record
-  translations from pack content.
 
 ## Alternatives considered
 
@@ -152,8 +148,7 @@ reads can be translated.
   writes, revisions and live updates.
 - **Separate language packs only**, with English alone in each ZIP: saves the
   most disk, but sites that upload ZIPs by hand would need to upload every
-  pack too. Interface catalogs are 5–136 KB per language, so packs pay off
-  mainly for large content such as Compendium record translations.
+  pack too, and interface catalogs are only 5–136 KB per language.
 - **Lazy-loading host languages:** saves about 30 KB but makes every language
   switch and several synchronous helpers asynchronous.
 - **A flat catalog without sections:** simpler, but catalogs keyed by English

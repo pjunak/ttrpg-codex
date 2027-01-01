@@ -8,9 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,16 +20,13 @@ import (
 )
 
 // Language packs follow contracts/addons/v3/language-pack.schema.json: a
-// data-only ZIP with pack.json, one message-catalog.v1 file and reserved
-// content overlays, for one add-on and a range of its versions.
+// data-only ZIP with pack.json and one message-catalog.v1 file, for one add-on
+// and a range of its versions.
 const (
-	PackManifestFilename    = "pack.json"
-	PackFileSuffix          = ".langpack.zip"
-	MaxPackArchiveBytes     = 32 << 20
-	MaxPackExpandedBytes    = 64 << 20
-	MaxPackContentFileBytes = 16 << 20
-	maxPackManifestBytes    = 64 << 10
-	maxPackContentFiles     = 256
+	PackManifestFilename = "pack.json"
+	PackFileSuffix       = ".langpack.zip"
+	MaxPackArchiveBytes  = 2 << 20
+	maxPackManifestBytes = 64 << 10
 	// CodeInvalidPack marks a language pack whose manifest, files or catalog
 	// break the pack contract.
 	CodeInvalidPack = "INVALID_LANGUAGE_PACK"
@@ -39,19 +37,18 @@ var LocalePattern = regexp.MustCompile(`^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-
 
 var packLimits = Limits{
 	MaxArchiveBytes:  MaxPackArchiveBytes,
-	MaxExpandedBytes: MaxPackExpandedBytes,
-	MaxFileBytes:     MaxPackContentFileBytes,
-	MaxFiles:         maxPackContentFiles + 2,
+	MaxExpandedBytes: MaxCatalogBytes + maxPackManifestBytes,
+	MaxFileBytes:     MaxCatalogBytes,
+	MaxFiles:         16,
 }
 
 type PackManifest struct {
-	PackFormat    int      `json:"packFormat"`
-	AddonID       string   `json:"addonId"`
-	Locale        string   `json:"locale"`
-	AddonVersions string   `json:"addonVersions"`
-	BuiltFrom     string   `json:"builtFrom"`
-	Catalog       string   `json:"catalog,omitempty"`
-	Content       []string `json:"content,omitempty"`
+	PackFormat    int    `json:"packFormat"`
+	AddonID       string `json:"addonId"`
+	Locale        string `json:"locale"`
+	AddonVersions string `json:"addonVersions"`
+	BuiltFrom     string `json:"builtFrom"`
+	Catalog       string `json:"catalog"`
 }
 
 // PackCatalog is a pack's catalog checked on its own. Its keys and
@@ -68,7 +65,7 @@ type PackReport struct {
 	ArchiveSHA256 string       `json:"archiveSha256"`
 	Manifest      PackManifest `json:"manifest"`
 	Files         []File       `json:"files"`
-	Catalog       *PackCatalog `json:"catalog,omitempty"`
+	Catalog       PackCatalog  `json:"catalog"`
 	versions      *semver.Constraints
 }
 
@@ -78,11 +75,8 @@ func (report PackReport) Applies(version string) bool {
 	return err == nil && report.versions != nil && report.versions.Check(parsed)
 }
 
-// CatalogBody returns the pack's catalog file; nil when the pack has none.
+// CatalogBody returns the pack's catalog file.
 func (report PackReport) CatalogBody() []byte {
-	if report.Catalog == nil {
-		return nil
-	}
 	return bytes.Clone(report.Catalog.body)
 }
 
@@ -117,8 +111,8 @@ func IsPackFileName(name string) bool {
 }
 
 // InspectPackFile validates a language pack: bounded, containment-checked
-// entries, a schema-valid pack.json, only declared files, and a catalog in
-// the pack's language. Messages that break a catalog rule become issues.
+// entries, a schema-valid pack.json, and a catalog in the pack's language and
+// nothing else. Messages that break a catalog rule become issues.
 func (i *Inspector) InspectPackFile(ctx context.Context, filename string) (PackReport, error) {
 	if i == nil {
 		return PackReport{}, errors.New("inspector is required")
@@ -158,59 +152,34 @@ func (i *Inspector) InspectPackFile(ctx context.Context, filename string) (PackR
 	if err != nil {
 		return PackReport{}, err
 	}
-	declared := map[string]struct{}{PackManifestFilename: {}}
-	if manifest.Catalog != "" {
-		declared[manifest.Catalog] = struct{}{}
-	}
-	for _, content := range manifest.Content {
-		if _, duplicate := declared[content]; duplicate {
-			return PackReport{}, inspectionError(CodeInvalidPack, content, errors.New("a file is declared twice"))
-		}
-		declared[content] = struct{}{}
-	}
-	for name := range declared {
-		if _, err := normalizedPackagePath(name, false); err != nil {
-			return PackReport{}, inspectionError(CodeUnsafePath, name, err)
-		}
-		if _, present := entries[name]; !present {
-			return PackReport{}, inspectionError(CodeMissingFile, name, errors.New("declared file is missing"))
+	for _, name := range slices.Sorted(maps.Keys(entries)) {
+		if name != PackManifestFilename && name != manifest.Catalog {
+			return PackReport{}, inspectionError(CodeInvalidPack, name, errors.New("a language pack holds only pack.json and its catalog"))
 		}
 	}
-	names := make([]string, 0, len(entries))
-	for name := range entries {
-		if _, ok := declared[name]; !ok {
-			return PackReport{}, inspectionError(CodeInvalidPack, name, errors.New("a language pack holds only pack.json and its declared files"))
-		}
-		names = append(names, name)
+	catalogEntry, present := entries[manifest.Catalog]
+	if !present {
+		return PackReport{}, inspectionError(CodeMissingFile, manifest.Catalog, errors.New("declared catalog is missing"))
 	}
-	sort.Strings(names)
-	report := PackReport{ArchiveBytes: stat.Size(), ArchiveSHA256: digest, Manifest: manifest, Files: make([]File, 0, len(names)), versions: versions}
-	for _, name := range names {
-		maximum := uint64(MaxPackContentFileBytes)
-		if name == PackManifestFilename {
-			maximum = maxPackManifestBytes
-		} else if name == manifest.Catalog {
-			maximum = MaxCatalogBytes
-		}
-		content, err := readEntry(ctx, entries[name], maximum)
-		if err != nil {
-			return PackReport{}, inspectionError(CodeInvalidPack, name, err)
-		}
-		report.Files = append(report.Files, File{Path: name, Bytes: uint64(len(content)), SHA256: sha256Hex(content)})
-		switch {
-		case name == manifest.Catalog:
-			catalog, issues, _ := i.checkCatalog(content, manifest.Locale, unknownEnglish)
-			if catalog == nil {
-				return PackReport{}, inspectionError(CodeInvalidPack, name, errors.New(strings.Join(issues, "; ")))
-			}
-			checked, err := localeCatalog(catalog, name, issues)
-			if err != nil {
-				return PackReport{}, err
-			}
-			report.Catalog = &PackCatalog{Messages: checked.Messages, Sections: checked.Sections, Issues: checked.Issues, body: content}
-		case name != PackManifestFilename && !json.Valid(content):
-			return PackReport{}, inspectionError(CodeInvalidPack, name, errors.New("content overlays must be JSON"))
-		}
+	content, err := readEntry(ctx, catalogEntry, MaxCatalogBytes)
+	if err != nil {
+		return PackReport{}, inspectionError(CodeInvalidPack, manifest.Catalog, err)
+	}
+	catalog, issues, _ := i.checkCatalog(content, manifest.Locale, unknownEnglish)
+	if catalog == nil {
+		return PackReport{}, inspectionError(CodeInvalidPack, manifest.Catalog, errors.New(strings.Join(issues, "; ")))
+	}
+	checked, err := localeCatalog(catalog, manifest.Catalog, issues)
+	if err != nil {
+		return PackReport{}, err
+	}
+	report := PackReport{
+		ArchiveBytes: stat.Size(), ArchiveSHA256: digest, Manifest: manifest, versions: versions,
+		Files: []File{
+			{Path: PackManifestFilename, Bytes: uint64(len(body)), SHA256: sha256Hex(body)},
+			{Path: manifest.Catalog, Bytes: uint64(len(content)), SHA256: sha256Hex(content)},
+		},
+		Catalog: PackCatalog{Messages: checked.Messages, Sections: checked.Sections, Issues: checked.Issues, body: content},
 	}
 	return report, nil
 }
@@ -263,12 +232,7 @@ func (i *Inspector) MergePackCatalog(locales []LocaleCatalog, pack PackReport) (
 	if english == nil {
 		return LocaleCatalog{}, "", errors.New("the package has no English catalog")
 	}
-	if pack.Catalog == nil {
-		if shipped == nil {
-			return LocaleCatalog{}, "", errors.New("the language pack has no catalog")
-		}
-		return *shipped, "package", nil
-	}
+
 	englishCatalog, err := orderedCatalog(english.body)
 	if err != nil {
 		return LocaleCatalog{}, "", fmt.Errorf("read English catalog: %w", err)
@@ -319,36 +283,25 @@ func (catalog *messageCatalog) add(sectionID string, entry catalogEntry) {
 	catalog.sections = append(catalog.sections, catalogSection{id: sectionID, entries: []catalogEntry{entry}})
 }
 
-// WritePack writes a deterministic pack ZIP: pack.json first, then files in
-// path order, all with one fixed timestamp.
-func WritePack(writer io.Writer, manifest PackManifest, files map[string][]byte) error {
+// WritePack writes a deterministic pack ZIP: pack.json, then the catalog, with
+// one fixed timestamp.
+func WritePack(writer io.Writer, manifest PackManifest, catalog []byte) error {
 	body, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return err
 	}
-	names := make([]string, 0, len(files))
-	for name := range files {
-		if name == PackManifestFilename {
-			return errors.New("pack.json is written from the manifest")
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	archive := zip.NewWriter(writer)
-	write := func(name string, content []byte) error {
-		header := &zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
+	for _, file := range []struct {
+		name string
+		body []byte
+	}{{PackManifestFilename, append(body, '\n')}, {manifest.Catalog, catalog}} {
+		header := &zip.FileHeader{Name: file.name, Method: zip.Deflate, Modified: time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)}
 		header.SetMode(0o644)
 		entry, err := archive.CreateHeader(header)
-		if err == nil {
-			_, err = entry.Write(content)
+		if err != nil {
+			return err
 		}
-		return err
-	}
-	if err := write(PackManifestFilename, append(body, '\n')); err != nil {
-		return err
-	}
-	for _, name := range names {
-		if err := write(name, files[name]); err != nil {
+		if _, err := entry.Write(file.body); err != nil {
 			return err
 		}
 	}

@@ -1654,8 +1654,7 @@ package:
   "locale": "de",
   "addonVersions": ">=1.4.0 <2.0.0",
   "builtFrom": "1.4.0",
-  "catalog": "messages.json",
-  "content": ["content/i18n/de.json"]
+  "catalog": "messages.json"
 }
 ```
 
@@ -1664,15 +1663,13 @@ package:
   English the pack was checked against.
 - `catalog` is a `message-catalog.v1` file in the pack's language, with the
   same rules as a package's translation, the `manifest` section included.
-- `content` lists `content/**.json` translation overlays, such as the
-  Compendium's `kind: "i18n"` records. It is reserved: the host validates and
-  stores them but applies none yet.
-- The ZIP holds `pack.json` and the declared files only: at most 32 MiB
-  compressed, 64 MiB expanded, 256 content files of at most 16 MiB, and the
-  catalog limits above.
+- The ZIP holds `pack.json` and the catalog only, at most 2 MiB. Translations
+  of your own data, such as rules records, belong in the package or in a data
+  add-on.
 
 Hosts download packs only for add-ons linked to a GitHub repository and only
-for the languages the site enables, from the repository's 30 newest published
+for the languages the site enables (a package uploaded as a ZIP must ship its
+languages itself), from the repository's 30 newest published
 releases; a pack built from the active version is preferred. The package's
 own catalog for a language wins key by key; a pack only fills keys the
 package's catalog lacks, and its messages are checked against the active

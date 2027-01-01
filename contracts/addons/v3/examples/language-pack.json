@@ -5,6 +5,5 @@
   "locale": "de",
   "addonVersions": ">=3.6.0 <4.0.0",
   "builtFrom": "3.6.0",
-  "catalog": "messages.json",
-  "content": ["content/i18n/de.json"]
+  "catalog": "messages.json"
 }

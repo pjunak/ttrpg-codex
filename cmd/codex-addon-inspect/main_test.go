@@ -121,7 +121,6 @@ func TestRunBuildsAndInspectsLanguagePacks(t *testing.T) {
 		}
 	}
 	write("de/messages.json", `{"contractVersion":"message-catalog.v1","locale":"de","sections":{"main":{"main.title":"Beispiel"}}}`)
-	write("de/content/i18n/de.json", `{"id":"de","kind":"i18n","name":"Deutsch","entries":{}}`)
 	output := filepath.Join(t.TempDir(), "packs")
 
 	var stdout, stderr bytes.Buffer
@@ -136,7 +135,7 @@ func TestRunBuildsAndInspectsLanguagePacks(t *testing.T) {
 	}
 	stdout.Reset()
 	if code := run(context.Background(), []string{"-compact", "-pack", pack}, &stdout, &stderr); code != 0 ||
-		!strings.Contains(stdout.String(), `"content":["content/i18n/de.json"]`) {
+		!strings.Contains(stdout.String(), `"catalog":"messages.json"`) {
 		t.Fatalf("inspect exit %d: %s %s", code, stdout.String(), stderr.String())
 	}
 

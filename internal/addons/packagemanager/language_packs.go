@@ -364,7 +364,7 @@ func (manager *Manager) effectiveCatalogsLocked(addonID string, active activeRun
 	locales := slices.Sorted(maps.Keys(manager.languagePacks[addonID]))
 	for _, locale := range locales {
 		pack := manager.languagePacks[addonID][locale]
-		if pack.report == nil || pack.report.Catalog == nil || !pack.report.Applies(active.generation.Version) {
+		if pack.report == nil || !pack.report.Applies(active.generation.Version) {
 			continue
 		}
 		merged, ok := manager.mergedPackCatalogLocked(active, pack)
@@ -418,10 +418,8 @@ func (manager *Manager) languagePackStatusesLocked(addonID string, active active
 			status.Status, status.Version = PackOutdated, pack.report.Manifest.BuiltFrom
 		default:
 			status.Version = pack.report.Manifest.BuiltFrom
-			if pack.report.Catalog != nil {
-				if _, ok := manager.mergedPackCatalogLocked(active, pack); !ok {
-					status.Status, status.Error = PackFailed, "invalid"
-				}
+			if _, ok := manager.mergedPackCatalogLocked(active, pack); !ok {
+				status.Status, status.Error = PackFailed, "invalid"
 			}
 			// A failed later check keeps the installed pack.
 			if result, failed := check.Results[locale]; failed && result.Status == PackFailed && status.Error == "" {

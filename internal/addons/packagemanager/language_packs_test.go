@@ -20,7 +20,7 @@ func writeLanguagePack(t *testing.T, locale, versions, catalog string) string {
 	if versions == ">=2.0.0" {
 		manifest.BuiltFrom = "2.0.0"
 	}
-	if err := packageinspect.WritePack(&body, manifest, map[string][]byte{"messages.json": []byte(catalog)}); err != nil {
+	if err := packageinspect.WritePack(&body, manifest, []byte(catalog)); err != nil {
 		t.Fatal(err)
 	}
 	filename := filepath.Join(t.TempDir(), "browser-addon-1.0.0."+locale+".langpack.zip")

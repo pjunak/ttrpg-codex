@@ -2,6 +2,7 @@ package packageinspect
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"os"
@@ -20,10 +21,10 @@ func testPackManifest() PackManifest {
 	return PackManifest{PackFormat: 1, AddonID: "example-addon", Locale: "cs", AddonVersions: ">=1.0.0 <2.0.0", BuiltFrom: "1.0.0", Catalog: "messages.json"}
 }
 
-func writeTestPack(t *testing.T, manifest PackManifest, files map[string][]byte) string {
+func writeTestPack(t *testing.T, manifest PackManifest, catalog string) string {
 	t.Helper()
 	var buffer bytes.Buffer
-	if err := WritePack(&buffer, manifest, files); err != nil {
+	if err := WritePack(&buffer, manifest, []byte(catalog)); err != nil {
 		t.Fatal(err)
 	}
 	filename := filepath.Join(t.TempDir(), "example.cs.langpack.zip")
@@ -33,23 +34,19 @@ func writeTestPack(t *testing.T, manifest PackManifest, files map[string][]byte)
 	return filename
 }
 
-func TestInspectPackFileAcceptsDeclaredCatalogAndContent(t *testing.T) {
+func TestInspectPackFileAcceptsDeclaredCatalog(t *testing.T) {
 	t.Parallel()
 	manifest := testPackManifest()
-	manifest.Content = []string{"content/i18n/cs.json"}
 	catalog := `{"contractVersion":"message-catalog.v1","locale":"cs","sections":{
 		"manifest":{"manifest.name":"Ukázka"},
 		"browse":{"browse.title":"Procházet","manifest.misplaced":"x"}}}`
-	filename := writeTestPack(t, manifest, map[string][]byte{
-		"messages.json":        []byte(catalog),
-		"content/i18n/cs.json": []byte(`{"id":"cs","kind":"i18n","name":"Čeština","entries":{}}`),
-	})
+	filename := writeTestPack(t, manifest, catalog)
 	report, err := newTestInspector(t).InspectPackFile(context.Background(), filename)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if report.Manifest.AddonID != "example-addon" || report.Manifest.Locale != "cs" || len(report.ArchiveSHA256) != 64 ||
-		len(report.Files) != 3 || report.Catalog == nil || report.Catalog.Messages != 2 ||
+		len(report.Files) != 2 || report.Catalog.Messages != 2 ||
 		len(report.Catalog.Issues) != 1 || !strings.HasPrefix(report.Catalog.Issues[0], "manifest.misplaced:") {
 		t.Fatalf("report = %+v catalog %+v", report, report.Catalog)
 	}
@@ -61,8 +58,7 @@ func TestInspectPackFileAcceptsDeclaredCatalogAndContent(t *testing.T) {
 	}
 	// Building the same pack twice gives the same bytes.
 	var first, second bytes.Buffer
-	files := map[string][]byte{"messages.json": []byte(packCzech)}
-	if WritePack(&first, testPackManifest(), files) != nil || WritePack(&second, testPackManifest(), files) != nil ||
+	if WritePack(&first, testPackManifest(), []byte(packCzech)) != nil || WritePack(&second, testPackManifest(), []byte(packCzech)) != nil ||
 		!bytes.Equal(first.Bytes(), second.Bytes()) {
 		t.Fatal("pack ZIPs are not deterministic")
 	}
@@ -70,24 +66,25 @@ func TestInspectPackFileAcceptsDeclaredCatalogAndContent(t *testing.T) {
 
 func TestInspectPackFileRejectsBrokenPacks(t *testing.T) {
 	t.Parallel()
-	valid := map[string][]byte{"messages.json": []byte(packCzech)}
+	packJSON, err := json.Marshal(testPackManifest())
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, test := range []struct {
 		name     string
 		manifest func(*PackManifest)
-		files    map[string][]byte
+		catalog  string
 		raw      []zipEntry
 		code     string
 	}{
-		{name: "undeclared file", files: map[string][]byte{"messages.json": []byte(packCzech), "web/index.js": []byte("x")}, code: CodeInvalidPack},
-		{name: "missing catalog", files: map[string][]byte{}, code: CodeMissingFile},
+		{name: "undeclared file", raw: []zipEntry{{name: "pack.json", body: packJSON}, {name: "messages.json", body: []byte(packCzech)}, {name: "content/x.json", body: []byte("{}")}}, code: CodeInvalidPack},
+		{name: "missing catalog", raw: []zipEntry{{name: "pack.json", body: packJSON}}, code: CodeMissingFile},
 		{name: "English pack", manifest: func(m *PackManifest) { m.Locale = "en" }, code: CodeInvalidPack},
 		{name: "invalid add-on ID", manifest: func(m *PackManifest) { m.AddonID = "Bad_ID" }, code: CodeInvalidPack},
 		{name: "range without builtFrom", manifest: func(m *PackManifest) { m.AddonVersions = ">=2.0.0" }, code: CodeInvalidPack},
 		{name: "not a range", manifest: func(m *PackManifest) { m.AddonVersions = "soon" }, code: CodeInvalidPack},
-		{name: "neither catalog nor content", manifest: func(m *PackManifest) { m.Catalog = "" }, files: map[string][]byte{}, code: CodeInvalidPack},
-		{name: "content outside content/", manifest: func(m *PackManifest) { m.Content = []string{"data/x.json"} }, files: map[string][]byte{"messages.json": []byte(packCzech), "data/x.json": []byte("{}")}, code: CodeInvalidPack},
-		{name: "content not JSON", manifest: func(m *PackManifest) { m.Content = []string{"content/x.json"} }, files: map[string][]byte{"messages.json": []byte(packCzech), "content/x.json": []byte("nope")}, code: CodeInvalidPack},
-		{name: "catalog in another language", files: map[string][]byte{"messages.json": []byte(strings.Replace(packCzech, `"cs"`, `"sk"`, 1))}, code: CodeInvalidPack},
+		{name: "no declared catalog", raw: []zipEntry{{name: "pack.json", body: bytes.Replace(packJSON, []byte(`,"catalog":"messages.json"`), nil, 1)}}, code: CodeInvalidPack},
+		{name: "catalog in another language", catalog: strings.Replace(packCzech, `"cs"`, `"sk"`, 1), code: CodeInvalidPack},
 		{name: "traversal", raw: []zipEntry{{name: "pack.json", body: []byte("{}")}, {name: "../messages.json", body: []byte(packCzech)}}, code: CodeUnsafePath},
 		{name: "no manifest", raw: []zipEntry{{name: "messages.json", body: []byte(packCzech)}}, code: CodeMissingFile},
 	} {
@@ -101,11 +98,7 @@ func TestInspectPackFileRejectsBrokenPacks(t *testing.T) {
 				if test.manifest != nil {
 					test.manifest(&manifest)
 				}
-				files := test.files
-				if files == nil {
-					files = valid
-				}
-				filename = writeTestPack(t, manifest, files)
+				filename = writeTestPack(t, manifest, cmp.Or(test.catalog, packCzech))
 			}
 			_, err := newTestInspector(t).InspectPackFile(context.Background(), filename)
 			assertInspectionCode(t, err, test.code)
@@ -177,7 +170,7 @@ func TestMergePackCatalogPrefersPackageMessages(t *testing.T) {
 	inspect := func(locale, catalog string) PackReport {
 		packManifest := testPackManifest()
 		packManifest.Locale = locale
-		pack, err := inspector.InspectPackFile(context.Background(), writeTestPack(t, packManifest, map[string][]byte{"messages.json": []byte(catalog)}))
+		pack, err := inspector.InspectPackFile(context.Background(), writeTestPack(t, packManifest, catalog))
 		if err != nil {
 			t.Fatal(err)
 		}

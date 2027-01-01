@@ -20,7 +20,7 @@ func languagePackBytes(t *testing.T, locale, versions, builtFrom, name string) [
 	var body bytes.Buffer
 	catalog := `{"contractVersion":"message-catalog.v1","locale":"` + locale + `","sections":{"manifest":{"manifest.name":"` + name + `"}}}`
 	if err := packageinspect.WritePack(&body, packageinspect.PackManifest{PackFormat: 1, AddonID: "example", Locale: locale,
-		AddonVersions: versions, BuiltFrom: builtFrom, Catalog: "messages.json"}, map[string][]byte{"messages.json": []byte(catalog)}); err != nil {
+		AddonVersions: versions, BuiltFrom: builtFrom, Catalog: "messages.json"}, []byte(catalog)); err != nil {
 		t.Fatal(err)
 	}
 	return body.Bytes()

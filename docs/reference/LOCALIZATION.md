@@ -59,16 +59,14 @@ for the author's view.
 
 A language pack translates one add-on into one language without a new package
 ([`language-pack.v1`](../../contracts/addons/v3/language-pack.schema.json)).
-It is a ZIP with `pack.json`, an optional `message-catalog.v1` catalog and
-optional `content/**.json` translation overlays, which the host checks and
-stores but does not apply yet. `pack.json` names the add-on, the language
+It is a ZIP with `pack.json`, one `message-catalog.v1` catalog. `pack.json` names the add-on, the language
 (never `en`), the add-on versions it fits (`addonVersions`, a semantic version
 range) and `builtFrom`, the version whose English it was checked against.
 `internal/addons/packageinspect/languagepack.go` inspects packs with bounded,
-containment-checked entries and refuses any file `pack.json` does not declare.
+containment-checked entries and refuses any other file.
 
-**Publishing.** Authors keep pack sources in `packs/<locale>/messages.json`
-(and `content/`), build them with `codex-addon-inspect -build-packs`, and the
+**Publishing.** Authors keep pack sources in `packs/<locale>/messages.json`,
+build them with `codex-addon-inspect -build-packs`, and the
 publish action uploads `<package file name>.<locale>.langpack.zip` beside the
 package ([authoring](../../examples/addons/AUTHORING.md#language-packs)).
 

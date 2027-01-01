@@ -8,10 +8,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/pjunak/ttrpg-codex/internal/addons/packageinspect"
@@ -114,10 +112,8 @@ func checkPack(ctx context.Context, inspector *packageinspect.Inspector, filenam
 		return packResult{}, err
 	}
 	result := packResult{File: filepath.Base(filename), Report: pack}
-	if pack.Catalog != nil {
-		for _, issue := range pack.Catalog.Issues {
-			result.Issues = append(result.Issues, pack.Manifest.Locale+": "+issue)
-		}
+	for _, issue := range pack.Catalog.Issues {
+		result.Issues = append(result.Issues, pack.Manifest.Locale+": "+issue)
 	}
 	if report == nil {
 		return result, nil
@@ -128,16 +124,14 @@ func checkPack(ctx context.Context, inspector *packageinspect.Inspector, filenam
 	if !pack.Applies(report.Manifest.Version) {
 		return result, fmt.Errorf("the pack's addonVersions %q exclude %s", pack.Manifest.AddonVersions, report.Manifest.Version)
 	}
-	if pack.Catalog != nil {
-		merged, source, err := inspector.MergePackCatalog(report.Locales, pack)
-		if err != nil {
-			return result, err
-		}
-		result.Source = source
-		for _, issue := range merged.Issues {
-			if strings.HasPrefix(issue, "language pack: ") {
-				result.Issues = append(result.Issues, pack.Manifest.Locale+": "+issue)
-			}
+	merged, source, err := inspector.MergePackCatalog(report.Locales, pack)
+	if err != nil {
+		return result, err
+	}
+	result.Source = source
+	for _, issue := range merged.Issues {
+		if strings.HasPrefix(issue, "language pack: ") {
+			result.Issues = append(result.Issues, pack.Manifest.Locale+": "+issue)
 		}
 	}
 	return result, nil
@@ -159,8 +153,11 @@ func inspectPack(ctx context.Context, inspector *packageinspect.Inspector, filen
 	return reportIssues(stderr, result.Issues)
 }
 
+// packMessages is the catalog file in a pack and in its source directory.
+const packMessages = "messages.json"
+
 // buildLanguagePacks writes <out>/<package stem>.<locale>.langpack.zip for
-// every <source>/<locale>/ directory: messages.json and content/**.json.
+// every <source>/<locale>/ directory: messages.json.
 func buildLanguagePacks(ctx context.Context, inspector *packageinspect.Inspector, report packageinspect.Report, packageName, source, output, versions string, stdout, stderr io.Writer, compact *bool) int {
 	issues := packageCatalogIssues(report)
 	if versions == "" {
@@ -183,14 +180,16 @@ func buildLanguagePacks(ctx context.Context, inspector *packageinspect.Inspector
 		if !directory.IsDir() || !packageinspect.LocalePattern.MatchString(locale) || locale == "en" {
 			return fail(stderr, fmt.Errorf("%s: expected only language directories other than en", filepath.Join(source, locale)), *compact)
 		}
-		manifest, files, err := readPackSource(filepath.Join(source, locale))
+		catalog, err := readPackSource(filepath.Join(source, locale))
 		if err != nil {
 			return fail(stderr, err, *compact)
 		}
-		manifest.PackFormat, manifest.AddonID, manifest.Locale = 1, report.Manifest.ID, locale
-		manifest.AddonVersions, manifest.BuiltFrom = versions, report.Manifest.Version
+		manifest := packageinspect.PackManifest{
+			PackFormat: 1, AddonID: report.Manifest.ID, Locale: locale,
+			AddonVersions: versions, BuiltFrom: report.Manifest.Version, Catalog: packMessages,
+		}
 		var body bytes.Buffer
-		if err := packageinspect.WritePack(&body, manifest, files); err != nil {
+		if err := packageinspect.WritePack(&body, manifest, catalog); err != nil {
 			return fail(stderr, err, *compact)
 		}
 		filename := filepath.Join(output, packageinspect.PackFileName(stem, locale))
@@ -215,47 +214,18 @@ func buildLanguagePacks(ctx context.Context, inspector *packageinspect.Inspector
 	return reportIssues(stderr, issues)
 }
 
-func readPackSource(directory string) (packageinspect.PackManifest, map[string][]byte, error) {
-	manifest := packageinspect.PackManifest{}
-	files := map[string][]byte{}
-	err := filepath.WalkDir(directory, func(filename string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		relative, err := filepath.Rel(directory, filename)
-		if err != nil {
-			return err
-		}
-		relative = filepath.ToSlash(relative)
-		switch {
-		case relative == ".":
-			return nil
-		case entry.IsDir() && (relative == "content" || strings.HasPrefix(relative, "content/")):
-			return nil
-		case entry.Type().IsRegular() && (relative == "messages.json" ||
-			strings.HasPrefix(relative, "content/") && strings.HasSuffix(relative, ".json")):
-			body, err := os.ReadFile(filename)
-			if err != nil {
-				return err
-			}
-			files[relative] = body
-			return nil
-		default:
-			return fmt.Errorf("%s: a language pack holds messages.json and content/**/*.json only", filename)
-		}
-	})
+// readPackSource reads a language directory, which holds messages.json only.
+func readPackSource(directory string) ([]byte, error) {
+	entries, err := os.ReadDir(directory)
 	if err != nil {
-		return manifest, nil, err
+		return nil, err
 	}
-	for name := range files {
-		if name == "messages.json" {
-			manifest.Catalog = name
-		} else {
-			manifest.Content = append(manifest.Content, name)
+	for _, entry := range entries {
+		if entry.Name() != packMessages || !entry.Type().IsRegular() {
+			return nil, fmt.Errorf("%s: a language pack holds %s only", filepath.Join(directory, entry.Name()), packMessages)
 		}
 	}
-	sort.Strings(manifest.Content)
-	return manifest, files, nil
+	return os.ReadFile(filepath.Join(directory, packMessages))
 }
 
 func fail(stderr io.Writer, err error, compact bool) int {

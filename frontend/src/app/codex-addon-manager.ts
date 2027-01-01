@@ -475,15 +475,17 @@ export class CodexAddonManager extends LitElement {
   }
   /**
    * An add-on's manifest text, such as `manifest.description`, in the reader's
-   * language: from the generation its row shows, or, for a reader who cannot
-   * manage add-ons and so has no inventory, from the active add-on's catalog.
+   * language: from the generation its row shows, else from the active add-on's
+   * catalog, which adds language packs and is all that a reader who cannot
+   * manage add-ons gets.
    * Undefined means the manifest's English.
    */
   #manifestText(addonId: string, key: string): string | undefined {
     const shown = this.#shown(addonId);
-    return shown
-      ? localizedManifestText(shown.manifestTexts, key, this.#ui.locale)
-      : this.registry?.catalogs.manifestText(addonId, key, this.#ui.locale);
+    return (
+      (shown && localizedManifestText(shown.manifestTexts, key, this.#ui.locale)) ??
+      this.registry?.catalogs.manifestText(addonId, key, this.#ui.locale)
+    );
   }
   readonly #translate = (addonId: string, key: string) => this.#manifestText(addonId, key);
   #addonName(addonId: string, english: string): string {

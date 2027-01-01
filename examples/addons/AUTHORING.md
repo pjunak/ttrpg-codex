@@ -236,7 +236,7 @@ enables ([contract](API_V3.md#language-packs)). They are optional; publishing
 works unchanged without them.
 
 1. Keep each language's sources in `packs/<locale>/`: `messages.json`, a
-   `message-catalog.v1` catalog, and later `content/**.json` overlays.
+   `message-catalog.v1` catalog.
 2. In the test job, after inspecting the package, build and check the packs:
 
    ```text

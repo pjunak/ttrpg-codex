@@ -93,11 +93,6 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 ## Later
 
-- **Language pack gaps** `ttrpg-codex` — Packs translate browser catalogs
-  only: pack-translated manifest texts (names, labels) do not reach the add-on
-  manager, and add-ons uploaded as ZIPs without a GitHub link get no packs.
-  First-party add-ons publish packs only once they need a third language
-  ([how](../examples/addons/AUTHORING.md#language-packs)).
 - **A board for one mystery** `ttrpg-codex` — Mind Palace opens on one mystery
   with its theories, clues and questions. Only once players use mysteries.
 - **Finish typing the rules paths** `addon-dnd-engine`,
