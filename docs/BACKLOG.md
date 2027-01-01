@@ -165,11 +165,6 @@ File-level findings are in the local, git-ignored `docs/plans/quality-pass.md`.
   when one of them changes, move it to a shared plan-and-confirm helper that
   checks expected state revisions. Disable is reversible and could confirm with
   a plain dialog plus the target's state revision.
-- **Recovery size limit in Settings** `ttrpg-codex` — An automatic recovery
-  point over 64 MiB is skipped with only a server-log warning, and a manual
-  point or restore over the limit answers a generic "could not complete the
-  recovery request". Show the skip in Settings and give `ErrTooLarge` its own
-  message.
 - **Builder commands** `addon-dnd-character-sheets` — Planned in ADR-0009, not
   started: turn Builder controls into commands one at a time on the play
   commands' envelope. Start when a second client should build or level up, or

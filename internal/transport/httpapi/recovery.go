@@ -102,6 +102,8 @@ func (s *server) recoveryError(w http.ResponseWriter, err error) {
 		writeAPIError(w, http.StatusNotFound, "RECOVERY_NOT_FOUND", "recovery point is no longer available")
 	case errors.Is(err, recoverystore.ErrInvalid):
 		writeAPIError(w, http.StatusBadRequest, "INVALID_RECOVERY", "select a point or one to fifty edit groups")
+	case errors.Is(err, recoverystore.ErrTooLarge):
+		writeAPIError(w, http.StatusConflict, "RECOVERY_TOO_LARGE", "a part exceeds the 64 MiB recovery point limit; download a full backup instead")
 	default:
 		s.logger.Error("recovery request failed", "error", err)
 		writeAPIError(w, http.StatusServiceUnavailable, "RECOVERY_UNAVAILABLE", "could not complete the recovery request")

@@ -1202,6 +1202,8 @@
       "recovery.conflict": "The campaign or recovery list changed. Refresh, then review the point again.",
       "recovery.compatibility": "This add-on requires its matching active build, data definitions and linked campaign records. Check its version in Add-ons or restore the campaign first. Campaign recovery remains available independently.",
       "recovery.forbidden": "Sign in as DM and leave player preview to manage recovery.",
+      "recovery.tooLarge": "A part of the campaign is over the 64 MB limit of a recovery point, so this was not done. Download a full backup instead.",
+      "recovery.skipped": "Automatic recovery points are paused here: the data is over the 64 MB limit of one point. Edits are saved as usual. Download a full backup before bigger changes.",
       "recovery.missing": "That recovery point or edit group is no longer available. Refresh the list.",
       "recovery.failed": "Could not confirm the result. Refresh before retrying; a completed action may already be in the list.",
       "recovery.openEdits": "The campaign was restored. Your unsaved edits are still open; reload before editing the restored data."

@@ -17,10 +17,13 @@ export interface RecoveryPoint {
 }
 export type RecoveryScope =
   { readonly scope: "campaign" } | { readonly scope: "addon"; readonly addonId: string };
-/** One part's points, newest first. */
-export type RecoveryPart = RecoveryScope & { readonly points: readonly RecoveryPoint[] };
+/** One part's points, newest first. `tooLarge` when its last automatic point was skipped for its size. */
+export type RecoveryPart = RecoveryScope & {
+  readonly tooLarge: boolean;
+  readonly points: readonly RecoveryPoint[];
+};
 export interface RecoveryListing {
-  readonly contractVersion: "recovery-points.v3";
+  readonly contractVersion: "recovery-points.v4";
   readonly revision: number;
   /** The campaign first, then add-ons with points by ID. */
   readonly parts: readonly RecoveryPart[];
@@ -37,13 +40,16 @@ export type RecoveryAction =
         | { readonly kind: "revert"; readonly count: number; readonly expectedRevision: number }
       ));
 export class RecoveryRequestError extends Error {
-  constructor(readonly code: "conflict" | "compatibility" | "forbidden" | "missing" | "failed") {
+  constructor(
+    readonly code: "conflict" | "compatibility" | "too-large" | "forbidden" | "missing" | "failed",
+  ) {
     super(code);
   }
 }
 const natural = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const pointsPerPart = 50;
+/** The host keeps 50 automatic points of a part and, apart from them, 50 others. */
+const pointsPerPart = 100;
 const reasons: ReadonlySet<unknown> = new Set([
   "manual",
   "save",
@@ -104,7 +110,7 @@ export function parseRecoveryListing(value: unknown): RecoveryListing {
   if (
     !isRecord(value) ||
     !hasOnlyKeys(value, new Set(["contractVersion", "revision", "parts"])) ||
-    value["contractVersion"] !== "recovery-points.v3" ||
+    value["contractVersion"] !== "recovery-points.v4" ||
     !natural(value["revision"]) ||
     !Array.isArray(value["parts"]) ||
     value["parts"].length < 1 ||
@@ -114,25 +120,30 @@ export function parseRecoveryListing(value: unknown): RecoveryListing {
   }
   const parts: RecoveryPart[] = [];
   for (const [index, part] of value["parts"].entries()) {
-    if (!isRecord(part)) throw new BoundaryValidationError("recovery points", "invalid part");
+    if (!isRecord(part) || typeof part["tooLarge"] !== "boolean")
+      throw new BoundaryValidationError("recovery points", "invalid part");
+    const tooLarge = part["tooLarge"];
     if (index === 0) {
-      if (!hasOnlyKeys(part, new Set(["scope", "points"])) || part["scope"] !== "campaign")
+      if (
+        !hasOnlyKeys(part, new Set(["scope", "tooLarge", "points"])) ||
+        part["scope"] !== "campaign"
+      )
         throw new BoundaryValidationError("recovery points", "campaign part missing");
-      parts.push({ scope: "campaign", points: parsePoints(part["points"]) });
+      parts.push({ scope: "campaign", tooLarge, points: parsePoints(part["points"]) });
       continue;
     }
     const addonId = part["addonId"];
     if (
-      !hasOnlyKeys(part, new Set(["scope", "addonId", "points"])) ||
+      !hasOnlyKeys(part, new Set(["scope", "addonId", "tooLarge", "points"])) ||
       part["scope"] !== "addon" ||
       typeof addonId !== "string" ||
       !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(addonId) ||
       parts.some((existing) => existing.scope === "addon" && existing.addonId >= addonId)
     )
       throw new BoundaryValidationError("recovery points", "invalid add-on part");
-    parts.push({ scope: "addon", addonId, points: parsePoints(part["points"]) });
+    parts.push({ scope: "addon", addonId, tooLarge, points: parsePoints(part["points"]) });
   }
-  return { contractVersion: "recovery-points.v3", revision: value["revision"], parts };
+  return { contractVersion: "recovery-points.v4", revision: value["revision"], parts };
 }
 export async function recoveryRequest(
   signal: AbortSignal,
@@ -173,19 +184,18 @@ export async function recoveryRequest(
       signal,
     );
     signal.throwIfAborted();
-    const compatibility =
-      isRecord(error) &&
-      isRecord(error["error"]) &&
-      error["error"]["kind"] === "RECOVERY_COMPATIBILITY";
+    const kind = isRecord(error) && isRecord(error["error"]) ? error["error"]["kind"] : undefined;
     throw new RecoveryRequestError(
       response.status === 403
         ? "forbidden"
         : response.status === 404
           ? "missing"
           : response.status === 409
-            ? compatibility
+            ? kind === "RECOVERY_COMPATIBILITY"
               ? "compatibility"
-              : "conflict"
+              : kind === "RECOVERY_TOO_LARGE"
+                ? "too-large"
+                : "conflict"
             : "failed",
     );
   }

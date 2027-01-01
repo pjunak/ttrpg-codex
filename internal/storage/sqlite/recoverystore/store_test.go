@@ -375,6 +375,9 @@ func TestOversizedCampaignSkipsAutomaticPointsWithoutFailingWrites(t *testing.T)
 	if count := strings.Count(logged.String(), "automatic recovery point skipped"); count != 1 {
 		t.Fatalf("logged %d skips within a minute:\n%s", count, logged.String())
 	}
+	if listed := listing(t, store).Parts; len(listed) != 1 || !listed[0].TooLarge {
+		t.Fatalf("the skip is not listed: %+v", listed)
+	}
 	if err := store.Create(ctx); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("manual point error = %v", err)
 	}
@@ -388,6 +391,15 @@ func TestOversizedCampaignSkipsAutomaticPointsWithoutFailingWrites(t *testing.T)
 	}
 	if after := listing(t, store); after.Revision != before.Revision || len(after.Parts[0].Points) != len(before.Parts[0].Points) {
 		t.Fatal("refused restore changed the recovery list")
+	}
+	// An add-on without points is listed for its skip, after the campaign.
+	execute(t, store.DB, `INSERT INTO recovery_capture(scope, addon_id, last_capture, skipped) VALUES ('addon', 'sheets', 0, 1)`)
+	execute(t, store.DB, `DELETE FROM campaign_records WHERE record_key = 'giant'`)
+	execute(t, store.DB, `UPDATE recovery_capture SET last_capture = 0`)
+	put(t, records, "keeper", "Small again", 3)
+	listed := listing(t, store).Parts
+	if len(listed) != 2 || listed[0].TooLarge || listed[1].Scope != addonPart("sheets") || !listed[1].TooLarge || len(listed[1].Points) != 0 {
+		t.Fatalf("skips after the campaign shrank: %+v", listed)
 	}
 }
 

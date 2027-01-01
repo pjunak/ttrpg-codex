@@ -1210,6 +1210,8 @@
       "recovery.conflict": "Kampaň nebo seznam bodů se změnil. Obnovte seznam a znovu zkontrolujte vybraný bod.",
       "recovery.compatibility": "Tento doplněk vyžaduje odpovídající aktivní sestavení, definice dat a propojené záznamy kampaně. Zkontrolujte verzi v Doplňcích nebo nejprve obnovte kampaň. Kampaň lze obnovit nezávisle.",
       "recovery.forbidden": "Pro správu obnovy se přihlaste jako DM a opusťte náhled hráče.",
+      "recovery.tooLarge": "Část kampaně přesahuje limit 64 MB pro jeden bod obnovy, proto se akce neprovedla. Stáhněte si místo toho úplnou zálohu.",
+      "recovery.skipped": "Automatické body obnovy jsou tu pozastavené: data přesahují limit 64 MB pro jeden bod. Úpravy se ukládají jako obvykle. Před většími změnami si stáhněte úplnou zálohu.",
       "recovery.missing": "Tento bod nebo skupina úprav už není dostupná. Obnovte seznam.",
       "recovery.failed": "Výsledek se nepodařilo potvrdit. Před dalším pokusem obnovte seznam; dokončená akce už v něm může být.",
       "recovery.openEdits": "Kampaň byla obnovena. Vaše neuložené úpravy zůstávají otevřené; před úpravou obnovených dat znovu načtěte stránku."

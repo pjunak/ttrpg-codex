@@ -28,15 +28,19 @@ describe("campaign recovery boundaries", () => {
     generationId: "a".repeat(64),
     compatible: false,
   };
-  const campaign = { scope: "campaign", points: [point] };
-  const sheets = { scope: "addon", addonId: "sheets", points: [addonPoint] };
-  const listing = { contractVersion: "recovery-points.v3", revision: 7, parts: [campaign, sheets] };
+  const campaign = { scope: "campaign", tooLarge: false, points: [point] };
+  const sheets = { scope: "addon", addonId: "sheets", tooLarge: true, points: [addonPoint] };
+  const listing = { contractVersion: "recovery-points.v4", revision: 7, parts: [campaign, sheets] };
   it("accepts bounded newest-first parts with no saved bodies", () => {
     expect(parseRecoveryListing(listing)).toEqual(listing);
     expect(
       parseRecoveryListing({ ...listing, revision: 0, parts: [{ ...campaign, points: [] }] }).parts,
-    ).toEqual([{ scope: "campaign", points: [] }]);
+    ).toEqual([{ scope: "campaign", tooLarge: false, points: [] }]);
     const withPoints = (points: unknown[]) => ({ ...listing, parts: [{ ...campaign, points }] });
+    const many = (length: number) =>
+      withPoints(Array.from({ length }, (_, index) => ({ ...point, id: 200 - index })));
+    // 50 automatic points and, apart from them, 50 others.
+    expect(parseRecoveryListing(many(100)).parts[0]?.points).toHaveLength(100);
     for (const value of [
       null,
       { ...listing, revision: -1 },
@@ -48,7 +52,8 @@ describe("campaign recovery boundaries", () => {
       withPoints([{ ...point, createdAt: "invalid" }]),
       withPoints([{ ...point, image: { private: true } }]),
       withPoints([{ ...point, generationId: "latest" }]),
-      withPoints(Array.from({ length: 51 }, (_, index) => ({ ...point, id: 60 - index }))),
+      many(101),
+      { ...listing, parts: [{ scope: "campaign", points: [point] }] },
     ])
       expect(() => parseRecoveryListing(value)).toThrow();
   });

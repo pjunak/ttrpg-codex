@@ -201,7 +201,7 @@ edit groups of the selected part. Each part keeps its newest 50 automatic points
 `download`, `imported`), so neither a busy add-on nor a long evening of edits
 pushes out a point the DM made. A point contains at most 64 MiB of
 one part's metadata, not copies of the immutable file bytes. A larger part gets
-no automatic point: the edit is still saved, and the host logs a warning and
+no automatic point: the edit is still saved, Settings says so, and the host
 tries again a minute later. Manual points, downloads and restores of it are
 refused instead, because a restore must first save a safety point; use full
 backups for such a campaign. Manual points cover every part and do not delay
@@ -258,7 +258,7 @@ The HTTP surface requires a DM session, plus CSRF for writes:
 
 | Route | Request / response |
 | --- | --- |
-| `GET /api/recovery` | `recovery-points.v3`: review revision and `parts` (the campaign first, then add-ons with points by ID), each with newest-first point metadata: reason, size, record/document/file counts, the add-on generation and compatibility; no saved bodies |
+| `GET /api/recovery` | `recovery-points.v4`: review revision and `parts` (the campaign first, then add-ons with points by ID), each with `tooLarge` (its last automatic point was skipped for its size) and newest-first point metadata: reason, size, record/document/file counts, the add-on generation and compatibility; no saved bodies |
 | `POST /api/recovery` | Exact `{}` creates a manual point of every part and returns the list |
 | `POST /api/recovery/restore` | `scope: "campaign"` or `scope: "addon"` with `addonId`; `expectedRevision` plus either positive `id` or `count` (1–50) |
 | `POST /api/recovery/delete` | Same explicit scope, positive `id` and `expectedRevision` |
@@ -267,7 +267,8 @@ Every request names exactly one part, and a point is found only in its own
 part.
 
 All responses are no-store. A changed campaign/list returns `RECOVERY_CONFLICT`;
-incompatible add-on packages, definitions or linked records return `RECOVERY_COMPATIBILITY`. Missing
+incompatible add-on packages, definitions or linked records return `RECOVERY_COMPATIBILITY`; a point over
+the size limit returns `RECOVERY_TOO_LARGE`. Missing
 retained points/groups return 404. After an uncertain network result the UI
 requires a fresh list and review before another restore/delete.
 

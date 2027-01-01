@@ -9,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/pjunak/ttrpg-codex/internal/events"
 )
@@ -51,10 +53,12 @@ type Point struct {
 	Compatible   bool   `json:"compatible"`
 }
 
-// Part lists one part's points, newest first.
+// Part lists one part's points, newest first. TooLarge means the last
+// automatic point was skipped because the part exceeds MaxImageBytes.
 type Part struct {
 	Scope
-	Points []Point `json:"points"`
+	TooLarge bool    `json:"tooLarge"`
+	Points   []Point `json:"points"`
 }
 type Listing struct {
 	ContractVersion string `json:"contractVersion"`
@@ -89,8 +93,8 @@ func (s *Store) BeforeWrite(ctx context.Context, tx *sql.Tx, addonID string) err
 	}
 	// Measuring the image is the expensive part, so a part too large for a
 	// point is tried again a minute later rather than on every write.
-	if _, err := tx.ExecContext(ctx, `INSERT INTO recovery_capture(scope, addon_id, last_capture) VALUES (@scope, @addon, unixepoch('subsec'))
- ON CONFLICT(scope, addon_id) DO UPDATE SET last_capture = excluded.last_capture`, part.args()...); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO recovery_capture(scope, addon_id, last_capture, skipped) VALUES (@scope, @addon, unixepoch('subsec'), @skipped)
+ ON CONFLICT(scope, addon_id) DO UPDATE SET last_capture = excluded.last_capture, skipped = excluded.skipped`, part.args(sql.Named("skipped", tooLarge))...); err != nil {
 		return err
 	}
 	if tooLarge {
@@ -134,7 +138,7 @@ func (s *Store) List(ctx context.Context) (Listing, error) {
 		return Listing{}, err
 	}
 	defer tx.Rollback()
-	result := Listing{ContractVersion: "recovery-points.v3", Parts: []Part{{Scope: Scope{Scope: "campaign"}, Points: []Point{}}}}
+	result := Listing{ContractVersion: "recovery-points.v4", Parts: []Part{{Scope: Scope{Scope: "campaign"}, Points: []Point{}}}}
 	if err := tx.QueryRowContext(ctx, `SELECT revision FROM recovery_control WHERE singleton = 1`).Scan(&result.Revision); err != nil {
 		return Listing{}, err
 	}
@@ -165,6 +169,9 @@ func (s *Store) List(ctx context.Context) (Listing, error) {
 	if err := rows.Close(); err != nil {
 		return Listing{}, err
 	}
+	if err := markSkipped(ctx, tx, &result); err != nil {
+		return Listing{}, err
+	}
 	for i := range result.Parts {
 		part := &result.Parts[i]
 		for j := range part.Points {
@@ -183,6 +190,31 @@ func (s *Store) List(ctx context.Context) (Listing, error) {
 		}
 	}
 	return result, tx.Commit()
+}
+
+// markSkipped flags the parts whose last automatic point was skipped, adding an
+// add-on that has no points yet.
+func markSkipped(ctx context.Context, tx *sql.Tx, listing *Listing) error {
+	rows, err := tx.QueryContext(ctx, `SELECT scope, addon_id FROM recovery_capture WHERE skipped = 1`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var part Scope
+		if err := rows.Scan(&part.Scope, &part.AddonID); err != nil {
+			return err
+		}
+		index, found := slices.BinarySearchFunc(listing.Parts, part, func(listed Part, wanted Scope) int {
+			// The campaign's empty add-on ID keeps it first.
+			return strings.Compare(listed.AddonID, wanted.AddonID)
+		})
+		if !found {
+			listing.Parts = slices.Insert(listing.Parts, index, Part{Scope: part, Points: []Point{}})
+		}
+		listing.Parts[index].TooLarge = true
+	}
+	return rows.Err()
 }
 
 // Create saves a manual point of every current part.

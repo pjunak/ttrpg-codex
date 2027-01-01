@@ -86,6 +86,7 @@ export class CodexRecoverySettings extends LitElement {
       </select></label></div>
       ${this.busy ? html`<p role="status">${this.#ui.t("recovery.busy")}</p>` : nothing}
       ${this.message ? html`<p role=${this.#failed ? "alert" : "status"}>${this.#ui.t(this.message)}</p>` : nothing}
+      ${this.#part()?.tooLarge ? html`<p class="settings-recovery-skipped" role="status">${uiIcon("warning")} ${this.#ui.t("recovery.skipped")}</p>` : nothing}
       ${
         this.review
           ? this.#reviewPanel()
@@ -296,6 +297,7 @@ export class CodexRecoverySettings extends LitElement {
           const keys: Readonly<Record<string, MessageKey>> = {
             conflict: "recovery.conflict",
             compatibility: "recovery.compatibility",
+            "too-large": "recovery.tooLarge",
             forbidden: "recovery.forbidden",
             missing: "recovery.missing",
           };

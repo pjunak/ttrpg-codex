@@ -18,7 +18,7 @@ type recordingRecovery struct {
 
 func (r *recordingRecovery) List(context.Context) (recoverystore.Listing, error) {
 	r.calls++
-	return recoverystore.Listing{ContractVersion: "recovery-points.v3", Parts: []recoverystore.Part{{Scope: recoverystore.Scope{Scope: "campaign"}, Points: []recoverystore.Point{}}}}, r.err
+	return recoverystore.Listing{ContractVersion: "recovery-points.v4", Parts: []recoverystore.Part{{Scope: recoverystore.Scope{Scope: "campaign"}, Points: []recoverystore.Point{}}}}, r.err
 }
 func (r *recordingRecovery) Create(context.Context) error { r.calls++; return r.err }
 func (r *recordingRecovery) Delete(context.Context, recoverystore.DeleteRequest) error {
@@ -84,7 +84,7 @@ func TestRecoveryErrorsAreActionableWithoutLeakingPrivateData(t *testing.T) {
 		err    error
 		status int
 		kind   string
-	}{{recoverystore.ErrConflict, 409, "RECOVERY_CONFLICT"}, {recoverystore.ErrCompatibility, 409, "RECOVERY_COMPATIBILITY"}, {recoverystore.ErrNotFound, 404, "RECOVERY_NOT_FOUND"}, {errors.New("private path or campaign body"), 503, "RECOVERY_UNAVAILABLE"}} {
+	}{{recoverystore.ErrConflict, 409, "RECOVERY_CONFLICT"}, {recoverystore.ErrCompatibility, 409, "RECOVERY_COMPATIBILITY"}, {recoverystore.ErrTooLarge, 409, "RECOVERY_TOO_LARGE"}, {recoverystore.ErrNotFound, 404, "RECOVERY_NOT_FOUND"}, {errors.New("private path or campaign body"), 503, "RECOVERY_UNAVAILABLE"}} {
 		recovery.err = tc.err
 		result := serveAuthRequest(handler, http.MethodPost, "/api/recovery/restore", `{"id":1,"expectedRevision":3}`, "edit_session="+dm.Token, dm.CSRFToken)
 		if result.Code != tc.status || !strings.Contains(result.Body.String(), tc.kind) || strings.Contains(result.Body.String(), "private path") {
