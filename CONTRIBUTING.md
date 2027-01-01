@@ -167,7 +167,7 @@ Lead with the reader's task. Each kind of text has one home:
 | Setup and everyday use | The repository README |
 | How something works now | The owning reference under [docs/reference/](docs/reference/) (add-ons: their `docs/`) |
 | Why it is built this way | An [architecture decision](docs/decisions/) (copy the [template](docs/decisions/TEMPLATE.md)) |
-| A problem that is not decided yet | A [design note](docs/design/) marked **Undecided** |
+| A problem that is not decided yet | A design note in `docs/design/` marked **Undecided** |
 | Future work, for every repository | [BACKLOG.md](docs/BACKLOG.md), in its documented entry format |
 | A plan for the change in progress | The ignored `docs/plans/`; delete it when done |
 

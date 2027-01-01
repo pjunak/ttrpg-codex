@@ -23,17 +23,11 @@ not obvious. Move an entry between sections instead of duplicating it.
 
 ## Next
 
-- **Evaluate the simpler website and notebook** `ttrpg-codex`,
-  `ttrpg-companion` — Built and waiting for the owner to try it; what to try
-  and what may change is in the
-  [design note](design/simpler-website-and-notebook.md). **Done when** the
-  points raised are fixed and the note is deleted.
-- **Approve the icons** `ttrpg-codex`, `ttrpg-companion` — The weak icons are
-  redrawn, each meaning has its own, and axe, hammer, gauntlet, harp, feather,
-  snake, spider, horse, ship, mountain and wave can be chosen as emblems.
-  Entries that got a near icon when emojis went (a gauntlet a shield, a harp a
-  moon) keep it until someone picks the right one. **Done when** the owner
-  likes the set in all three styles.
+- **Choose a clearer icon set** `ttrpg-codex`, `ttrpg-companion` — The owner finds
+  the one-colour line icons unclear and misses colour. Pick an openly licensed
+  set to replace the host's own drawings, and let colour carry meaning. **Done
+  when** the owner has chosen from samples and both the website and the app show
+  the set.
 - **Missing Dungeon Master's Guide items** `addon-dnd-2024-books` — About
   90 magic items only that book has are not in the data
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
@@ -74,10 +68,7 @@ not obvious. Move an entry between sections instead of duplicating it.
 > decision is recorded here or as an [ADR](decisions/). Bug fixes that keep
 > current behaviour are fine.
 
-- **Previous add-on build after updates** `ttrpg-codex` — Cleanup removes the
-  old build and its recovery data right after an update, so only a full backup
-  can undo damage done by the new version. Decide whether to keep one previous
-  build one update longer.
+Nothing at the moment.
 
 ## Later
 

@@ -42,9 +42,6 @@ tools that ask for too much.
   every other reference ([ADR-0010](0010-one-record-revealed-whole.md)).
 - Clients that read `known`, `unknown` or a mystery's `characters`, `locations`
   and `solved` must read the new fields.
-- The reasoning, the rejected ideas and the points to evaluate are in the
-  [design note](../design/simpler-website-and-notebook.md) until the owner has
-  tried it.
 
 ## Alternatives considered
 
@@ -53,5 +50,9 @@ tools that ask for too much.
   them.
 - **Marking every clue for each theory.** More exact, and more work than a
   party does between sessions.
+- **More choices before writing:** separate plans and cases, a clue that is
+  "unsure" or shared by several theories, kinds of links between mysteries, an
+  inbox of unsorted notes. Each asks a question before a player may write one
+  line; add one only when somebody misses it.
 - **Free text only.** Nothing to learn, but no list of open questions and no
   Mind Palace.
