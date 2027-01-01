@@ -4,49 +4,8 @@ import fallbackCharacterUrl from "./medieval/art/fallback-character.webp";
 import fallbackCompanionUrl from "./medieval/art/fallback-companion.webp";
 import fallbackPartyUrl from "./medieval/art/fallback-party.webp";
 import loadingSealUrl from "./medieval/art/loading-seal.webp";
-import type { IconPack, VectorIconDefinition, VectorPath } from "../types.js";
-
-const p = (
-  d: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "path", d, ...extra });
-
-const c = (
-  cx: number,
-  cy: number,
-  r: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "circle", cx, cy, r, ...extra });
-
-const l = (x1: number, y1: number, x2: number, y2: number, opacity?: string): VectorPath =>
-  opacity === undefined
-    ? { kind: "line", x1, y1, x2, y2 }
-    : { kind: "line", x1, y1, x2, y2, opacity };
-
-const r = (
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  rx?: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({
-  kind: "rect",
-  x,
-  y,
-  width,
-  height,
-  ...(rx !== undefined ? { rx } : {}),
-  ...extra,
-});
-
-const poly = (
-  points: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "polygon", points, ...extra });
-
-const icon = (...paths: readonly VectorPath[]): VectorIconDefinition =>
-  Object.freeze({ paths: Object.freeze(paths) });
+import { c, icon, l, p, poly, r, shapes } from "./shapes.js";
+import type { IconPack } from "../types.js";
 
 /**
  * Medieval illuminated-engraving icon pack.
@@ -64,12 +23,7 @@ export const medievalIconPack: IconPack = Object.freeze({
       p("M9.5 19.5v-5a2.5 2.5 0 0 1 5 0v5"),
       p("M12 3.5v-1.2"),
     ),
-    party: icon(
-      // Heraldic heater shield with center ridge and diamond boss
-      p("M12 3 5 5.6v5.7c0 4.6 3 8 7 9.7 4-1.7 7-5.1 7-9.7V5.6L12 3Z"),
-      l(12, 3.5, 12, 20.4, "0.45"),
-      p("M12 8.2 14.3 11 12 13.8 9.7 11 12 8.2Z", { fill: "currentColor", opacity: "0.22" }),
-    ),
+    party: shapes.party,
     characters: icon(
       // Cloaked medieval traveler / hooded bust
       p(
@@ -97,20 +51,8 @@ export const medievalIconPack: IconPack = Object.freeze({
       c(12, 18.2, 0.9, { fill: "currentColor" }),
       p("M4.5 5.5 6 7M19.5 5.5 18 7M12 2.6v1.4", { opacity: "0.5" }),
     ),
-    factions: icon(
-      // Heraldic swallowtail guild banner
-      l(6.5, 3, 6.5, 21),
-      p("M6.5 4.5h11.5l-2.4 4.2 2.4 4.3H6.5"),
-      p("M11.2 7.2 12.6 8.7 11.2 10.2 9.8 8.7Z", { fill: "currentColor", opacity: "0.28" }),
-    ),
-    pantheon: icon(
-      // Celestial eight-point radiant star
-      p("M12 2.5 14 9.5 21 12l-7 2.5L12 21.5 10 14.5 3 12l7-2.5L12 2.5Z"),
-      l(6.4, 6.4, 8.6, 8.6, "0.55"),
-      l(17.6, 6.4, 15.4, 8.6, "0.55"),
-      l(6.4, 17.6, 8.6, 15.4, "0.55"),
-      l(17.6, 17.6, 15.4, 15.4, "0.55"),
-    ),
+    factions: shapes.banner,
+    pantheon: shapes.temple,
     artifacts: icon(
       // Ornate medieval skeleton key
       c(8.2, 9.2, 4),
@@ -166,11 +108,7 @@ export const medievalIconPack: IconPack = Object.freeze({
       p("M15.1 15.1 20.5 20.5"),
       p("M8 8.2a3.3 3.3 0 0 1 3.6-.8", { opacity: "0.45" }),
     ),
-    dm: icon(
-      // Crowned Game Master shield
-      p("M12 4.8 5.2 7.2v4.9c0 4.2 2.8 7.3 6.8 8.9 4-1.6 6.8-4.7 6.8-8.9V7.2L12 4.8Z"),
-      p("M8.6 13.5 9.4 9.6 12 11.4l2.6-1.8.8 3.9H8.6Z"),
-    ),
+    dm: shapes.d20,
     settings: icon(
       // Astrolabe / clockwork gear
       c(12, 12, 3.2),
@@ -185,18 +123,8 @@ export const medievalIconPack: IconPack = Object.freeze({
       p("M12 3.8a8.2 8.2 0 0 1 0 16.4V3.8Z", { fill: "currentColor", opacity: "0.24" }),
       l(12, 3.8, 12, 20.2),
     ),
-    branding: icon(
-      // Heraldic dragon-eye crest / royal sigil
-      p("M3.2 12C6 7.4 8.9 5.5 12 5.5S18 7.4 20.8 12C18 16.6 15.1 18.5 12 18.5S6 16.6 3.2 12Z"),
-      c(12, 12, 3.2),
-      p("M12 9.6c.7 1.5.7 3.3 0 4.8-.7-1.5-.7-3.3 0-4.8Z", { fill: "currentColor" }),
-    ),
-    sidebar: icon(
-      // Cartographer's compass rose
-      c(12, 12, 8.5),
-      p("M15.8 8.2 13.6 13.6 8.2 15.8l2.2-5.4 5.4-2.2Z"),
-      c(12, 12, 0.8, { fill: "currentColor" }),
-    ),
+    branding: shapes.stamp,
+    sidebar: shapes.sidebar,
     sessions: icon(
       // Illuminated console / ledger screen
       p(
@@ -207,22 +135,8 @@ export const medievalIconPack: IconPack = Object.freeze({
       l(7, 10, 10.5, 10, "0.55"),
       l(7, 13, 14, 13, "0.55"),
     ),
-    recovery: icon(
-      // Wax-sealed archive chest / coffer
-      p("M4 9.5h16v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-9Z"),
-      p("M3.5 9.5C3.5 6.4 6 4.5 12 4.5s8.5 1.9 8.5 5"),
-      p("M10 9.5v3.2a2 2 0 0 0 4 0V9.5"),
-      l(7.5, 4.9, 7.5, 20, "0.4"),
-      l(16.5, 4.9, 16.5, 20, "0.4"),
-    ),
-    language: icon(
-      // Illuminated script tablet with runic A and scroll glyph
-      p("M4 18.5 8.2 6h1.6l4.2 12.5"),
-      l(5.6, 14.2, 12.4, 14.2),
-      p("M14.5 7.5h5.5"),
-      p("M17.2 5v2.5c0 4.2-1.8 7.5-4.8 9.8"),
-      p("M15.2 11.2c1.2 2.2 2.8 4.2 5 5.6", { opacity: "0.7" }),
-    ),
+    recovery: shapes.restore,
+    language: shapes.speech,
     menu: icon(
       // Three medieval ledger bars with diamond end-cap
       l(4, 6.5, 20, 6.5),
@@ -440,19 +354,8 @@ export const medievalIconPack: IconPack = Object.freeze({
     ),
 
     // TTRPG rules, compendium & character sheet
-    class: icon(
-      // Hooded cloak and adventurer mantle
-      p(
-        "M12 3.5c-3.5 0-6 2.8-6 6.5 0 2.1.8 4 1.8 5.2L5 20.5h14l-2.8-5.3c1-1.2 1.8-3.1 1.8-5.2 0-3.7-2.5-6.5-6-6.5Z",
-      ),
-      c(12, 10.2, 2.3),
-      l(12, 14.5, 12, 20.5),
-    ),
-    subclass: icon(
-      // Heraldic compass star
-      poly("12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5"),
-      c(12, 12, 1.5, { fill: "currentColor" }),
-    ),
+    class: shapes.helmet,
+    subclass: shapes.fork,
     feature: icon(
       // Faceted ability crest
       poly("12 3 20 12 12 21 4 12"),
@@ -479,12 +382,7 @@ export const medievalIconPack: IconPack = Object.freeze({
       poly("12 6.8 13 9 15.3 9.2 13.6 10.8 14.1 13 12 11.8 9.9 13 10.4 10.8 8.7 9.2 11 9"),
       p("M9 14.8 7.5 21 12 18.8 16.5 21 15 14.8"),
     ),
-    spell: icon(
-      // Arcane starburst with orbiting motes
-      p("M12 3c.9 4.8 4.2 8.1 9 9-4.8.9-8.1 4.2-9 9-.9-4.8-4.2-8.1-9-9 4.8-.9 8.1-4.2 9-9Z"),
-      c(18.5, 5.5, 1, { fill: "currentColor" }),
-      c(5.5, 18.5, 0.9, { fill: "currentColor" }),
-    ),
+    spell: shapes.wand,
     armor: icon(
       // Forged medieval cuirass / breastplate
       p(
@@ -494,26 +392,9 @@ export const medievalIconPack: IconPack = Object.freeze({
       l(12, 11, 12, 16.6, "0.55"),
       p("M7.5 16c3 .9 6 .9 9 0", { opacity: "0.55" }),
     ),
-    weapon: icon(
-      // Crossed medieval longswords
-      p("M5 5l11 11M19 5 8 16"),
-      p("M5 5h3.5M5 5v3.5M19 5h-3.5M19 5v3.5"),
-      p("M14 18l4-4M10 18l-4-4M17.5 19.5 16 18M6.5 19.5 8 18"),
-    ),
-    gear: icon(
-      // Buckled adventurer's pack
-      p("M7 9a5 5 0 0 1 10 0v9.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9Z"),
-      p("M9.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2"),
-      p("M7 11.5h10"),
-      r(10.5, 11.5, 3, 3, 0.6),
-    ),
-    tool: icon(
-      // Forge hammer and tongs
-      p("M7 4.5h8l2 2.5-2 2.5H7V4.5Z"),
-      l(10.5, 9.5, 10.5, 20),
-      p("M8.5 20h4"),
-      p("M15.5 12.5 19.5 19.5"),
-    ),
+    weapon: shapes.sword,
+    gear: shapes.backpack,
+    tool: shapes.mallet,
     pack: icon(
       // Iron-banded supply chest
       r(4, 7, 16, 12.5, 1.5),
@@ -567,12 +448,7 @@ export const medievalIconPack: IconPack = Object.freeze({
       // Heraldic thunderbolt
       poly("13.2 3 5.5 13.2 11.5 13.2 10.2 21 18.5 10.8 12.5 10.8"),
     ),
-    speed: icon(
-      // Winged swift double chevrons
-      p("M5.5 7 11 12l-5.5 5"),
-      p("M12.5 7 18 12l-5.5 5"),
-      l(3.5, 12, 9.5, 12, "0.55"),
-    ),
+    speed: shapes.boot,
     abilities: icon(
       // Illuminated three-pillar attribute bars
       r(4.5, 11.5, 3.5, 8, 0.6),
@@ -616,12 +492,7 @@ export const medievalIconPack: IconPack = Object.freeze({
       p("M9.5 14.5 5 19"),
       c(4.5, 19.5, 1, { fill: "currentColor" }),
     ),
-    bow: icon(
-      p("M6 18C5 11.5 9.5 5.5 18 5"),
-      l(6, 18, 18, 5, "0.5"),
-      l(6, 18, 19.5, 4.5),
-      p("M15.5 4.5h4v4"),
-    ),
+    bow: shapes.bow,
     fortress: icon(p("M4 20V8h3v3h3V6h4v5h3V8h3v12H4Z"), p("M10 20v-4.5a2 2 0 0 1 4 0V20")),
     scales: icon(
       l(12, 4, 12, 20),
@@ -658,30 +529,15 @@ export const medievalIconPack: IconPack = Object.freeze({
         fill: "currentColor",
       }),
     ),
-    dragon: icon(
-      // Heraldic wyrm crest
-      p("M6 18c1.5-4.5 3-7.5 6-9.5L15 5l3 1-1.5 3 2.5 1.5-3.5 1.5c.8 2.2.2 5-2 7H6Z"),
-      p("M11 8.5 8 5.5 9.5 10"),
-      c(14.5, 8.2, 0.7, { fill: "currentColor" }),
-    ),
+    dragon: shapes.dragon,
     wolf: icon(
       // Heraldic direwolf head
       p("M6 6.5 9.5 9.5h5L18 6.5l-.8 5.5 1.8 3-7 5.5L5 15l1.8-3L6 6.5Z"),
       c(9.6, 12.2, 0.7, { fill: "currentColor" }),
       c(14.4, 12.2, 0.7, { fill: "currentColor" }),
     ),
-    bird: icon(
-      // Heraldic spreading falcon wings
-      p(
-        "M12 6c2 0 4 2 8.5 1.5-1.5 3.5-4.5 5-7 5.5L12 19l-1.5-6c-2.5-.5-5.5-2-7-5.5C8 8 10 6 12 6Z",
-      ),
-    ),
-    rose: icon(
-      c(12, 10, 4.2),
-      p("M12 10c1.2-1.2 1.2-2.6 0-2.6s-2.2 1.2-2.2 2.4c0 1.8 1.5 2.7 3 2.2", { opacity: "0.7" }),
-      l(12, 14.2, 12, 20.5),
-      p("M12 17.5c-2.5 0-3.5-1.2-4-2.5 2 0 3.2.8 4 2.5Z"),
-    ),
+    bird: shapes.bird,
+    rose: shapes.rose,
     tree: icon(
       p("M12 3.5 6 11h3.2L5.2 16.5h13.6L14.8 11H18L12 3.5Z"),
       l(12, 16.5, 12, 20.5),
@@ -705,27 +561,26 @@ export const medievalIconPack: IconPack = Object.freeze({
       c(8.5, 11.5, 1.1, { fill: "currentColor" }),
       c(15.5, 11.5, 1.1, { fill: "currentColor" }),
     ),
-    anvil: icon(
-      p("M3.5 9.5h16.5l-1.5 4H7.5c-2.2 0-3.5-1.5-4-4Z"),
-      p("M9 13.5 7.5 19h9L15 13.5"),
-      l(5.5, 19, 18.5, 19),
-    ),
+    anvil: shapes.anvil,
     orb: icon(
       c(12, 10.5, 6.2),
       p("M9.5 8.2a3.2 3.2 0 0 1 3.8-.8", { opacity: "0.55" }),
       p("M7.5 19.5h9l-1.5-2.8h-6l-1.5 2.8Z"),
     ),
-    chains: icon(
-      p("M7 10.5a3 3 0 0 1 3-3h2.5a3 3 0 0 1 0 6H10"),
-      p("M17 13.5a3 3 0 0 1-3 3h-2.5a3 3 0 0 1 0-6H14"),
-    ),
+    chains: shapes.chain,
     cross: icon(p("M10 3.5h4v5.5h5.5v4H14v7.5h-4V13H4.5V9H10V3.5Z")),
-    frost: icon(
-      l(12, 3.5, 12, 20.5),
-      l(4.5, 7.8, 19.5, 16.2),
-      l(19.5, 7.8, 4.5, 16.2),
-      p("M9.8 5.8 12 7.6l2.2-1.8M9.8 18.2 12 16.4l2.2 1.8", { opacity: "0.65" }),
-    ),
+    frost: shapes.snowflake,
+    axe: shapes.axe,
+    hammer: shapes.hammer,
+    gauntlet: shapes.gauntlet,
+    harp: shapes.harp,
+    feather: shapes.feather,
+    snake: shapes.snake,
+    spider: shapes.spider,
+    horse: shapes.horse,
+    ship: shapes.ship,
+    mountain: shapes.mountain,
+    wave: shapes.wave,
   }),
   art: Object.freeze({
     "loading-seal": loadingSealUrl,

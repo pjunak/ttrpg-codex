@@ -127,7 +127,18 @@ export type UiIconName =
   | "orb"
   | "chains"
   | "cross"
-  | "frost";
+  | "frost"
+  | "axe"
+  | "hammer"
+  | "gauntlet"
+  | "harp"
+  | "feather"
+  | "snake"
+  | "spider"
+  | "horse"
+  | "ship"
+  | "mountain"
+  | "wave";
 
 export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "overview",
@@ -250,6 +261,17 @@ export const allUiIconNames: readonly UiIconName[] = Object.freeze([
   "chains",
   "cross",
   "frost",
+  "axe",
+  "hammer",
+  "gauntlet",
+  "harp",
+  "feather",
+  "snake",
+  "spider",
+  "horse",
+  "ship",
+  "mountain",
+  "wave",
 ]);
 
 export const allMapMarkerIds: readonly string[] = Object.freeze([

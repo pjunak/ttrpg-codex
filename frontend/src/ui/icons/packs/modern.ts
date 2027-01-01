@@ -4,49 +4,8 @@ import fallbackCharacterUrl from "./modern/art/fallback-character.webp";
 import fallbackCompanionUrl from "./modern/art/fallback-companion.webp";
 import fallbackPartyUrl from "./modern/art/fallback-party.webp";
 import loadingSealUrl from "./modern/art/loading-seal.webp";
-import type { IconPack, VectorIconDefinition, VectorPath } from "../types.js";
-
-const p = (
-  d: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "path", d, ...extra });
-
-const c = (
-  cx: number,
-  cy: number,
-  r: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "circle", cx, cy, r, ...extra });
-
-const l = (x1: number, y1: number, x2: number, y2: number, opacity?: string): VectorPath =>
-  opacity === undefined
-    ? { kind: "line", x1, y1, x2, y2 }
-    : { kind: "line", x1, y1, x2, y2, opacity };
-
-const r = (
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  rx?: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({
-  kind: "rect",
-  x,
-  y,
-  width,
-  height,
-  ...(rx !== undefined ? { rx } : {}),
-  ...extra,
-});
-
-const poly = (
-  points: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "polygon", points, ...extra });
-
-const icon = (...paths: readonly VectorPath[]): VectorIconDefinition =>
-  Object.freeze({ kind: "vector", paths: Object.freeze(paths) });
+import { c, icon, l, p, poly, r, shapes } from "./shapes.js";
+import type { IconPack } from "../types.js";
 
 /**
  * Modern Noir / Art Deco icon pack.
@@ -56,27 +15,8 @@ export const modernIconPack: IconPack = Object.freeze({
   id: "modern",
   icons: Object.freeze({
     // Navigation & collections
-    overview: icon(
-      // Art Deco stepped skyline / headquarters
-      p("M4 20h16"),
-      p("M6 20V9h4v11"),
-      p("M10 20V5h4v15"),
-      p("M14 20v-8h4v8"),
-      l(12, 2.8, 12, 5),
-      l(12, 9, 12, 11.5, "0.55"),
-      l(12, 14, 12, 16.5, "0.55"),
-    ),
-    party: icon(
-      // Tactical agency badge with inner star
-      p("M12 3 5.5 5.8v5.5c0 4.3 2.7 7.6 6.5 9.7 3.8-2.1 6.5-5.4 6.5-9.7V5.8L12 3Z"),
-      p(
-        "M12 7.5 13.1 10.2 16 10.5 13.8 12.4 14.5 15.2 12 13.7 9.5 15.2 10.2 12.4 8 10.5 10.9 10.2 12 7.5Z",
-        {
-          fill: "currentColor",
-          opacity: "0.28",
-        },
-      ),
-    ),
+    overview: shapes.house,
+    party: shapes.party,
     characters: icon(
       // Noir investigator bust with hat brim & lapel
       p("M5.5 9.2h13"),
@@ -104,39 +44,10 @@ export const modernIconPack: IconPack = Object.freeze({
       p("M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 2-2.2 3.4"),
       c(12, 16.8, 0.85, { fill: "currentColor" }),
     ),
-    factions: icon(
-      // Stepped Art Deco agency emblem / monogram plate
-      p("M7.5 3.5h9L20.5 7.5v9l-4 4h-9l-4-4v-9l4-4Z"),
-      p("M9.5 8.5h5v7h-5Z", { opacity: "0.45" }),
-      l(12, 8.5, 12, 15.5),
-    ),
-    pantheon: icon(
-      // Art Deco sunburst / beacon
-      c(12, 12, 3.4),
-      l(12, 3, 12, 6),
-      l(12, 18, 12, 21),
-      l(3, 12, 6, 12),
-      l(18, 12, 21, 12),
-      l(5.6, 5.6, 7.8, 7.8, "0.65"),
-      l(18.4, 5.6, 16.2, 7.8, "0.65"),
-      l(5.6, 18.4, 7.8, 16.2, "0.65"),
-      l(18.4, 18.4, 16.2, 16.2, "0.65"),
-    ),
-    artifacts: icon(
-      // Classified lockbox / briefcase
-      r(3.5, 7.5, 17, 12, 1.8),
-      p("M8.5 7.5V5.6A1.6 1.6 0 0 1 10.1 4h3.8a1.6 1.6 0 0 1 1.6 1.6v1.9"),
-      l(3.5, 12.5, 20.5, 12.5, "0.55"),
-      r(10.5, 11.2, 3, 2.6, 0.5, { fill: "currentColor", opacity: "0.35" }),
-    ),
-    history: icon(
-      // Archival case dossier folder
-      p(
-        "M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18V6.5Z",
-      ),
-      l(7.5, 12, 16.5, 12, "0.6"),
-      l(7.5, 15.2, 13.5, 15.2, "0.6"),
-    ),
+    factions: shapes.banner,
+    pantheon: shapes.temple,
+    artifacts: shapes.crate,
+    history: shapes.box,
     companions: icon(
       // Paw print with solid toe pads
       p(
@@ -181,12 +92,7 @@ export const modernIconPack: IconPack = Object.freeze({
       l(8.5, 10.5, 12.5, 10.5, "0.45"),
       l(10.5, 8.5, 10.5, 12.5, "0.45"),
     ),
-    dm: icon(
-      // Director's tactical badge with double chevron
-      p("M12 3.5 5 6.5v5.4c0 4.2 2.9 7.3 7 9.1 4.1-1.8 7-4.9 7-9.1V6.5L12 3.5Z"),
-      p("M8.8 10.2 12 8.2l3.2 2"),
-      p("M8.8 13.6 12 11.6l3.2 2"),
-    ),
+    dm: shapes.d20,
     settings: icon(
       // Precision control sliders
       l(4, 7, 20, 7),
@@ -196,17 +102,8 @@ export const modernIconPack: IconPack = Object.freeze({
       c(15.5, 12, 2, { fill: "currentColor" }),
       c(10.5, 17, 2, { fill: "currentColor" }),
     ),
-    appearance: icon(
-      // Split Art Deco swatch
-      r(4, 4, 16, 16, 2),
-      p("M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6V4Z", { fill: "currentColor", opacity: "0.24" }),
-      l(12, 4, 12, 20),
-    ),
-    branding: icon(
-      // Embossed studio stamp / monogram diamond
-      p("M12 3.5 20.5 12 12 20.5 3.5 12 12 3.5Z"),
-      p("M12 7.5 16.5 12 12 16.5 7.5 12 12 7.5Z", { fill: "currentColor", opacity: "0.25" }),
-    ),
+    appearance: shapes.halfMoon,
+    branding: shapes.stamp,
     sidebar: icon(
       // Split layout sidebar panel
       r(3.5, 4.5, 17, 15, 1.8),
@@ -231,15 +128,7 @@ export const modernIconPack: IconPack = Object.freeze({
       l(8.4, 12, 10.2, 12),
       l(13.8, 12, 15.6, 12),
     ),
-    language: icon(
-      // Art Deco dual speech/translation cards
-      r(3.5, 4.5, 10.5, 9.5, 1.5),
-      p("M6.5 11.5 8.8 6.8l2.3 4.7"),
-      l(7.2, 10.2, 10.4, 10.2),
-      p("M14 10h4.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5H10.5A1.5 1.5 0 0 1 9 18v-4"),
-      l(13.5, 13.5, 17.5, 13.5, "0.7"),
-      l(15.5, 12, 15.5, 17, "0.7"),
-    ),
+    language: shapes.speech,
     menu: icon(l(4, 6.5, 20, 6.5), l(4, 12, 17, 12), l(4, 17.5, 20, 17.5)),
     eye: icon(
       // Surveillance lens eye
@@ -304,12 +193,7 @@ export const modernIconPack: IconPack = Object.freeze({
       l(9.5, 12.2, 8.3, 14.2, "0.5"),
       l(14.5, 12.2, 15.7, 14.2, "0.5"),
     ),
-    crown: icon(
-      // Rank chevron insignia
-      p("M5 10.5 12 5.5l7 5"),
-      p("M5 15 12 10l7 5"),
-      p("M5 19.5 12 14.5l7 5"),
-    ),
+    crown: shapes.crown,
     heart: icon(
       p(
         "M12 19.5S4.2 14.8 4.2 9.4A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.8 2.2c0 5.4-7.8 10.1-7.8 10.1Z",
@@ -409,12 +293,7 @@ export const modernIconPack: IconPack = Object.freeze({
       p("M8.5 16.8c.9-1.8 2.1-2.6 3.5-2.6s2.6.8 3.5 2.6"),
       l(9.5, 4, 14.5, 4),
     ),
-    subclass: icon(
-      // Art Deco specialization chevron diamond
-      poly("12 3 19.5 12 12 21 4.5 12"),
-      p("M8.8 11 12 8.5 15.2 11"),
-      p("M8.8 14.5 12 12 15.2 14.5"),
-    ),
+    subclass: shapes.fork,
     feature: icon(
       // Stepped architectural facet
       r(5, 5, 14, 14, 1.5),
@@ -444,11 +323,7 @@ export const modernIconPack: IconPack = Object.freeze({
         "12 13 13.3 15.8 16.4 16.2 14.1 18.3 14.7 21.2 12 19.7 9.3 21.2 9.9 18.3 7.6 16.2 10.7 15.8",
       ),
     ),
-    spell: icon(
-      // Occult noir ritual octagram
-      c(12, 12, 7.5),
-      poly("12 4.5 14.2 9.8 19.5 12 14.2 14.2 12 19.5 9.8 14.2 4.5 12 9.8 9.8"),
-    ),
+    spell: shapes.wand,
     armor: icon(
       // Tactical plate carrier with pouches
       p("M7.5 4H10l2 3 2-3h2.5v4c0 1.5 1 2.5 2 2.5v9h-13v-9c1 0 2-1 2-2.5V4Z"),
@@ -504,10 +379,12 @@ export const modernIconPack: IconPack = Object.freeze({
       l(12, 2.5, 12, 4.5),
     ),
     monster: icon(
-      // Cryptid shadow silhouette with glowing eyes
-      p("M5 19.5c.8-4.5 2.8-7 4-8.5L7.5 6l4.5 2.5L16.5 6 15 11c1.2 1.5 3.2 4 4 8.5H5Z"),
-      c(10, 12, 0.85, { fill: "currentColor" }),
-      c(14, 12, 0.85, { fill: "currentColor" }),
+      // Horned heraldic dragon crest
+      p("M7.5 8.5 5 4.5l4.2 1.8M16.5 8.5 19 4.5l-4.2 1.8"),
+      p("M8 7.5 12 6l4 1.5 2.2 5.2-3 4.3L12 20l-3.2-3-3-4.3L8 7.5Z"),
+      c(10, 11.2, 0.8, { fill: "currentColor" }),
+      c(14, 11.2, 0.8, { fill: "currentColor" }),
+      p("M10.5 15.5 12 16.8l1.5-1.3"),
     ),
     rule: icon(
       // Hardbound agency code manual
@@ -568,31 +445,15 @@ export const modernIconPack: IconPack = Object.freeze({
       l(7.5, 11.5, 12.5, 16.5),
       l(9.5, 14.5, 5, 19),
     ),
-    bow: icon(
-      // Precision scope reticle
-      c(12, 12, 7),
-      l(12, 3, 12, 8),
-      l(12, 16, 12, 21),
-      l(3, 12, 8, 12),
-      l(16, 12, 21, 12),
-    ),
-    fortress: icon(
-      // Art Deco skyscraper tower
-      p("M5 20V11h3.5V7h7v4H19v9H5Z"),
-      l(12, 3.5, 12, 7),
-      l(10.5, 10.5, 13.5, 10.5, "0.6"),
-      l(10.5, 14, 13.5, 14, "0.6"),
-    ),
+    bow: shapes.bow,
+    fortress: shapes.tower,
     scales: icon(
       l(12, 4, 12, 19.5),
       l(7, 19.5, 17, 19.5),
       l(5, 7.5, 19, 7.5),
       p("M5 7.5 3.2 13h3.6L5 7.5ZM19 7.5 17.2 13h3.6L19 7.5Z"),
     ),
-    flame: icon(
-      p("M12 3.5c3 3.2 5.5 6 5.5 9.5a5.5 5.5 0 1 1-11 0c0-3.5 2.5-6.3 5.5-9.5Z"),
-      l(12, 11, 12, 16, "0.6"),
-    ),
+    flame: shapes.flame,
     moon: icon(p("M17.5 15.2A7.5 7.5 0 0 1 8.8 6.5a7.5 7.5 0 1 0 8.7 8.7Z")),
     sun: icon(
       c(12, 12, 4),
@@ -613,24 +474,14 @@ export const modernIconPack: IconPack = Object.freeze({
         fill: "currentColor",
       }),
     ),
-    dragon: icon(
-      // Stylized noir serpent crest
-      p("M16.5 6.5c-2.5-2-6.5-1.5-7.5 1.5-1 2.8 4.5 3.5 4.5 6.5 0 2.8-2.8 4.5-6 4"),
-      c(16.8, 6.8, 1, { fill: "currentColor" }),
-      l(18.5, 5.5, 20, 4.5),
-    ),
+    dragon: shapes.dragon,
     wolf: icon(
       p("M6.5 6 10 9.5h4L17.5 6 17 12l1.5 3L12 20 5.5 15 7 12 6.5 6Z"),
       l(10, 12.5, 14, 12.5, "0.55"),
     ),
-    bird: icon(
-      // Art Deco geometric winged emblem
-      p("M3.5 8.5h17l-2.5 3.5h-12L3.5 8.5Z"),
-      p("M6.5 12h11l-2.2 3.2H8.7L6.5 12Z", { opacity: "0.7" }),
-      p("M12 15.2 14 19h-4l2-3.8Z"),
-    ),
-    rose: icon(c(12, 10, 4.2), l(12, 14.2, 12, 20.2), p("M12 17.5h4l-1.5-2")),
-    tree: icon(c(12, 9.5, 5.5), l(12, 15, 12, 20.5), l(8.5, 20.5, 15.5, 20.5)),
+    bird: shapes.bird,
+    rose: shapes.rose,
+    tree: shapes.tree,
     anchor: icon(c(12, 6, 2), l(12, 8, 12, 20), l(8, 11, 16, 11), p("M5.5 15a6.5 6.5 0 0 0 13 0")),
     gem: icon(p("M12 3.5 19.5 12 12 20.5 4.5 12 12 3.5Z"), l(4.5, 12, 19.5, 12, "0.55")),
     coin: icon(
@@ -644,12 +495,7 @@ export const modernIconPack: IconPack = Object.freeze({
       c(8.5, 12, 1.4, { fill: "currentColor" }),
       c(15.5, 12, 1.4, { fill: "currentColor" }),
     ),
-    anvil: icon(
-      // Industrial wrench
-      p(
-        "M15.5 4.5a4.2 4.2 0 0 0-3.8 6l-6.4 6.4a1.5 1.5 0 0 0 2.1 2.1l6.4-6.4a4.2 4.2 0 0 0 5.7-5.7l-2.4 2.4-2.4-2.4 2.4-2.4a4.2 4.2 0 0 0-1.6 0Z",
-      ),
-    ),
+    anvil: shapes.anvil,
     orb: icon(
       // Radar dome / signal dish
       c(12, 11, 6.2),
@@ -657,17 +503,23 @@ export const modernIconPack: IconPack = Object.freeze({
       c(12, 11, 2.5, { opacity: "0.45" }),
       l(8, 19.8, 16, 19.8),
     ),
-    chains: icon(
-      // Handcuffs / linked rings
-      c(8.2, 14, 3.8),
-      c(15.8, 14, 3.8),
-      p("M9.5 10.4 12 8l2.5 2.4"),
-    ),
+    chains: shapes.chain,
     cross: icon(
       // Medical / tactical cross
       p("M9.5 4.5h5v5h5v5h-5v5h-5v-5h-5v-5h5v-5Z"),
     ),
-    frost: icon(l(12, 4, 12, 20), l(5, 8, 19, 16), l(19, 8, 5, 16)),
+    frost: shapes.snowflake,
+    axe: shapes.axe,
+    hammer: shapes.hammer,
+    gauntlet: shapes.gauntlet,
+    harp: shapes.harp,
+    feather: shapes.feather,
+    snake: shapes.snake,
+    spider: shapes.spider,
+    horse: shapes.horse,
+    ship: shapes.ship,
+    mountain: shapes.mountain,
+    wave: shapes.wave,
   }),
   art: Object.freeze({
     "loading-seal": loadingSealUrl,

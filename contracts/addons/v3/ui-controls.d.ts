@@ -30,5 +30,7 @@ export type UIIconName =
   | "monster" | "rule" | "library" | "bolt" | "speed" | "abilities" | "concentration" | "senses"
   | "shield" | "shield-filled" | "blades" | "dagger" | "bow" | "fortress" | "scales" | "flame"
   | "moon" | "sun" | "star" | "star-filled" | "dragon" | "wolf" | "bird" | "rose" | "tree"
-  | "anchor" | "gem" | "coin" | "mask" | "anvil" | "orb" | "chains" | "cross" | "frost";
+  | "anchor" | "gem" | "coin" | "mask" | "anvil" | "orb" | "chains" | "cross" | "frost"
+  | "axe" | "hammer" | "gauntlet" | "harp" | "feather" | "snake" | "spider" | "horse" | "ship"
+  | "mountain" | "wave";
 export type UIIconSize = "sm" | "lg";

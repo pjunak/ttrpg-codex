@@ -4,49 +4,8 @@ import fallbackCharacterUrl from "./scifi/art/fallback-character.webp";
 import fallbackCompanionUrl from "./scifi/art/fallback-companion.webp";
 import fallbackPartyUrl from "./scifi/art/fallback-party.webp";
 import loadingSealUrl from "./scifi/art/loading-seal.webp";
-import type { IconPack, VectorIconDefinition, VectorPath } from "../types.js";
-
-const p = (
-  d: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "path", d, ...extra });
-
-const c = (
-  cx: number,
-  cy: number,
-  r: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "circle", cx, cy, r, ...extra });
-
-const l = (x1: number, y1: number, x2: number, y2: number, opacity?: string): VectorPath =>
-  opacity === undefined
-    ? { kind: "line", x1, y1, x2, y2 }
-    : { kind: "line", x1, y1, x2, y2, opacity };
-
-const r = (
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  rx?: number,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({
-  kind: "rect",
-  x,
-  y,
-  width,
-  height,
-  ...(rx !== undefined ? { rx } : {}),
-  ...extra,
-});
-
-const poly = (
-  points: string,
-  extra?: { readonly fill?: "currentColor" | "none"; readonly opacity?: string },
-): VectorPath => ({ kind: "polygon", points, ...extra });
-
-const icon = (...paths: readonly VectorPath[]): VectorIconDefinition =>
-  Object.freeze({ kind: "vector", paths: Object.freeze(paths) });
+import { c, icon, l, p, poly, r, shapes } from "./shapes.js";
+import type { IconPack } from "../types.js";
 
 /**
  * Sci-Fi Frontier icon pack.
@@ -56,16 +15,8 @@ export const scifiIconPack: IconPack = Object.freeze({
   id: "scifi",
   icons: Object.freeze({
     // Navigation & collections
-    overview: icon(
-      // Starship delta / command bridge
-      p("M12 3 19 19l-7-3.5L5 19l7-16Z"),
-      l(12, 8.5, 12, 15.5, "0.55"),
-    ),
-    party: icon(
-      // Hexagonal energy shield with delta core
-      p("M12 2.8 19.5 7v10L12 21.2 4.5 17V7L12 2.8Z"),
-      p("M12 7.5 15.6 15.5 12 13.8 8.4 15.5 12 7.5Z", { fill: "currentColor", opacity: "0.28" }),
-    ),
+    overview: shapes.house,
+    party: shapes.party,
     characters: icon(
       // Space-suit helmet visor bust
       p("M7.5 9.2a4.5 4.5 0 0 1 9 0v1.6a4.5 4.5 0 0 1-9 0V9.2Z"),
@@ -92,17 +43,8 @@ export const scifiIconPack: IconPack = Object.freeze({
       p("M10 9.6a2.1 2.1 0 0 1 4 .8c0 1.5-2 1.8-2 3.1"),
       c(12, 16.4, 0.8, { fill: "currentColor" }),
     ),
-    factions: icon(
-      // Syndicate split-chevron insignia
-      p("M12 3.2 20 8.5v7L12 20.8 4 15.5v-7l8-5.3Z"),
-      p("M8 10.2 12 7.8l4 2.4v3.6L12 16.2 8 13.8v-3.6Z", { fill: "currentColor", opacity: "0.22" }),
-    ),
-    pantheon: icon(
-      // Pulsar / twin-orbit nebula star
-      c(12, 12, 2.2, { fill: "currentColor" }),
-      p("M4.5 12c0-2.8 3.4-5 7.5-5s7.5 2.2 7.5 5-3.4 5-7.5 5-7.5-2.2-7.5-5Z"),
-      p("M12 4.5c2.8 0 5 3.4 5 7.5s-2.2 7.5-5 7.5-5-3.4-5-7.5 2.2-7.5 5-7.5Z", { opacity: "0.6" }),
-    ),
+    factions: shapes.banner,
+    pantheon: shapes.temple,
     artifacts: icon(
       // Isometric data-holocron / energy cube
       p("M12 3.2 19.5 7.5v9L12 20.8 4.5 16.5v-9L12 3.2Z"),
@@ -170,12 +112,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       c(12, 12, 3.6),
       l(14.6, 14.6, 17.2, 17.2),
     ),
-    dm: icon(
-      // Command deck overseer crest
-      p("M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"),
-      p("M8.5 13.5 12 8.2l3.5 5.3H8.5Z"),
-      l(9.5, 16, 14.5, 16, "0.6"),
-    ),
+    dm: shapes.d20,
     settings: icon(
       // Hex-nut technical cog
       p("M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6L12 3.2Z"),
@@ -183,18 +120,8 @@ export const scifiIconPack: IconPack = Object.freeze({
       l(12, 3.2, 12, 6, "0.45"),
       l(12, 18, 12, 20.8, "0.45"),
     ),
-    appearance: icon(
-      // Spectral prism / phase ring
-      c(12, 12, 8.2),
-      p("M12 4.5 18.5 16H5.5L12 4.5Z", { fill: "currentColor", opacity: "0.22" }),
-    ),
-    branding: icon(
-      // Orbital emblem insignia
-      p("M12 3 19.5 12 12 21 4.5 12 12 3Z"),
-      c(12, 12, 2.8),
-      l(3, 12, 6.5, 12, "0.55"),
-      l(17.5, 12, 21, 12, "0.55"),
-    ),
+    appearance: shapes.halfMoon,
+    branding: shapes.stamp,
     sidebar: icon(
       // HUD dock layout
       p("M4 5.5 5.5 4h13L20 5.5v13L18.5 20h-13L4 18.5v-13Z"),
@@ -220,14 +147,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       l(12, 8, 16.5, 8, "0.6"),
       l(12, 16, 16.5, 16, "0.6"),
     ),
-    language: icon(
-      // Universal translator waveform & hex glyph
-      poly("12 3.5 19.5 7.8 19.5 16.2 12 20.5 4.5 16.2 4.5 7.8"),
-      l(8, 12, 8, 12),
-      l(10.5, 9, 10.5, 15),
-      l(13.5, 7.5, 13.5, 16.5),
-      l(16, 10.5, 16, 13.5),
-    ),
+    language: shapes.speech,
     menu: icon(l(4, 6.5, 20, 6.5), l(6.5, 12, 17.5, 12), l(4, 17.5, 20, 17.5)),
     eye: icon(
       // Cybernetic optic sensor
@@ -292,11 +212,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       c(12, 7.2, 1.8, { fill: "currentColor" }),
       p("M7.5 4.5a6.2 6.2 0 0 0 0 6.5M16.5 4.5a6.2 6.2 0 0 1 0 6.5", { opacity: "0.65" }),
     ),
-    crown: icon(
-      // Fleet rank pips / star bar
-      p("M4 16.5 12 6l8 10.5H4Z"),
-      l(7.5, 19.5, 16.5, 19.5),
-    ),
+    crown: shapes.crown,
     heart: icon(
       // Chamfered geometric bio-heart
       p("M12 19.5 4.5 11.8V7.6L7.6 5h2.8L12 6.8 13.6 5h2.8l3.1 2.6v4.2L12 19.5Z"),
@@ -403,13 +319,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       p("M8.5 15.5 12 8.5l3.5 7"),
       l(9.8, 13.5, 14.2, 13.5),
     ),
-    subclass: icon(
-      // Orbital specialization sub-node
-      poly("12 3.5 19.5 12 12 20.5 4.5 12"),
-      poly("12 8 15.5 12 12 16 8.5 12", { fill: "currentColor", opacity: "0.28" }),
-      l(3, 12, 4.5, 12),
-      l(19.5, 12, 21, 12),
-    ),
+    subclass: shapes.fork,
     feature: icon(
       // Augment module core
       p("M7 4.5h10l2.5 2.5v10L17 19.5H7L4.5 17V7L7 4.5Z"),
@@ -438,11 +348,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       ),
       l(9, 20.5, 15, 20.5),
     ),
-    spell: icon(
-      // Psionic / quantum nova burst
-      poly("12 2.8 14 10 21.2 12 14 14 12 21.2 10 14 2.8 12 10 10"),
-      c(12, 12, 4.5, { opacity: "0.5" }),
-    ),
+    spell: shapes.wand,
     armor: icon(
       // Angular exo-suit breastplate with a reactor core
       p("M8.5 4.5 12 6l3.5-1.5 4 2-1.5 4.5.5 4.5-1.5 4.5h-10L5.5 15.5 6 11 4.5 6.5l4-2Z"),
@@ -462,11 +368,11 @@ export const scifiIconPack: IconPack = Object.freeze({
       r(10.5, 11, 3, 3),
     ),
     tool: icon(
-      // Multi-beam calibrator omni-tool
-      p("M8 4.5h8l2.5 3-2.5 3H8l-2.5-3 2.5-3Z"),
-      l(12, 10.5, 12, 20),
-      l(9, 15.5, 15, 15.5),
-      l(9.5, 20, 14.5, 20),
+      // Crossed wrench & precision driver
+      p(
+        "M14.8 5.2a3.8 3.8 0 0 0-3.4 5.4l-5.8 5.8a1.4 1.4 0 0 0 2 2l5.8-5.8a3.8 3.8 0 0 0 5.2-5.2l-2 2-2-2 2-2a3.8 3.8 0 0 0-1.8-.2Z",
+      ),
+      l(5.5, 5.5, 9.5, 9.5, "0.65"),
     ),
     pack: icon(
       // Pressurized cargo pod
@@ -559,19 +465,8 @@ export const scifiIconPack: IconPack = Object.freeze({
       l(6.5, 14, 10, 17.5),
     ),
     dagger: icon(p("M19 4 10 13l2 2 7-11Z"), l(9.5, 12.5, 5, 19), l(8, 11, 13, 16)),
-    bow: icon(
-      // Railgun / targeting vector
-      p("M4.5 12h15"),
-      p("M14.5 7.5 19.5 12l-5 4.5"),
-      p("M8 8.5 5 12l3 3.5", { opacity: "0.55" }),
-    ),
-    fortress: icon(
-      // Orbital defense station
-      p("M12 3.5 18 7v10l-6 3.5L6 17V7l6-3.5Z"),
-      l(3, 12, 6, 12),
-      l(18, 12, 21, 12),
-      c(12, 12, 2.5),
-    ),
+    bow: shapes.bow,
+    fortress: shapes.tower,
     scales: icon(
       // Equilibrium telemetry bars
       l(12, 4, 12, 20),
@@ -579,11 +474,7 @@ export const scifiIconPack: IconPack = Object.freeze({
       p("M4.5 9 3.5 14h4L6.5 9M17.5 9l-1 5h4l-1-5"),
       l(8, 20, 16, 20),
     ),
-    flame: icon(
-      // Fusion plasma core
-      p("M12 3.2 17.5 11.5 12 20.5 6.5 11.5 12 3.2Z"),
-      c(12, 12, 2.2, { fill: "currentColor", opacity: "0.35" }),
-    ),
+    flame: shapes.flame,
     moon: icon(
       // Orbital crescent
       p("M17.5 15.2A7.5 7.5 0 0 1 8.8 6.5a7.5 7.5 0 1 0 8.7 8.7Z"),
@@ -602,36 +493,16 @@ export const scifiIconPack: IconPack = Object.freeze({
         fill: "currentColor",
       }),
     ),
-    dragon: icon(
-      // Void leviathan / cyber-wyrm chevron
-      p("M5 17.5 9.5 8.5 15 5l4.5 2.5-3 3.5 2.5 2.5-5 1.5-2.5 4.5H5Z"),
-      c(14.5, 8.2, 0.8, { fill: "currentColor" }),
-    ),
+    dragon: shapes.dragon,
     wolf: icon(
       // Cybernetic scout hound crest
       p("M6 5.5 9.8 9h4.4L18 5.5l-.6 6.2L19 15l-7 5-7-5 1.6-3.3L6 5.5Z"),
       l(9, 12, 11, 12),
       l(13, 12, 15, 12),
     ),
-    bird: icon(
-      // Star-hawk delta wings
-      p("M12 5 20.5 9.5 16.5 14 12 11.5 7.5 14 3.5 9.5 12 5Z"),
-      p("M12 11.5 14.5 19 12 17 9.5 19 12 11.5Z"),
-    ),
-    rose: icon(
-      // Bio-bloom hex flower
-      p("M12 5 16.5 7.6v5.2L12 15.4 7.5 12.8V7.6L12 5Z"),
-      l(12, 15.4, 12, 20.5),
-      l(12, 18, 16, 16.5),
-    ),
-    tree: icon(
-      // Biodome habitat
-      p("M4.5 16.5a7.5 7.5 0 0 1 15 0H4.5Z"),
-      l(12, 11.5, 12, 16.5),
-      l(9.5, 13.5, 12, 11.5),
-      l(14.5, 13.5, 12, 11.5),
-      l(3.5, 19.5, 20.5, 19.5),
-    ),
+    bird: shapes.bird,
+    rose: shapes.rose,
+    tree: shapes.pine,
     anchor: icon(
       // Orbital docking clamp
       c(12, 6, 2),
@@ -657,30 +528,27 @@ export const scifiIconPack: IconPack = Object.freeze({
       l(7, 11.5, 10, 11.5),
       l(14, 11.5, 17, 11.5),
     ),
-    anvil: icon(
-      // Quantum fabricator node
-      p("M4 8.5h16l-2 5.5H6L4 8.5Z"),
-      l(9, 14, 7.5, 19.5),
-      l(15, 14, 16.5, 19.5),
-      l(5.5, 19.5, 18.5, 19.5),
-    ),
+    anvil: shapes.anvil,
     orb: icon(
       // Quantum core sphere
       c(12, 12, 6.2),
       c(12, 12, 2.2, { fill: "currentColor", opacity: "0.35" }),
       p("M4 12h16", { opacity: "0.45" }),
     ),
-    chains: icon(
-      // Containment lock field
-      p("M5 9.5 8 6.5h4l2 2-3 3-2-2"),
-      p("M19 14.5 16 17.5h-4l-2-2 3-3 2 2"),
-    ),
+    chains: shapes.chain,
     cross: icon(p("M9.5 4.5h5v5h5v5h-5v5h-5v-5h-5v-5h5v-5Z")),
-    frost: icon(
-      // Stasis cryo shard
-      p("M12 3.2 15.5 9 12 20.8 8.5 9 12 3.2Z"),
-      l(5.5, 9, 18.5, 9, "0.65"),
-    ),
+    frost: shapes.snowflake,
+    axe: shapes.axe,
+    hammer: shapes.hammer,
+    gauntlet: shapes.gauntlet,
+    harp: shapes.harp,
+    feather: shapes.feather,
+    snake: shapes.snake,
+    spider: shapes.spider,
+    horse: shapes.horse,
+    ship: shapes.ship,
+    mountain: shapes.mountain,
+    wave: shapes.wave,
   }),
   art: Object.freeze({
     "loading-seal": loadingSealUrl,

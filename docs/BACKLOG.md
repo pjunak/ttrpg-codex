@@ -28,13 +28,12 @@ not obvious. Move an entry between sections instead of duplicating it.
   and what may change is in the
   [design note](design/simpler-website-and-notebook.md). **Done when** the
   points raised are fixed and the note is deleted.
-- **Tune the icons** `ttrpg-codex`, `ttrpg-companion` — Icons replaced every
-  emoji, but the set is a first version: some symbols are hard to tell apart
-  when small, several meanings have no icon of their own and share a near one
-  (a gauntlet shows a shield, a harp a moon), and the three styles differ in
-  weight. Go through every icon at the sizes it is used in, redraw the weak
-  ones, add the missing ones and review which default each kind of entry gets.
-  **Done when** the owner likes the set in all three styles.
+- **Approve the icons** `ttrpg-codex`, `ttrpg-companion` — The weak icons are
+  redrawn, each meaning has its own, and axe, hammer, gauntlet, harp, feather,
+  snake, spider, horse, ship, mountain and wave can be chosen as emblems.
+  Entries that got a near icon when emojis went (a gauntlet a shield, a harp a
+  moon) keep it until someone picks the right one. **Done when** the owner
+  likes the set in all three styles.
 - **Missing Dungeon Master's Guide items** `addon-dnd-2024-books` — About
   90 magic items only that book has are not in the data
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
