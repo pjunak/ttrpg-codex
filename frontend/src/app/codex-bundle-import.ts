@@ -17,11 +17,8 @@ import {
 } from "../core/campaign-data.js";
 import { AdminRequestController } from "./admin-request-controller.js";
 import { parseCampaignMarkdown, renderCampaignMarkdown } from "./campaign-markdown.js";
-import {
-  editorFieldsFor,
-  editorOptionsFor,
-  relationshipTypeOptionsFor,
-} from "./campaign-record-editor.js";
+import { relationshipTypeOptionsFor } from "./record-relationships.js";
+import { editorFieldsFor, editorOptionsFor } from "./record-fields.js";
 import { saveCampaign } from "./campaign-writes.js";
 import { recordChoiceLabel } from "./record-name.js";
 import { campaignPages } from "./routes.js";

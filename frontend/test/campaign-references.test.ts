@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editorFieldsFor } from "../src/app/campaign-record-editor.js";
+import { editorFieldsFor } from "../src/app/record-fields.js";
 import type { CampaignCollectionName } from "../src/core/campaign-data.js";
 // Written by `go test ./internal/domain/campaign -update-references` from the
 // host's reference table.

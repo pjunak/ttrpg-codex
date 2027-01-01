@@ -12,13 +12,11 @@ import type { BrowserRole } from "../addons/generation-manager.js";
 import {
   collectionManagesVisibility,
   createCampaignRecordKey,
-  editorFieldsFor,
-  editorOptionsFor,
-  relationshipBaseFor,
   sameCampaignValue,
-  type CampaignEditorField,
   type CampaignRecordSaveDetail,
 } from "./campaign-record-editor.js";
+import { relationshipBaseFor } from "./record-relationships.js";
+import { editorFieldsFor, editorOptionsFor, type CampaignEditorField } from "./record-fields.js";
 import {
   initialStructuredDraft,
   type CampaignRelationshipEditorElement,

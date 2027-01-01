@@ -9,7 +9,7 @@ import {
   editorOptionsFor,
   type CampaignEditorField,
   type CampaignEditorOption,
-} from "./campaign-record-editor.js";
+} from "./record-fields.js";
 import { recordValue, text } from "./campaign-projection.js";
 import { uiText } from "./ui-localization.js";
 import { iconPicker } from "./icon-picker.js";

@@ -8,7 +8,7 @@ import {
 import type { EntitySummary } from "./campaign-projection.js";
 import type { CampaignFactionIdentity } from "./campaign-party.js";
 import { previewResourceURL } from "../core/player-preview.js";
-import { relationshipEditorRowsFor, relationshipTypeOptionsFor } from "./campaign-record-editor.js";
+import { relationshipEditorRowsFor, relationshipTypeOptionsFor } from "./record-relationships.js";
 import { locationRoleDrafts } from "./campaign-structured-editors.js";
 import { uiText } from "./ui-localization.js";
 import { renderStoredIcon } from "../ui/icons/index.js";

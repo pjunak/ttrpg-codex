@@ -1,6 +1,6 @@
 import type { CampaignCollectionName, CampaignDataset } from "../core/campaign-data.js";
 import { recordActivity } from "../core/campaign-activity.js";
-import { editorFieldsFor, editorOptionsFor } from "./campaign-record-editor.js";
+import { editorFieldsFor, editorOptionsFor } from "./record-fields.js";
 import { text, type EntitySummary } from "./campaign-projection.js";
 import { campaignPages } from "./routes.js";
 import { uiText, type MessageKey } from "./ui-localization.js";

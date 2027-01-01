@@ -13,7 +13,8 @@ import {
   type EntitySummary,
 } from "./campaign-projection.js";
 import { campaignPages } from "./routes.js";
-import { applyRecordFieldPatch, editorFieldsFor } from "./campaign-record-editor.js";
+import { applyRecordFieldPatch } from "./campaign-record-editor.js";
+import { editorFieldsFor } from "./record-fields.js";
 import { spriteStyleVars, storedIconName, uiMarker } from "../ui/icons/index.js";
 
 export interface MapBounds {

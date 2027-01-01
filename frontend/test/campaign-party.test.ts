@@ -5,7 +5,7 @@ import {
   prepareCampaignPartySave,
   type CampaignPartySaveDetail,
 } from "../src/app/campaign-party.js";
-import { editorFieldsFor, editorOptionsFor } from "../src/app/campaign-record-editor.js";
+import { editorFieldsFor, editorOptionsFor } from "../src/app/record-fields.js";
 import { projectDashboard } from "../src/app/campaign-projection.js";
 import type {
   CampaignCollection,

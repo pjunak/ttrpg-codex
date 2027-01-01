@@ -1,11 +1,7 @@
 import { mysterySolved, notebookText } from "./campaign-notebook.js";
 import { isRecord } from "../core/boundary.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
-import {
-  editorFieldsFor,
-  editorOptionsFor,
-  type CampaignEditorField,
-} from "./campaign-record-editor.js";
+import { editorFieldsFor, editorOptionsFor, type CampaignEditorField } from "./record-fields.js";
 import { projectEntities, recordValue, text, type EntitySummary } from "./campaign-projection.js";
 import { searchable, searchTokens } from "./campaign-search.js";
 import type { CampaignPageDefinition } from "./routes.js";

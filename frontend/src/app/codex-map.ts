@@ -1,14 +1,12 @@
 import { uiText } from "./ui-localization.js";
 import { requestNavigation } from "./address.js";
-import { previewResourceURL } from "../core/player-preview.js";
 import { LitElement, html, nothing } from "lit";
 import { iconPicker } from "./icon-picker.js";
-import { createUiIcon, onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
-import { markerGlowLayers } from "./campaign-attitude-glow.js";
-import * as L from "leaflet";
+import { onIconStyleChange, renderStoredIcon, uiIcon } from "../ui/icons/index.js";
 import type { CampaignDataset, CampaignRecord } from "../core/campaign-data.js";
 import { MediaClient, MediaHTTPError } from "../core/media.js";
-import { createCampaignRecordKey, editorOptionsFor } from "./campaign-record-editor.js";
+import { createCampaignRecordKey } from "./campaign-record-editor.js";
+import { editorOptionsFor } from "./record-fields.js";
 import {
   recordValue,
   safeMediaURL,
@@ -17,7 +15,6 @@ import {
 } from "./campaign-projection.js";
 import { recordFieldControl } from "./record-field-controls.js";
 import { enhanceControls, type UIControlsHandle } from "../ui/controls.js";
-import { searchable, searchTokens } from "./campaign-search.js";
 import {
   mapLocationRecord,
   mapLocations,
@@ -50,6 +47,10 @@ import { saveCampaign, type CampaignWriteKind, type CampaignWrites } from "./cam
 import type { BrowserContributionRegistry } from "../addons/browser-sdk.js";
 import type { BrowserRole } from "../addons/generation-manager.js";
 import "./codex-record-contributions.js";
+import "./codex-map-search.js";
+import type { CodexMapSearch } from "./codex-map-search.js";
+import { loadMapImage, MapCanvas, type MapPosition } from "./map-canvas.js";
+import { drawEventMarker, drawEventPath, drawLocationMarker, drawNewPin } from "./map-markers.js";
 import { contextMenuRequestEvent, isContextMenuRequest } from "./context-menu-request.js";
 import type { ContextMenuItem } from "../ui/context-menu.js";
 
@@ -74,14 +75,10 @@ export class CodexMap extends LitElement {
     placing: { state: true },
     draft: { state: true },
     selected: { state: true },
-    query: { state: true },
-    activeResult: { state: true },
     status: { state: true },
     zoom: { state: true },
-    viewDraft: { state: true },
     viewBoundsUnavailable: { state: true },
     eventsVisible: { state: true },
-    eventDraft: { state: true },
     eventUnavailable: { state: true },
     locationUnavailable: { state: true },
     minZoom: { state: true },
@@ -101,31 +98,22 @@ export class CodexMap extends LitElement {
   declare private error: string;
   declare private editing: boolean;
   declare private placing: string | null;
-  declare private draft: LocationDraft | undefined;
+  /** The open edit: a location, a saved view or an event's position. */
+  declare private draft: LocationDraft | ViewDraft | EventDraft | undefined;
   declare private selected: string | undefined;
-  declare private query: string;
-  /** The highlighted search result, or -1 while the pointer and arrows have not chosen one. */
-  declare private activeResult: number;
   declare private status: "loading" | "ready" | "empty" | "error" | "missing";
   declare private zoom: number;
   declare private minZoom: number;
-  declare private viewDraft: ViewDraft | undefined;
   declare private viewBoundsUnavailable: boolean;
   declare private eventsVisible: boolean;
-  declare private eventDraft: EventDraft | undefined;
   declare private eventUnavailable: boolean;
   declare private locationUnavailable: boolean;
   #routeTargetPending = false;
   #placementBase: { readonly key: string; readonly revision: number } | undefined;
   #detailCampaign: CampaignDataset | undefined;
   #detailValue: Readonly<Record<string, unknown>> = {};
-  #map: L.Map | undefined;
-  #layers: L.LayerGroup | undefined;
-  #eventLayers: L.LayerGroup | undefined;
+  #canvas: MapCanvas | undefined;
   #request: AbortController | undefined;
-  #resize: ResizeObserver | undefined;
-  #width = 1;
-  #height = 1;
   #imageURL: string | undefined;
   #dirty = false;
   #dragging = false;
@@ -146,14 +134,10 @@ export class CodexMap extends LitElement {
     this.placing = null;
     this.draft = undefined;
     this.selected = undefined;
-    this.query = "";
-    this.activeResult = -1;
     this.status = "loading";
     this.zoom = 0;
-    this.viewDraft = undefined;
     this.viewBoundsUnavailable = false;
     this.eventsVisible = false;
-    this.eventDraft = undefined;
     this.eventUnavailable = false;
     this.locationUnavailable = false;
     this.minZoom = -8;
@@ -174,6 +158,15 @@ export class CodexMap extends LitElement {
     this.#dispose();
     super.disconnectedCallback();
   }
+  get #locationDraft(): LocationDraft | undefined {
+    return this.draft?.kind === "location" ? this.draft : undefined;
+  }
+  get #viewDraft(): ViewDraft | undefined {
+    return this.draft?.kind === "view" ? this.draft : undefined;
+  }
+  get #eventDraft(): EventDraft | undefined {
+    return this.draft?.kind === "event" ? this.draft : undefined;
+  }
   // Only the location form borrows the shared controls; the map canvas keeps its own widgets.
   #panelControls: { readonly root: HTMLElement; readonly handle: UIControlsHandle } | undefined;
   #syncPanelControls(): void {
@@ -190,15 +183,15 @@ export class CodexMap extends LitElement {
     if (
       changed.has("canManageCampaign") &&
       !this.canManageCampaign &&
-      this.viewDraft !== undefined
+      this.#viewDraft !== undefined
     ) {
-      this.viewDraft = undefined;
+      this.draft = undefined;
       this.#setDirty(false);
     }
     if (!this.canEdit) this.editing = false;
     if (changed.has("route")) {
       this.selected = undefined;
-      this.query = "";
+      this.#clearSearch();
       this.editing = false;
       this.eventUnavailable = false;
       this.locationUnavailable = false;
@@ -208,10 +201,6 @@ export class CodexMap extends LitElement {
   }
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     this.#syncPanelControls();
-    if (changed.has("activeResult") && this.activeResult >= 0)
-      this.querySelector(`#map-search-result-${this.activeResult}`)?.scrollIntoView({
-        block: "nearest",
-      });
     if (
       changed.has("route") ||
       (changed.has("campaign") &&
@@ -220,23 +209,12 @@ export class CodexMap extends LitElement {
     ) {
       void this.#loadMap();
     } else {
-      if (
-        ["campaign", "draft", "viewDraft", "eventDraft", "editing", "busy", "writing"].some((key) =>
-          changed.has(key),
-        )
-      )
+      if (["campaign", "draft", "editing", "busy", "writing"].some((key) => changed.has(key)))
         this.#renderMarkers();
       if (
-        [
-          "campaign",
-          "draft",
-          "viewDraft",
-          "eventDraft",
-          "eventsVisible",
-          "editing",
-          "busy",
-          "writing",
-        ].some((key) => changed.has(key))
+        ["campaign", "draft", "eventsVisible", "editing", "busy", "writing"].some((key) =>
+          changed.has(key),
+        )
       )
         this.#renderEvents();
     }
@@ -253,20 +231,6 @@ export class CodexMap extends LitElement {
         ? undefined
         : mapLocationRecord(this.campaign, this.route.parentId);
     const locations = mapLocations(this.campaign, this.route.parentId);
-    const tokens = searchTokens(this.query);
-    const results = tokens.length
-      ? locations
-          .filter((location) =>
-            tokens.every((token) =>
-              searchable(`${location.name} ${location.title}`).includes(token),
-            ),
-          )
-          .sort(
-            (a, b) =>
-              a.name.localeCompare(b.name, this.#ui.locale, { numeric: true }) ||
-              a.key.localeCompare(b.key),
-          )
-      : [];
     const unplaced = this.#unplaced();
     const events = campaignCollection(this.campaign, "events").records.filter((record) => {
       const value = recordValue(record);
@@ -280,7 +244,7 @@ export class CodexMap extends LitElement {
       <header class="sc-toolbar">
         <h1 class="sc-title">${uiIcon("world-map")} ${parent === undefined ? this.#ui.t("map.world") : text(recordValue(parent)["name"])}</h1>
         ${parent === undefined ? nothing : html`<a class="ui-action" href=${mapHref(null)}>${uiIcon("arrow-left", { className: "ui-icon-sm" })} ${this.#ui.t("map.world")}</a>`}
-        ${imageless ? nothing : this.#navigationTools(results, mapViews(this.campaign, this.route.parentId))}
+        ${imageless ? nothing : this.#navigationTools(locations, mapViews(this.campaign, this.route.parentId))}
         ${
           this.editing
             ? html`
@@ -314,7 +278,7 @@ export class CodexMap extends LitElement {
         `
             : nothing
         }
-        ${imageless ? nothing : html`<span class="sc-hint">${this.placing !== null || this.eventDraft?.x === null ? this.#ui.t("map.placeHint") : this.#ui.t("map.panHint")}</span>`}
+        ${imageless ? nothing : html`<span class="sc-hint">${this.placing !== null || this.#eventDraft?.x === null ? this.#ui.t("map.placeHint") : this.#ui.t("map.panHint")}</span>`}
         ${
           this.canEdit
             ? html`<button class="ui-action" aria-pressed=${this.editing} ?disabled=${this.#locked}
@@ -332,11 +296,11 @@ export class CodexMap extends LitElement {
         ${
           this.status === "ready"
             ? html`<div class="sc-zoom-panel">
-          <button class="sc-zoom-btn" aria-label=${this.#ui.t("map.zoomIn")} @click=${() => this.#map?.zoomIn()}>+</button>
+          <button class="sc-zoom-btn" aria-label=${this.#ui.t("map.zoomIn")} @click=${() => this.#canvas?.zoomIn()}>+</button>
           <input class="sc-zoom-slider-vertical" type="range" min=${String(this.minZoom)} max="2" step="0.25" .value=${String(this.zoom)} aria-label=${this.#ui.t("map.zoom")}
-            @input=${(event: Event) => this.#map?.setZoom(Number((event.target as HTMLInputElement).value))} />
-          <button class="sc-zoom-btn" aria-label=${this.#ui.t("map.zoomOut")} @click=${() => this.#map?.zoomOut()}>−</button>
-          <button class="sc-zoom-btn sc-zoom-readout-btn" aria-label=${this.#ui.t("map.actualSize")} @click=${() => this.#map?.setZoom(0)}>${(2 ** this.zoom).toFixed(2)}×</button>
+            @input=${(event: Event) => this.#canvas?.zoomTo(Number((event.target as HTMLInputElement).value))} />
+          <button class="sc-zoom-btn" aria-label=${this.#ui.t("map.zoomOut")} @click=${() => this.#canvas?.zoomOut()}>−</button>
+          <button class="sc-zoom-btn sc-zoom-readout-btn" aria-label=${this.#ui.t("map.actualSize")} @click=${() => this.#canvas?.zoomTo(0)}>${(2 ** this.zoom).toFixed(2)}×</button>
         </div>`
             : html`<div class="sc-map-state" role="status">${this.#ui.t(this.status === "loading" ? "map.loading" : this.status === "empty" ? "map.empty" : this.status === "missing" ? "map.missing" : "map.failed")}
           ${this.status === "error" ? html`<button class="ui-action" @click=${() => void this.#loadMap()}>${this.#ui.t("shell.tryAgain")}</button>` : nothing}
@@ -354,13 +318,16 @@ export class CodexMap extends LitElement {
         </aside>`
             : nothing
         }
-        ${this.eventDraft !== undefined ? this.#eventPanel() : this.viewDraft !== undefined ? this.#viewPanel() : this.#panel()}
+        ${this.#panel()}
       </div>
     </section>`;
   }
-  #eventPanel() {
-    const draft = this.eventDraft;
-    if (draft === undefined) return nothing;
+  #panel() {
+    if (this.draft?.kind === "event") return this.#eventPanel(this.draft);
+    if (this.draft?.kind === "view") return this.#viewPanel(this.draft);
+    return this.#locationPanel(this.draft);
+  }
+  #eventPanel(draft: EventDraft) {
     return html`<aside class="sc-panel" aria-label=${this.#ui.t("map.eventPosition")}>
       <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       <h2>${draft.name}</h2>
@@ -373,7 +340,7 @@ export class CodexMap extends LitElement {
         <label>${this.#ui.t("map.y")}<input name="y" type="number" required step="any" .value=${percent(draft.y)} ?readonly=${this.#locked} /></label>
         <button class="ui-action" type="submit" ?disabled=${this.#locked}>${this.#ui.t("dashboard.save")}</button>
         <button class="ui-action" type="button" ?disabled=${this.#locked} @click=${() => {
-          this.eventDraft = { ...draft, x: null, y: null };
+          this.draft = { ...draft, x: null, y: null };
         }}>${this.#ui.t("map.chooseEventPosition")}</button>
       </form>`
       }
@@ -381,9 +348,7 @@ export class CodexMap extends LitElement {
       ${draft.hadPin ? html`<button class="ui-action" type="button" @click=${this.#removeEvent} ?disabled=${this.#locked}>${this.#ui.t("map.removeEvent")}</button>` : nothing}
     </aside>`;
   }
-  #viewPanel() {
-    const draft = this.viewDraft;
-    if (draft === undefined) return nothing;
+  #viewPanel(draft: ViewDraft) {
     return html`<aside class="sc-panel" aria-label=${this.#ui.t("map.savedView")}>
       <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       <form @submit=${this.#saveView} @input=${this.#viewInput}>
@@ -398,17 +363,17 @@ export class CodexMap extends LitElement {
         })}
         <p class="sc-view-bounds">${this.#ui.t("map.viewBounds", { x1: percent(draft.bounds.x1, 1), y1: percent(draft.bounds.y1, 1), x2: percent(draft.bounds.x2, 1), y2: percent(draft.bounds.y2, 1) })}</p>
         <button class="ui-action" type="button" ?disabled=${this.#locked || this.status !== "ready"} @click=${this.#captureView}>${this.#ui.t("map.captureView")}</button>
-        <button class="ui-action" type="button" ?disabled=${this.status !== "ready"} @click=${() => this.#fitView(draft.bounds)}>${this.#ui.t("map.previewView")}</button>
+        <button class="ui-action" type="button" ?disabled=${this.status !== "ready"} @click=${() => this.#showView(draft)}>${this.#ui.t("map.previewView")}</button>
         <div><button class="ui-action" type="submit" ?disabled=${this.#locked}>${this.#ui.t("dashboard.save")}</button>
           <button class="ui-action" type="button" @click=${this.#closePanel} ?disabled=${this.#locked}>${this.#ui.t("dashboard.cancel")}</button></div>
         ${draft.action === "create" ? nothing : html`<button class="ui-action" type="button" @click=${this.#deleteView} ?disabled=${this.#locked}>${this.#ui.t("map.deleteView")}</button>`}
       </form>
     </aside>`;
   }
-  #panel() {
+  #locationPanel(draft: LocationDraft | undefined) {
     if (
       this.campaign === undefined ||
-      (this.selected === undefined && this.draft === undefined && this.placing === null)
+      (this.selected === undefined && draft === undefined && this.placing === null)
     )
       return nothing;
     const record =
@@ -420,13 +385,13 @@ export class CodexMap extends LitElement {
       (option) => option.value === value["pinType"],
     )?.label;
     const attitudes = projectEffectiveAttitudes(this.campaign, "locations", value);
-    const draftValue = { ...this.#detailValue, ...this.draft?.fields };
-    if (Array.isArray(this.draft?.fields?.["attitudes"]))
-      draftValue["attitudes"] = (this.draft.fields["attitudes"] as string[]).map((id) => ({ id }));
-    return html`<aside class=${this.draft === undefined ? "sc-panel" : "sc-panel sc-location-editor"} aria-label=${this.#ui.t("map.location")}>
+    const draftValue = { ...this.#detailValue, ...draft?.fields };
+    if (Array.isArray(draft?.fields?.["attitudes"]))
+      draftValue["attitudes"] = (draft.fields["attitudes"] as string[]).map((id) => ({ id }));
+    return html`<aside class=${draft === undefined ? "sc-panel" : "sc-panel sc-location-editor"} aria-label=${this.#ui.t("map.location")}>
       <button class="sc-panel-close" aria-label=${this.#ui.t("map.close")} @click=${this.#closePanel} ?disabled=${this.#locked}>${uiIcon("close")}</button>
       ${
-        this.draft === undefined
+        draft === undefined
           ? html`
         <h2>${text(value["name"]) || this.#ui.t("map.add")}</h2>
         ${this.placing !== null ? html`<p>${this.#ui.t("map.placeHint")}</p>` : nothing}
@@ -447,23 +412,23 @@ export class CodexMap extends LitElement {
       `
           : html`<form @submit=${this.#saveLocation} @input=${this.#draftInput}>
         <div class="sc-detail-body">
-        <h2>${this.draft.expectedRevision === 0 ? this.#ui.t("map.add") : text(this.#detailValue["name"])}</h2>
-        ${record === undefined && this.draft.expectedRevision > 0 ? html`<p role="alert">${this.#ui.t("map.missingDraft")}</p>` : nothing}
-        ${this.draft.expectedRevision === 0 ? html`<label>${this.#ui.t("map.name")}<input name="name" required maxlength="200" .value=${this.draft.name ?? ""} ?readonly=${this.#locked} /></label>` : nothing}
+        <h2>${draft.expectedRevision === 0 ? this.#ui.t("map.add") : text(this.#detailValue["name"])}</h2>
+        ${record === undefined && draft.expectedRevision > 0 ? html`<p role="alert">${this.#ui.t("map.missingDraft")}</p>` : nothing}
+        ${draft.expectedRevision === 0 ? html`<label>${this.#ui.t("map.name")}<input name="name" required maxlength="200" .value=${draft.name ?? ""} ?readonly=${this.#locked} /></label>` : nothing}
         <fieldset class="sc-detail-fields" ?disabled=${this.#locked}>
           <legend class="visually-hidden">${this.#ui.t("map.editLocation")}</legend>
-          ${definitions.filter((field) => field.key !== "size").map((field) => recordFieldControl(this.#detailCampaign ?? this.campaign!, field, draftValue, this.draft!.key, { collection: "locations" }))}
+          ${definitions.filter((field) => field.key !== "size").map((field) => recordFieldControl(this.#detailCampaign ?? this.campaign!, field, draftValue, draft.key, { collection: "locations" }))}
           <details class="sc-marker-details"><summary>${this.#ui.t("map.markerDetails")}</summary>
-            ${definitions.filter((field) => field.key === "size").map((field) => recordFieldControl(this.#detailCampaign ?? this.campaign!, field, draftValue, this.draft!.key, { collection: "locations" }))}
+            ${definitions.filter((field) => field.key === "size").map((field) => recordFieldControl(this.#detailCampaign ?? this.campaign!, field, draftValue, draft.key, { collection: "locations" }))}
           </details>
         </fieldset>
-        <label>${this.#ui.t("map.x")}<input name="x" type="number" required step="any" .value=${percent(this.draft.x)} ?readonly=${this.#locked} /></label>
-        <label>${this.#ui.t("map.y")}<input name="y" type="number" required step="any" .value=${percent(this.draft.y)} ?readonly=${this.#locked} /></label>
+        <label>${this.#ui.t("map.x")}<input name="x" type="number" required step="any" .value=${percent(draft.x)} ?readonly=${this.#locked} /></label>
+        <label>${this.#ui.t("map.y")}<input name="y" type="number" required step="any" .value=${percent(draft.y)} ?readonly=${this.#locked} /></label>
         </div>
         <div class="sc-detail-actions">
           <button class="ui-action" type="submit" ?disabled=${this.#locked}>${this.#ui.t("dashboard.save")}</button>
           <button class="ui-action" type="button" @click=${this.#closePanel} ?disabled=${this.#locked}>${this.#ui.t("dashboard.cancel")}</button>
-          ${this.draft.expectedRevision === 0 ? nothing : html`<button class="ui-action" type="button" @click=${this.#removePin} ?disabled=${this.#locked}>${this.#ui.t("map.removePin")}</button>`}
+          ${draft.expectedRevision === 0 ? nothing : html`<button class="ui-action" type="button" @click=${this.#removePin} ?disabled=${this.#locked}>${this.#ui.t("map.removePin")}</button>`}
         </div>
       </form>`
       }
@@ -471,9 +436,9 @@ export class CodexMap extends LitElement {
   }
   async #loadMap(): Promise<void> {
     const previous =
-      this.#map === undefined
+      this.#canvas === undefined
         ? undefined
-        : { url: this.#imageURL, center: this.#map.getCenter(), zoom: this.#map.getZoom() };
+        : { url: this.#canvas.image.url, view: this.#canvas.view };
     this.#dispose();
     if (this.campaign === undefined || this.route === undefined || !this.isConnected) return;
     const request = new AbortController();
@@ -496,79 +461,19 @@ export class CodexMap extends LitElement {
         this.status = "empty";
         return;
       }
-      const tiles = await this.#media.mapTiles(url, request.signal).catch((cause) => {
-        if (request.signal.aborted) throw cause;
-        return undefined;
-      });
-      const image = tiles === undefined ? await loadImage(url, request.signal) : undefined;
+      const image = await loadMapImage(this.#media, url, request.signal);
       await this.updateComplete;
       if (request.signal.aborted || !this.isConnected) return;
-      this.#width = tiles?.width ?? image!.naturalWidth;
-      this.#height = tiles?.height ?? image!.naturalHeight;
-      const container = this.querySelector<HTMLElement>(".sc-map")!;
-      const map = L.map(container, {
-        crs: L.CRS.Simple,
-        minZoom: -8,
-        maxZoom: 2,
-        zoomSnap: 0.25,
-        zoomDelta: 0.5,
-        wheelPxPerZoomLevel: 120,
-        zoomControl: false,
-        attributionControl: false,
-        zoomAnimation: false,
+      const canvas = new MapCanvas(this.querySelector<HTMLElement>(".sc-map")!, image, {
+        zoomed: this.#zoomed,
+        clicked: (position) => this.#mapClick(position),
+        failed: () => {
+          this.status = "error";
+        },
       });
-      this.#map = map;
-      if (tiles === undefined) L.imageOverlay(previewResourceURL(url), this.#bounds()).addTo(map);
-      else {
-        const layer = L.tileLayer(previewResourceURL(`${url}/tiles/v1/{z}/{x}/{y}`), {
-          tileSize: tiles.tileSize,
-          noWrap: true,
-          bounds: this.#bounds(),
-          minZoom: -8,
-          maxZoom: 2,
-          minNativeZoom: -tiles.depth,
-          maxNativeZoom: 0,
-          zoomOffset: tiles.depth,
-        });
-        layer.on("tileloadstart", (event: L.TileEvent) => {
-          // v1 tiles include one real source pixel of right/bottom overlap.
-          event.tile.style.width = `${tiles.tileSize + 1}px`;
-          event.tile.style.height = `${tiles.tileSize + 1}px`;
-        });
-        let fallingBack = false;
-        layer.on("tileerror", () => {
-          if (fallingBack || request.signal.aborted) return;
-          fallingBack = true;
-          // A broken/evicted cache must not leave a partially blank map. Keep
-          // this viewport and its edits while loading the immutable original.
-          void loadImage(url, request.signal)
-            .then(() => {
-              if (request.signal.aborted) return;
-              L.imageOverlay(previewResourceURL(url), this.#bounds()).addTo(map);
-              layer.remove();
-            })
-            .catch(() => {
-              if (!request.signal.aborted) this.status = "error";
-            });
-        });
-        layer.addTo(map);
-      }
-      this.#layers = L.layerGroup().addTo(map);
-      this.#eventLayers = L.layerGroup().addTo(map);
-      this.#updateFitZoom();
-      if (previous?.url === url) map.setView(previous.center, previous.zoom);
-      else map.fitBounds(this.#bounds());
-      map.on("zoomend", () => {
-        this.zoom = map.getZoom();
-        this.#applyMarkerScale();
-      });
-      map.on("click", (event: L.LeafletMouseEvent) => this.#mapClick(event.latlng));
-      this.#resize = new ResizeObserver(() => {
-        map.invalidateSize({ pan: false });
-        this.#updateFitZoom();
-      });
-      this.#resize.observe(container);
-      this.zoom = map.getZoom();
+      this.#canvas = canvas;
+      if (previous?.url === url) canvas.view = previous.view;
+      this.#zoomed();
       this.status = "ready";
       this.#applyRouteTarget();
       this.#renderMarkers();
@@ -580,40 +485,21 @@ export class CodexMap extends LitElement {
   }
   #dispose(): void {
     this.#request?.abort();
-    this.#resize?.disconnect();
-    this.#map?.remove();
-    this.#map = undefined;
-    this.#layers = undefined;
-    this.#eventLayers = undefined;
+    this.#canvas?.dispose();
+    this.#canvas = undefined;
     this.#dragging = false;
   }
-  #bounds(): L.LatLngBounds {
-    return L.latLngBounds([-this.#height, 0], [0, this.#width]);
-  }
-  #point(x: number, y: number): L.LatLng {
-    return L.latLng(-y * this.#height, x * this.#width);
-  }
-  #updateFitZoom(): void {
-    if (this.#map === undefined) return;
-    const size = this.#map.getSize();
-    if (size.x <= 0 || size.y <= 0) return;
-    const wasFit = this.#map.getZoom() <= this.minZoom;
-    // Compute independently of the current minZoom so shrinking a viewport can lower the limit again.
-    this.minZoom = Math.max(
-      -8,
-      Math.min(
-        2,
-        Math.floor(Math.log2(Math.min(size.x / this.#width, size.y / this.#height)) * 4) / 4,
-      ),
-    );
-    this.#map.setMinZoom(this.minZoom);
-    // Responsive layout can resize the canvas more than once; keep a fitted map fitted throughout.
-    if (wasFit) this.#map.fitBounds(this.#bounds(), { animate: false });
-  }
+  readonly #zoomed = (): void => {
+    if (this.#canvas === undefined) return;
+    this.zoom = this.#canvas.zoom;
+    this.minZoom = this.#canvas.minZoom;
+    this.#applyMarkerScale();
+  };
   #applyMarkerScale(): void {
-    if (this.#map === undefined || this.campaign === undefined || this.route === undefined) return;
+    if (this.#canvas === undefined || this.campaign === undefined || this.route === undefined)
+      return;
     const scale = mapMarkerScale(
-      this.#map.getZoom(),
+      this.#canvas.zoom,
       mapZoomScaleRatio(this.campaign, this.route.parentId),
     );
     this.querySelectorAll<HTMLElement>(".sc-pin").forEach((pin) =>
@@ -621,192 +507,104 @@ export class CodexMap extends LitElement {
     );
   }
   #renderMarkers(): void {
+    const canvas = this.#canvas;
     if (
       this.campaign === undefined ||
       this.route === undefined ||
-      this.#layers === undefined ||
+      canvas === undefined ||
       this.#dragging
     )
       return;
-    this.#layers.clearLayers();
+    canvas.locations.clearLayers();
     for (const location of mapLocations(this.campaign, this.route.parentId)) {
-      const draft = this.draft?.key === location.key ? this.draft : undefined;
-      const node = document.createElement("span");
-      node.className = "sc-pin";
-      node.setAttribute("aria-hidden", "true");
-      const hasIconVisual = Boolean(location.markerIcon || location.markerSprite);
-      const layers = markerGlowLayers(location.attitudes, location.markerSize, hasIconVisual);
-      for (const layer of layers) {
-        const visual = location.markerIcon
-          ? document.createElement("img")
-          : document.createElement("span");
-        visual.className = `sc-pin-${hasIconVisual ? "icon" : "glyph"}${layers.length > 1 ? "-segment" : ""}${location.markerSprite ? ` ui-marker-sprite${location.markerSprite.pixelated ? " is-pixelated" : ""}` : ""}`;
-        if (location.markerSprite) {
-          visual.setAttribute("style", location.markerSprite.style);
-        }
-        visual.style.filter = layer.filter;
-        visual.style.clipPath = layer.clipPath;
-        if (visual instanceof HTMLImageElement) {
-          visual.src = previewResourceURL(location.markerIcon);
-          visual.alt = "";
-          visual.draggable = false;
-        } else if (!location.markerSprite) {
-          visual.append(createUiIcon(document, "locations"));
-          visual.style.fontSize = `${Math.round(location.markerSize * 0.85)}px`;
-        }
-        node.append(visual);
-      }
-      const marker = L.marker(this.#point(draft?.x ?? location.x, draft?.y ?? location.y), {
-        icon: L.divIcon({
-          html: node,
-          className: "sc-marker",
-          iconSize: [location.markerSize, location.markerSize],
-          iconAnchor: [location.markerSize / 2, location.markerSize / 2],
-        }),
-        title: location.name,
-        alt: location.name,
-        keyboard: true,
+      const moved = this.#locationDraft?.key === location.key ? this.#locationDraft : undefined;
+      drawLocationMarker(canvas, location, {
+        moved: positioned(moved),
         draggable:
           this.editing &&
           this.canEdit &&
           !this.#locked &&
-          this.viewDraft === undefined &&
-          this.eventDraft === undefined &&
-          (!this.#dirty || this.draft?.key === location.key),
-      }).addTo(this.#layers);
-      marker.getElement()?.setAttribute("data-location-key", location.key);
-      const label = document.createElement("span");
-      label.textContent = location.name;
-      marker.bindTooltip(label);
-      bindMarkerAction(marker, () => this.#select(location));
-      marker.on("dragstart", () => {
-        if (this.#dirty && this.draft?.key !== location.key) {
-          marker.dragging?.disable();
-          return;
-        }
-        this.#dragging = true;
-        this.#editLocation(location.key);
-      });
-      marker.on("dragend", () => {
-        this.#dragging = false;
-        if (this.draft?.key !== location.key) {
-          this.#renderMarkers();
-          return;
-        }
-        const point = marker.getLatLng();
-        this.draft = { ...this.draft, x: point.lng / this.#width, y: -point.lat / this.#height };
-        this.#setDirty(true);
+          (this.draft === undefined || this.draft.kind === "location") &&
+          (!this.#dirty || moved !== undefined),
+        open: () => this.#select(location),
+        dragStarted: (marker) => {
+          if (this.#dirty && this.#locationDraft?.key !== location.key) {
+            marker.dragging?.disable();
+            return;
+          }
+          this.#dragging = true;
+          this.#editLocation(location.key);
+        },
+        dropped: (position) => {
+          this.#dragging = false;
+          const draft = this.#locationDraft;
+          if (draft?.key !== location.key) {
+            this.#renderMarkers();
+            return;
+          }
+          this.draft = { ...draft, ...position };
+          this.#setDirty(true);
+        },
       });
     }
-    if (this.draft?.expectedRevision === 0 && this.draft.x !== null && this.draft.y !== null) {
-      L.circleMarker(this.#point(this.draft.x, this.draft.y), {
-        radius: 9,
-        className: "sc-location-draft",
-      }).addTo(this.#layers);
-    }
-    if (
-      this.eventDraft !== undefined &&
-      !this.eventDraft.hadPin &&
-      this.eventDraft.x !== null &&
-      this.eventDraft.y !== null
-    ) {
-      L.circleMarker(this.#point(this.eventDraft.x, this.eventDraft.y), {
-        radius: 14,
-        className: "sc-event-draft",
-      }).addTo(this.#layers);
-    }
+    const draft = this.draft;
+    const fresh =
+      (draft?.kind === "location" && draft.expectedRevision === 0) ||
+      (draft?.kind === "event" && !draft.hadPin)
+        ? draft
+        : undefined;
+    const position = positioned(fresh);
+    if (fresh !== undefined && position !== undefined) drawNewPin(canvas, position, fresh.kind);
     this.#applyMarkerScale();
   }
   #renderEvents(): void {
-    if (this.#dragging) return;
-    this.#eventLayers?.clearLayers();
-    if (
-      !this.eventsVisible ||
-      this.campaign === undefined ||
-      this.route === undefined ||
-      this.#eventLayers === undefined
-    )
-      return;
+    const canvas = this.#canvas;
+    if (this.#dragging || canvas === undefined) return;
+    canvas.events.clearLayers();
+    if (!this.eventsVisible || this.campaign === undefined || this.route === undefined) return;
     const points = mapEventPoints(this.campaign, this.route.parentId);
-    points.forEach((point, index) => {
+    for (const [index, point] of points.entries()) {
       const previous = points[index - 1];
-      if (previous !== undefined && (previous.x !== point.x || previous.y !== point.y)) {
-        L.polyline([this.#point(previous.x, previous.y), this.#point(point.x, point.y)], {
-          weight: 2.5,
-          opacity: 0.75,
-          dashArray: "7, 5",
-          interactive: false,
-          className: "sc-event-path",
-        }).addTo(this.#eventLayers!);
-      }
-      const node = document.createElement("span");
-      node.className = point.sitting ? "sc-event-marker is-sitting" : "sc-event-marker is-past";
-      const label = document.createElement("span");
-      label.className = "sc-event-marker-label";
-      if (point.sitting) {
-        label.textContent = `S${point.sitting}`;
-      } else {
-        label.append(createUiIcon(document, "sparkle", { className: "ui-icon-sm" }));
-      }
-      node.append(label);
-      const value = recordValue(mapEventRecord(this.campaign!, point.key));
-      const ownPin = hasEventPin(value) && eventMapParent(value) === this.route!.parentId;
-      const draft = ownPin && this.eventDraft?.key === point.key ? this.eventDraft : undefined;
-      const marker = L.marker(this.#point(draft?.x ?? point.x, draft?.y ?? point.y), {
-        icon: L.divIcon({
-          html: node,
-          className: "sc-event-pin",
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        }),
-        title: point.name,
-        alt: point.name,
-        keyboard: true,
-        zIndexOffset: 500,
+      if (previous !== undefined && (previous.x !== point.x || previous.y !== point.y))
+        drawEventPath(canvas, previous, point);
+      const value = recordValue(mapEventRecord(this.campaign, point.key));
+      const ownPin = hasEventPin(value) && eventMapParent(value) === this.route.parentId;
+      const moved = ownPin && this.#eventDraft?.key === point.key ? this.#eventDraft : undefined;
+      drawEventMarker(canvas, point, {
+        moved: positioned(moved),
         draggable:
           ownPin &&
           this.editing &&
           this.canEdit &&
           !this.#locked &&
-          this.draft === undefined &&
-          this.viewDraft === undefined &&
-          (this.eventDraft === undefined ||
-            (this.eventDraft.key === point.key && this.eventDraft.x !== null)),
-      }).addTo(this.#eventLayers!);
-      marker.getElement()?.setAttribute("data-event-key", point.key);
-      const tooltip = document.createElement("span");
-      tooltip.textContent = point.name;
-      marker.bindTooltip(tooltip);
-      bindMarkerAction(marker, () => {
-        if (this.editing && this.canEdit) this.#openEvent(point.key, false, point);
-        else requestNavigation(recordHref(eventPage, point.key));
+          (this.draft === undefined || (moved !== undefined && moved.x !== null)),
+        open: () => {
+          if (this.editing && this.canEdit) this.#openEvent(point.key, false, point);
+          else requestNavigation(recordHref(eventPage, point.key));
+        },
+        dragStarted: () => {
+          this.#dragging = true;
+          if (this.#eventDraft?.key !== point.key) this.#openEvent(point.key, false, point);
+        },
+        dropped: (position) => {
+          this.#dragging = false;
+          const draft = this.#eventDraft;
+          if (draft?.key !== point.key) {
+            this.#renderEvents();
+            return;
+          }
+          this.draft = { ...draft, ...position };
+          this.#setDirty(true);
+        },
       });
-      marker.on("dragstart", () => {
-        this.#dragging = true;
-        if (this.eventDraft?.key !== point.key) this.#openEvent(point.key, false, point);
-      });
-      marker.on("dragend", () => {
-        this.#dragging = false;
-        if (this.eventDraft?.key !== point.key) {
-          this.#renderEvents();
-          return;
-        }
-        const position = marker.getLatLng();
-        this.eventDraft = {
-          ...this.eventDraft,
-          x: position.lng / this.#width,
-          y: -position.lat / this.#height,
-        };
-        this.#setDirty(true);
-      });
-    });
+    }
   }
   #applyRouteTarget(): void {
     if (
       !this.#routeTargetPending ||
       this.campaign === undefined ||
       this.route === undefined ||
-      this.#map === undefined
+      this.#canvas === undefined
     )
       return;
     this.#routeTargetPending = false;
@@ -821,7 +619,7 @@ export class CodexMap extends LitElement {
         (point) => point.key === location.key,
       );
       if (point !== undefined) {
-        this.#map.setView(this.#point(point.x, point.y), 0);
+        this.#canvas.show(point, 0);
         this.#select(point);
       }
       if (location.mode === "place" && this.canEdit) {
@@ -841,7 +639,7 @@ export class CodexMap extends LitElement {
     const point = mapEventPoints(this.campaign, this.route.parentId).find(
       (point) => point.key === target.key,
     );
-    if (point !== undefined) this.#map.setView(this.#point(point.x, point.y), 0);
+    if (point !== undefined) this.#canvas.show(point, 0);
     if (target.mode === "place" && this.canEdit) {
       this.editing = true;
       this.#openEvent(target.key, true);
@@ -850,7 +648,7 @@ export class CodexMap extends LitElement {
   #openEvent(key: string, choosePosition: boolean, point?: MapEventPoint): void {
     if (this.campaign === undefined || this.route === undefined || !this.canEdit || this.#locked)
       return;
-    if (this.eventDraft?.key === key && !choosePosition) return;
+    if (this.#eventDraft?.key === key && !choosePosition) return;
     const record = mapEventRecord(this.campaign, key),
       value = recordValue(record);
     const hadPin = hasEventPin(value);
@@ -860,12 +658,11 @@ export class CodexMap extends LitElement {
     }
     if (!this.#discard()) return;
     this.draft = undefined;
-    this.viewDraft = undefined;
     this.selected = undefined;
     this.placing = null;
     this.eventUnavailable = false;
     this.eventsVisible = true;
-    this.eventDraft = {
+    this.draft = {
       kind: "event",
       key,
       name: text(value["name"]) || key,
@@ -885,26 +682,23 @@ export class CodexMap extends LitElement {
     };
   }
   readonly #eventInput = (event: Event): void => {
-    if (this.eventDraft === undefined || this.#locked) return;
+    const draft = this.#eventDraft;
+    if (draft === undefined || this.#locked) return;
     const input = event.target as HTMLInputElement;
     if ((input.name === "x" || input.name === "y") && input.value !== "" && input.validity.valid) {
-      this.eventDraft = { ...this.eventDraft, [input.name]: Number(input.value) / 100 };
+      this.draft = { ...draft, [input.name]: Number(input.value) / 100 };
     }
     this.#setDirty(true);
   };
   readonly #saveEvent = (event: SubmitEvent): void => {
+    const draft = this.#eventDraft;
     event.preventDefault();
-    if (
-      this.eventDraft !== undefined &&
-      this.eventDraft.x !== null &&
-      this.eventDraft.y !== null &&
-      !this.#locked
-    )
-      this.#emitSave(this.eventDraft);
+    if (draft !== undefined && draft.x !== null && draft.y !== null && !this.#locked)
+      this.#emitSave(draft);
   };
   readonly #removeEvent = (): void => {
-    if (this.eventDraft?.hadPin && !this.#locked)
-      this.#emitSave({ ...this.eventDraft, x: null, y: null });
+    const draft = this.#eventDraft;
+    if (draft?.hadPin && !this.#locked) this.#emitSave({ ...draft, x: null, y: null });
   };
   readonly #toggleEvents = (): void => {
     this.eventsVisible = !this.eventsVisible;
@@ -912,60 +706,30 @@ export class CodexMap extends LitElement {
       !this.eventsVisible ||
       this.campaign === undefined ||
       this.route === undefined ||
-      this.#map === undefined
+      this.#canvas === undefined
     )
       return;
     const played = mapEventPoints(this.campaign, this.route.parentId).filter(
       (point) => point.sitting > 0,
     );
-    if (played.length)
-      this.#map.fitBounds(L.latLngBounds(played.map((point) => this.#point(point.x, point.y))), {
-        maxZoom: 0,
-        padding: [30, 30],
-      });
+    if (played.length) this.#canvas.fitPositions(played);
     else this.#fit();
   };
-  /** Arrows move the highlight, Enter takes it (or the only match), Escape clears. */
-  #searchKey(event: KeyboardEvent, results: readonly MapLocation[]): void {
-    if (event.isComposing) return;
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length > 0) {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      this.activeResult =
-        this.activeResult < 0 || this.activeResult >= results.length
-          ? step > 0
-            ? 0
-            : results.length - 1
-          : (this.activeResult + step + results.length) % results.length;
-    } else if (event.key === "Enter") {
-      const choice = results[this.activeResult] ?? (results.length === 1 ? results[0] : undefined);
-      if (choice === undefined) return;
-      event.preventDefault();
-      this.#select(choice, true);
-    } else if (event.key === "Escape" && this.query !== "") {
-      event.preventDefault();
-      this.#clearSearch();
-    }
+  #clearSearch(): void {
+    this.querySelector<CodexMapSearch>("codex-map-search")?.clear();
   }
-  readonly #clearSearch = (): void => {
-    this.query = "";
-    this.activeResult = -1;
-    this.querySelector<HTMLInputElement>(".sc-search")?.focus();
-  };
   #select(location: MapLocation, pan = false): void {
     if (!this.#discard()) return;
     this.draft = undefined;
-    this.viewDraft = undefined;
-    this.eventDraft = undefined;
     this.placing = null;
     this.selected = location.key;
-    this.query = "";
-    if (pan) this.#map?.panTo(this.#point(location.x, location.y));
+    this.#clearSearch();
+    if (pan) this.#canvas?.panTo(location);
   }
   #editLocation(key: string): void {
     if (this.campaign === undefined || this.route === undefined || !this.canEdit || this.#locked)
       return;
-    if (this.draft?.key === key) return;
+    if (this.#locationDraft?.key === key) return;
     if (!this.#discard()) return;
     const record = mapLocationRecord(this.campaign, key);
     if (record === undefined) return;
@@ -1001,8 +765,6 @@ export class CodexMap extends LitElement {
     this.#detailValue = record ? recordValue(record) : { pinType: "custom", attitudes: [] };
     this.#placementBase = record === undefined ? undefined : { key, revision: record.revision };
     this.draft = undefined;
-    this.viewDraft = undefined;
-    this.eventDraft = undefined;
     this.selected = key || undefined;
     this.placing = key;
   }
@@ -1020,23 +782,22 @@ export class CodexMap extends LitElement {
   #placeAt(key: string, x: number, y: number): void {
     this.editing = true;
     this.#place(key);
-    if (this.placing === key) this.#mapClick(this.#point(x, y));
+    if (this.placing === key) this.#mapClick({ x, y });
   }
   #pinEventAt(key: string, x: number, y: number): void {
     this.editing = true;
     this.#openEvent(key, true);
-    if (this.eventDraft?.key === key && this.eventDraft.x === null)
-      this.#mapClick(this.#point(x, y));
+    if (this.#eventDraft?.key === key && this.#eventDraft.x === null) this.#mapClick({ x, y });
   }
   /** Map actions for a pin or an empty spot, added to the app's context menu. */
   readonly #onMenuRequest = (event: Event): void => {
     if (!isContextMenuRequest(event)) return;
     const detail = event.detail,
       target = event.target as Element,
-      map = this.#map,
+      canvas = this.#canvas,
       campaign = this.campaign,
       route = this.route;
-    if (map === undefined || campaign === undefined || route === undefined) return;
+    if (canvas === undefined || campaign === undefined || route === undefined) return;
     if (this.status !== "ready" || !target.closest(".sc-map") || target.closest(".leaflet-control"))
       return;
     const editable = detail.canEdit && this.canEdit;
@@ -1055,7 +816,7 @@ export class CodexMap extends LitElement {
         label: uiText("menu.zoomTo"),
         icon: "search",
         run: () => {
-          map.setView(this.#point(location.x, location.y), Math.max(map.getZoom(), 0));
+          canvas.show(location, Math.max(canvas.zoom, 0));
           this.#select(location);
         },
       });
@@ -1132,12 +893,8 @@ export class CodexMap extends LitElement {
         });
       return;
     }
-    const box = map.getContainer().getBoundingClientRect();
-    const latlng = map.containerPointToLatLng(
-      L.point(detail.point.x - box.left, detail.point.y - box.top),
-    );
-    const x = latlng.lng / this.#width,
-      y = -latlng.lat / this.#height;
+    const position = canvas.positionAt(detail.point.x, detail.point.y);
+    const { x, y } = position;
     const parent =
       route.parentId === null ? undefined : mapLocationRecord(campaign, route.parentId);
     detail.title = parent
@@ -1147,7 +904,7 @@ export class CodexMap extends LitElement {
       {
         label: uiText("map.zoomIn"),
         icon: "add",
-        run: () => map.setView(latlng, Math.min(2, map.getZoom() + 1)),
+        run: () => canvas.show(position, canvas.zoom + 1),
       },
       { label: uiText("map.fit"), icon: "globe", run: this.#fit },
     );
@@ -1194,13 +951,11 @@ export class CodexMap extends LitElement {
       },
     );
   };
-  #mapClick(point: L.LatLng): void {
+  #mapClick({ x, y }: MapPosition): void {
     if (!this.canEdit || !this.editing || this.#locked || this.route === undefined) return;
-    const x = point.lng / this.#width,
-      y = -point.lat / this.#height;
     if (!mapCoordinate(x) || !mapCoordinate(y)) return;
-    if (this.eventDraft?.x === null) {
-      this.eventDraft = { ...this.eventDraft, x, y };
+    if (this.#eventDraft?.x === null) {
+      this.draft = { ...this.#eventDraft, x, y };
       this.#setDirty(true);
       return;
     }
@@ -1225,40 +980,42 @@ export class CodexMap extends LitElement {
         x,
         y,
       };
-    if (this.draft !== undefined) this.draft = { ...this.draft, x, y };
     this.placing = null;
     this.#setDirty(true);
   }
   readonly #draftInput = (event: Event): void => {
-    if (this.draft === undefined || this.#locked) return;
+    const draft = this.#locationDraft;
+    if (draft === undefined || this.#locked) return;
     const input = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
     if (input instanceof HTMLInputElement && input.type === "number" && !input.validity.valid) {
       this.#setDirty(true);
       return;
     }
-    if (input.name === "name") this.draft = { ...this.draft, name: input.value };
+    if (input.name === "name") this.draft = { ...draft, name: input.value };
     if (mapDetailFields().some((field) => field.key === input.name)) {
       const value =
         input instanceof HTMLSelectElement && input.multiple
           ? [...input.selectedOptions].map((option) => option.value)
           : input.value;
-      this.draft = { ...this.draft, fields: { ...this.draft.fields, [input.name]: value } };
+      this.draft = { ...draft, fields: { ...draft.fields, [input.name]: value } };
     }
     if ((input.name === "x" || input.name === "y") && input.value !== "" && input.validity.valid)
-      this.draft = { ...this.draft, [input.name]: Number(input.value) / 100 };
+      this.draft = { ...draft, [input.name]: Number(input.value) / 100 };
     this.#setDirty(true);
   };
   readonly #saveLocation = (event: SubmitEvent): void => {
+    const draft = this.#locationDraft;
     event.preventDefault();
-    if (this.draft !== undefined && !this.#locked) this.#emitSave(this.draft);
+    if (draft !== undefined && !this.#locked) this.#emitSave(draft);
   };
   readonly #removePin = (): void => {
+    const draft = this.#locationDraft;
     if (
-      this.draft !== undefined &&
+      draft !== undefined &&
       !this.#locked &&
       this.querySelector<HTMLFormElement>(".sc-panel form")?.reportValidity()
     )
-      this.#emitSave({ ...this.draft, x: null, y: null });
+      this.#emitSave({ ...draft, x: null, y: null });
   };
   #emitSave(detail: MapSaveDetail): void {
     void this.#write("map", detail);
@@ -1281,8 +1038,6 @@ export class CodexMap extends LitElement {
   }
   #clearDrafts(): void {
     this.draft = undefined;
-    this.viewDraft = undefined;
-    this.eventDraft = undefined;
     this.viewBoundsUnavailable = false;
     this.placing = null;
     this.#setDirty(false);
@@ -1296,8 +1051,6 @@ export class CodexMap extends LitElement {
   readonly #closePanel = (): void => {
     if (this.#discard()) {
       this.draft = undefined;
-      this.viewDraft = undefined;
-      this.eventDraft = undefined;
       this.selected = undefined;
       this.placing = null;
     }
@@ -1306,8 +1059,6 @@ export class CodexMap extends LitElement {
     if (this.#discard()) {
       this.editing = !this.editing;
       this.draft = undefined;
-      this.viewDraft = undefined;
-      this.eventDraft = undefined;
       this.placing = null;
     }
   };
@@ -1332,24 +1083,16 @@ export class CodexMap extends LitElement {
     reportEditState(this, { dirty });
   }
   readonly #fit = (): void => {
-    this.#map?.fitBounds(this.#bounds());
+    this.#canvas?.fit();
   };
-  #fitView(bounds: MapBounds): void {
-    this.#map?.fitBounds(
-      L.latLngBounds(this.#point(bounds.x1, bounds.y1), this.#point(bounds.x2, bounds.y2)),
-    );
+  #showView(view: { readonly bounds: MapBounds }): void {
+    if (this.#canvas !== undefined) this.#canvas.visibleBounds = view.bounds;
   }
-  #currentViewBounds(): MapBounds | undefined {
-    if (this.#map === undefined) return undefined;
-    const bounds = this.#map.getBounds();
-    const result = {
-      x1: clamp(bounds.getWest() / this.#width),
-      y1: clamp(-bounds.getNorth() / this.#height),
-      x2: clamp(bounds.getEast() / this.#width),
-      y2: clamp(-bounds.getSouth() / this.#height),
-    };
-    this.viewBoundsUnavailable = !validBounds(result);
-    return this.viewBoundsUnavailable ? undefined : result;
+  #visibleBounds(): MapBounds | undefined {
+    if (this.#canvas === undefined) return undefined;
+    const bounds = this.#canvas.visibleBounds;
+    this.viewBoundsUnavailable = !validBounds(bounds);
+    return this.viewBoundsUnavailable ? undefined : bounds;
   }
   #openView(view?: MapView): void {
     if (
@@ -1359,13 +1102,12 @@ export class CodexMap extends LitElement {
       this.#locked
     )
       return;
-    const bounds = view?.bounds ?? this.#currentViewBounds();
+    const bounds = view?.bounds ?? this.#visibleBounds();
     if (bounds === undefined || !this.#discard()) return;
     this.draft = undefined;
-    this.eventDraft = undefined;
     this.selected = undefined;
     this.placing = null;
-    this.viewDraft = {
+    this.draft = {
       kind: "view",
       action: view === undefined ? "create" : "update",
       id: view?.id ?? createCampaignRecordKey("view"),
@@ -1381,75 +1123,54 @@ export class CodexMap extends LitElement {
     );
   }
   readonly #viewInput = (event: Event): void => {
-    if (this.viewDraft === undefined || this.#locked) return;
+    const draft = this.#viewDraft;
+    if (draft === undefined || this.#locked) return;
     const input = event.target as HTMLInputElement;
     if (input.name === "label" || input.name === "icon") {
-      this.viewDraft = { ...this.viewDraft, [input.name]: input.value };
+      this.draft = { ...draft, [input.name]: input.value };
       this.#setDirty(true);
     }
   };
   readonly #captureView = (): void => {
-    if (this.viewDraft === undefined || this.#locked) return;
-    const bounds = this.#currentViewBounds();
+    const draft = this.#viewDraft;
+    if (draft === undefined || this.#locked) return;
+    const bounds = this.#visibleBounds();
     if (bounds !== undefined) {
-      this.viewDraft = { ...this.viewDraft, bounds };
+      this.draft = { ...draft, bounds };
       this.#setDirty(true);
     }
   };
   readonly #saveView = (event: SubmitEvent): void => {
+    const draft = this.#viewDraft;
     event.preventDefault();
-    if (this.viewDraft !== undefined && !this.#locked) this.#emitSave(this.viewDraft);
+    if (draft !== undefined && !this.#locked) this.#emitSave(draft);
   };
   readonly #deleteView = (): void => {
+    const draft = this.#viewDraft;
     if (
-      this.viewDraft === undefined ||
+      draft === undefined ||
       this.#locked ||
-      !window.confirm(this.#ui.t("map.deleteViewConfirm", { name: this.viewDraft.label }))
+      !window.confirm(this.#ui.t("map.deleteViewConfirm", { name: draft.label }))
     )
       return;
     this.#emitSave({
       kind: "view",
       action: "delete",
-      id: this.viewDraft.id,
-      parentId: this.viewDraft.parentId,
-      expectedRevision: this.viewDraft.expectedRevision,
+      id: draft.id,
+      parentId: draft.parentId,
+      expectedRevision: draft.expectedRevision,
     });
   };
-  #navigationTools(results: readonly MapLocation[], views: readonly MapView[]) {
-    const listed = this.query !== "" && results.length > 0;
-    const active = listed && this.activeResult < results.length ? this.activeResult : -1;
-    return html`<div class="sc-search-wrap"><input class="sc-search" type="search" role="combobox"
-          aria-autocomplete="list" aria-expanded=${listed ? "true" : "false"} aria-controls="map-search-results"
-          aria-activedescendant=${active >= 0 ? `map-search-result-${active}` : nothing}
-          aria-label=${this.#ui.t("map.search")} placeholder=${this.#ui.t("map.search")} .value=${this.query}
-          @input=${(event: Event) => {
-            this.query = (event.target as HTMLInputElement).value;
-            this.activeResult = -1;
-          }}
-          @keydown=${(event: KeyboardEvent) => this.#searchKey(event, results)} />
-          ${
-            this.query === ""
-              ? nothing
-              : html`<button type="button" class="sc-search-clear" aria-label=${this.#ui.t("map.clearSearch")}
-            title=${this.#ui.t("map.clearSearch")} @click=${this.#clearSearch}>×</button>
-          <div class="sc-search-results">${
-            results.length === 0
-              ? html`<p class="sc-search-empty" role="status">${this.#ui.t("map.noResults")}</p>`
-              : html`<div id="map-search-results" role="listbox" aria-label=${this.#ui.t("map.search")}>${results.map(
-                  (location, index) => html`<div role="option" id=${`map-search-result-${index}`}
-                aria-selected=${index === active ? "true" : "false"} @pointerdown=${(event: PointerEvent) => event.preventDefault()}
-                @click=${() => this.#select(location, true)}>${location.name}</div>`,
-                )}</div>`
-          }</div>`
-          }
-        </div>
+  #navigationTools(locations: readonly MapLocation[], views: readonly MapView[]) {
+    return html`<codex-map-search .locations=${locations}
+          @map-location-chosen=${(event: CustomEvent<MapLocation>) => this.#select(event.detail, true)}></codex-map-search>
         <button class="ui-action" aria-pressed=${this.eventsVisible} @click=${this.#toggleEvents} ?disabled=${this.status !== "ready"}>${uiIcon("history")} ${this.#ui.t("map.eventPaths")}</button>
         <button class="ui-action" @click=${this.#fit} ?disabled=${this.status !== "ready"}>${uiIcon("globe")} ${this.#ui.t("map.fit")}</button>
         ${views.map(
           (
             view,
           ) => html`<span class="sc-view-preset"><button class="ui-action" ?disabled=${this.status !== "ready"}
-          @click=${() => this.#fitView(view.bounds)}>${renderStoredIcon(view.icon, { fallback: "locations" })} ${view.label}</button>
+          @click=${() => this.#showView(view)}>${renderStoredIcon(view.icon, { fallback: "locations" })} ${view.label}</button>
           ${
             this.editing && this.canManageCampaign
               ? html`<button class="ui-action sc-view-edit" aria-label=${this.#ui.t("map.editView", { name: view.label })}
@@ -1461,7 +1182,7 @@ export class CodexMap extends LitElement {
   #uploadControl() {
     return html`<label class="sc-upload" data-codex-ui>
         ${this.#ui.t("map.upload")} <input class="ui-control" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-          aria-label=${this.#ui.t("map.upload")} ?disabled=${this.#locked || this.draft !== undefined || this.viewDraft !== undefined || this.eventDraft !== undefined} @change=${this.#upload} />
+          aria-label=${this.#ui.t("map.upload")} ?disabled=${this.#locked || this.draft !== undefined} @change=${this.#upload} />
       </label>`;
   }
   readonly #upload = (event: Event): void => {
@@ -1486,47 +1207,15 @@ export class CodexMap extends LitElement {
     input.value = "";
   };
 }
-function clamp(value: number): number {
-  return Math.max(0, Math.min(1, value));
-}
 function percent(value: number | null, digits = 6): string {
   return String(Number(((value ?? 0) * 100).toFixed(digits)));
 }
-function bindMarkerAction(marker: L.Marker, action: () => void): void {
-  marker.on("click", action);
-  // Leaflet makes divIcon markers focusable; custom click actions still need key activation.
-  marker.on("keydown", (event: L.LeafletKeyboardEvent) => {
-    if (event.originalEvent.key === "Enter" || event.originalEvent.key === " ") {
-      L.DomEvent.stop(event.originalEvent);
-      action();
-    }
-  });
-}
-function loadImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    const cleanup = () => {
-      image.onload = null;
-      image.onerror = null;
-      signal.removeEventListener("abort", abort);
-    };
-    const abort = () => {
-      cleanup();
-      image.src = "";
-      reject(signal.reason);
-    };
-    image.onload = () => {
-      cleanup();
-      if (image.naturalWidth && image.naturalHeight) resolve(image);
-      else reject(new Error(uiText("Empty image")));
-    };
-    image.onerror = () => {
-      cleanup();
-      reject(new Error(uiText("Image unavailable")));
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) abort();
-    else image.src = previewResourceURL(url);
-  });
+/** A draft's position, once one is chosen. */
+function positioned(
+  draft: { readonly x: number | null; readonly y: number | null } | undefined,
+): MapPosition | undefined {
+  return draft === undefined || draft.x === null || draft.y === null
+    ? undefined
+    : { x: draft.x, y: draft.y };
 }
 if (!customElements.get("codex-map")) customElements.define("codex-map", CodexMap);

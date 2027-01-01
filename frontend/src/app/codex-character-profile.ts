@@ -11,14 +11,9 @@ import { repeat } from "lit/directives/repeat.js";
 import { isRecord } from "../core/boundary.js";
 import { type CampaignDataset, type CampaignRecord } from "../core/campaign-data.js";
 import { previewResourceURL } from "../core/player-preview.js";
-import {
-  editorFieldsFor,
-  editorOptionsFor,
-  relationshipBaseFor,
-  relationshipEditorRowsFor,
-  type CampaignEditorField,
-  type CampaignCharacterPatch,
-} from "./campaign-record-editor.js";
+import { type CampaignCharacterPatch } from "./campaign-record-editor.js";
+import { relationshipBaseFor, relationshipEditorRowsFor } from "./record-relationships.js";
+import { editorFieldsFor, editorOptionsFor, type CampaignEditorField } from "./record-fields.js";
 import { saveCampaign, type CampaignWriteResult } from "./campaign-writes.js";
 import { recordValue, text, stringList, type EntitySummary } from "./campaign-projection.js";
 import { uiIcon } from "../ui/icons/index.js";

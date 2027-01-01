@@ -1,32 +1,23 @@
 import { requestNavigation } from "./address.js";
 import { UIControlsController } from "../ui/controller.js";
-import { recordMenuButton } from "./record-menu-button.js";
 import { requestHistory } from "./codex-entry-history.js";
 import { mysteryBadge } from "./codex-notebook.js";
 import "./codex-open-questions.js";
 import { creationSource, creationBackHref } from "./context-creation.js";
-import { articleContext, articleOwner, articleReferences } from "./article-context.js";
-import {
-  renderArticleContext,
-  renderArticleReferences,
-  renderFactionChip,
-  renderRecordBadges,
-} from "./article-context-view.js";
-import { uiPlural, uiText, uiSourceLabel } from "./ui-localization.js";
-import { artwork } from "../ui/artwork.js";
-import { renderStoredIcon, uiArt, uiIcon, type UiIconName } from "../ui/icons/index.js";
+import { articleContext } from "./article-context.js";
+import { renderArticleContext, renderRecordBadges } from "./article-context-view.js";
+import { uiText } from "./ui-localization.js";
+import { uiIcon } from "../ui/icons/index.js";
 import "./codex-record-audience.js";
 import { vaultLink } from "./record-vault-link.js";
-import { recordPageBar, type Crumb } from "./record-chrome.js";
+import { recordPageBar } from "./record-chrome.js";
 import "./codex-record-form.js";
 import "./codex-record-panel.js";
 import { pencilIcon } from "./edit-icon.js";
-import { characterMarks } from "./character-marks.js";
 import { recordName } from "./record-name.js";
 import { recordPictureKinds } from "./record-picture.js";
 import { CodexCharacterProfile } from "./codex-character-profile.js";
-import { previewResourceURL } from "../core/player-preview.js";
-import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { LitElement, html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
@@ -34,40 +25,19 @@ import {
   type CampaignDataset,
   type CampaignRecord,
 } from "../core/campaign-data.js";
-import { editorFieldsFor, type CampaignEditorField } from "./campaign-record-editor.js";
-import { campaignEnumDisplayLabel } from "./campaign-settings.js";
-import { factionRankChains } from "./campaign-structured-editors.js";
+import { editorFieldsFor, type CampaignEditorField } from "./record-fields.js";
 import {
   campaignMarkdownOutline,
   parseCampaignMarkdownDocuments,
   renderCampaignMarkdown,
   type CampaignMarkdownContext,
 } from "./campaign-markdown.js";
-import {
-  projectEntity,
-  recordValue,
-  stringList,
-  text,
-  type EntitySummary,
-  cssHexColor,
-} from "./campaign-projection.js";
-import {
-  contextCreationActions,
-  contextualCreateHref,
-  recordHref,
-  collectionHref,
-  mapHref,
-  eventMapHref,
-  type CampaignPageDefinition,
-  type ContextCreationAction,
-  type AppRoute,
-} from "./routes.js";
-import { eventMapParent, hasEventPin, locationMarker } from "./campaign-map.js";
+import { projectEntity, recordValue, type EntitySummary } from "./campaign-projection.js";
+import { recordHref, collectionHref } from "./routes.js";
 import { UiLocalizationController } from "./ui-localization.js";
 import { confirmDiscardUnsavedEdit, reportEditState, type EditState } from "./unsaved-edit.js";
 import { InlineDraftController } from "./inline-draft.js";
 import { inlineFieldKinds, recordInlineField } from "./record-inline-field.js";
-import { locationPlacementLinks } from "./record-map-links.js";
 import type {
   CodexRecordForm,
   RecordFormClosedDetail,
@@ -94,7 +64,16 @@ import {
   serializeCollectionView,
   type CollectionView,
 } from "./collection-view.js";
-type RecordRoute = Extract<AppRoute, { kind: "collection" | "record" | "create" }>;
+import {
+  type RecordRoute,
+  articleFacts,
+  articleSections,
+  recordCrumbs,
+  recordArtwork,
+  mastheadActions,
+  contextCreationLinks,
+} from "./record-article.js";
+import { recordRow } from "./collection-row.js";
 
 /** Sent after a confirmed full-form save, before the page returns to `destination`. */
 export interface CampaignRecordSavedDetail {
@@ -487,14 +466,14 @@ export class CodexRecordPage extends LitElement {
     if (route.page.collection === "characters")
       return html`${this.#linkFailure()}<codex-character-profile
       .campaign=${dataset} .record=${record} .entity=${entity} .context=${markdownContext} .headerExtras=${audience}
-      .crumbs=${this.#crumbs(dataset, route, entity.name)}
+      .crumbs=${recordCrumbs(dataset, route, entity.name)}
       .actorRole=${this.actorRole}
       .extraSections=${articleSections({ ...value, description: undefined })}
       .canEdit=${this.canEdit} .canManageVisibility=${this.canManageVisibility}></codex-character-profile>${this.#vaultNote(dataset, record, route)}`;
     return html`
       <article class=${`record-article${entity.portrait ? "" : " no-artwork"}`} aria-labelledby="record-title">
         ${this.#linkFailure()}
-        ${recordPageBar(this.#crumbs(dataset, route, entity.name), {
+        ${recordPageBar(recordCrumbs(dataset, route, entity.name), {
           audience,
           edit: this.canEdit
             ? { label: uiText("Edit"), disabled: this.busy, run: this.#startEdit }
@@ -527,7 +506,7 @@ export class CodexRecordPage extends LitElement {
               }</div>
               ${route.page.collection === "mysteries" ? mysteryBadge(value) : nothing}
               ${renderRecordBadges(entity, { status: true, tags: true })}
-              ${this.#mastheadActions(route, record, value)}
+              ${mastheadActions(route, record, value, this.canEdit)}
             </header>
             ${
               this.panel && this.canEdit
@@ -590,10 +569,10 @@ export class CodexRecordPage extends LitElement {
           <div class="record-reading">
             ${
               sections.length === 0 && contextSections.length === 0
-                ? html`${route.page.collection === "mysteries" ? nothing : html`<p class="empty-state">${uiText("This entry does not have article text yet.")}</p>`}${this.#contextCreationLinks(route)}`
+                ? html`${route.page.collection === "mysteries" ? nothing : html`<p class="empty-state">${uiText("This entry does not have article text yet.")}</p>`}${contextCreationLinks(route)}`
                 : html`<div class="record-prose">
                   ${renderArticleContext(contextSections)}
-                  ${this.#contextCreationLinks(route)}
+                  ${contextCreationLinks(route)}
                   ${sections.map(
                     (section, index) => html`
                     <section>
@@ -652,79 +631,9 @@ export class CodexRecordPage extends LitElement {
     });
   }
 
-  #mastheadActions(
-    route: Extract<RecordRoute, { kind: "record" }>,
-    record: CampaignRecord,
-    value: Readonly<Record<string, unknown>>,
-  ) {
-    const location = route.page.collection === "locations",
-      event = route.page.collection === "events";
-    const actions = [
-      location ? locationPlacementLinks(record, this.canEdit) : nothing,
-      location && (value["localMap"] || this.canEdit)
-        ? html`<a class="ui-action" href=${mapHref(record.key)}>${this.#ui.t("map.local")}</a>`
-        : nothing,
-      event && hasEventPin(value)
-        ? html`<a class="ui-action" href=${eventMapHref(eventMapParent(value), record.key, "show")}>${this.#ui.t("map.show")}</a>`
-        : nothing,
-      event && this.canEdit
-        ? html`<a class="ui-action" href=${eventMapHref(eventMapParent(value), record.key, "place")}>${this.#ui.t(hasEventPin(value) ? "map.moveEvent" : "map.placeEvent")}</a>`
-        : nothing,
-    ];
-    return location || (event && (this.canEdit || hasEventPin(value)))
-      ? html`<div class="record-masthead-actions">${actions}</div>`
-      : nothing;
-  }
-
-  /**
-   * The pages above a record: where it was opened from, the timeline for an
-   * event, or its collection and, for a place, the places that contain it.
-   */
-  #crumbs(
-    dataset: CampaignDataset,
-    route: Extract<RecordRoute, { kind: "record" }>,
-    name: string,
-  ): Crumb[] {
-    if (route.returnTo)
-      return [{ label: uiText("creation.backPage"), href: route.returnTo }, { label: name }];
-    if (route.page.collection === "events")
-      return [
-        { label: this.#ui.t("timeline.title"), href: "/timeline", icon: "events" },
-        { label: name },
-      ];
-    const crumbs: Crumb[] = [
-      { label: route.page.plural, href: collectionHref(route.page), icon: route.page.icon },
-    ];
-    if (route.page.collection === "locations")
-      for (const place of containingPlaces(dataset, route.key))
-        crumbs.push({
-          label: text(recordValue(place)["name"]) || place.key,
-          href: recordHref(route.page, place.key),
-        });
-    return [...crumbs, { label: name }];
-  }
-
   #openPanel(): void {
     if (this.busy || this.panel) return;
     this.panel = true;
-  }
-
-  #contextCreationLinks(route: Extract<RecordRoute, { kind: "record" }>) {
-    const labels = {
-      "character-here": "creation.character",
-      "event-here": "creation.event",
-      "sub-location": "creation.child",
-      "faction-member": "creation.member",
-    } as const;
-    const actions = (Object.keys(contextCreationActions) as ContextCreationAction[]).filter(
-      (action) => contextCreationActions[action].source === route.page.collection,
-    );
-    return actions.length
-      ? html`<nav class="context-create-actions" aria-label=${uiText("creation.related")}>${actions.map(
-          (action) =>
-            html`<a class="ui-action" href=${contextualCreateHref(action, route.key)}><span aria-hidden="true">+</span> ${uiText(labels[action])}</a>`,
-        )}</nav>`
-      : nothing;
   }
 
   readonly #changeCollectionView = (event: CustomEvent<CollectionView>): void => {
@@ -773,221 +682,6 @@ export class CodexRecordPage extends LitElement {
     heading.focus({ preventScroll: true });
   };
 }
-
-function recordRow(
-  campaign: CampaignDataset,
-  entity: EntitySummary,
-  page: CampaignPageDefinition,
-  canEdit: boolean,
-  memberCount?: number,
-) {
-  const character = page.collection === "characters";
-  const compact = !character && entity.portrait === undefined;
-  const factionColor =
-    page.collection === "factions" ? cssHexColor(entity.raw["color"]) : undefined;
-  return html`<div class="record-row-shell ui-card">
-    <a class=${`record-row${entity.portrait ? "" : " no-artwork"}${compact ? " is-compact" : ""}${character && entity.status === "dead" ? " is-dead" : ""}`} href=${entity.route}
-      style=${factionColor ? `--entity-color: ${factionColor}` : nothing}>
-      ${recordArtwork(entity, page.icon, "record-row-mark", "lazy", page.collection === "locations" ? campaign : undefined)}
-      <span class="record-row-copy">
-        ${entity.titleFirst ? html`<span class="record-kicker">${entity.title}</span>` : nothing}
-        <strong>${entity.name}</strong>
-        ${entity.title === "" || entity.titleFirst ? nothing : html`<span>${entity.title}</span>`}
-        ${page.collection === "mysteries" ? html`<span class="record-row-meta">${mysteryBadge(entity.raw)}</span>` : nothing}
-        ${entity.faction && !entity.partyIdentity ? renderFactionChip(entity.faction, false) : nothing}
-        ${memberCount === undefined ? nothing : html`<span class="record-row-meta">${uiPlural("browse.memberCount", memberCount)}</span>`}
-        ${entity.excerpt === "" || character ? nothing : html`<small>${entity.excerpt}</small>`}
-      </span>
-      ${character ? characterMarks(campaign, entity) : entity.visibility === "dm" ? html`<span class="dm-badge">${uiText("DM")}</span>` : nothing}
-    </a>${canEdit ? recordMenuButton(entity.route, entity.name) : nothing}
-  </div>`;
-}
-
-function recordArtwork(
-  entity: EntitySummary,
-  fallback: UiIconName,
-  className: string,
-  loading: "lazy" | "eager" = "eager",
-  locationCampaign?: CampaignDataset,
-) {
-  const portrait = entity.route.startsWith("/characters/");
-  const companion = entity.route.startsWith("/companions/");
-  const marker =
-    locationCampaign && entity.portrait === undefined && entity.icon === undefined
-      ? locationMarker(locationCampaign, entity.key, entity.raw)
-      : undefined;
-  const fallbackContent = marker?.markerIcon
-    ? html`<img class="record-marker-icon" src=${marker.markerIcon} alt="" loading=${loading}
-        style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing} />`
-    : marker?.markerSprite
-      ? html`<span class=${`record-marker-icon ui-marker-sprite${marker.markerSprite.pixelated ? " is-pixelated" : ""}`}
-          style=${`${marker.markerSprite.style}${entity.attitudeFilter !== undefined ? `; --attitude-filter: ${entity.attitudeFilter}` : ""}`}></span>`
-      : entity.icon !== undefined
-        ? html`<span class="record-visual-glyph"
-          style=${!portrait && entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${renderStoredIcon(entity.icon)}</span>`
-        : portrait
-          ? uiArt("fallback-character", { className: "ui-art-fallback" })
-          : companion
-            ? uiArt("fallback-companion", { className: "ui-art-fallback" })
-            : html`<span class="record-visual-glyph"
-                style=${entity.attitudeFilter !== undefined ? `--attitude-filter: ${entity.attitudeFilter}` : nothing}>${uiIcon(fallback)}</span>`;
-  return artwork({
-    source: previewResourceURL(entity.portrait),
-    className,
-    loading,
-    style:
-      (portrait || entity.portrait !== undefined) && entity.attitudeRing !== undefined
-        ? `--attitude-ring: ${entity.attitudeRing}`
-        : undefined,
-    fallback: fallbackContent,
-  });
-}
-
-/** The places containing a location, outermost first; a broken or circular chain stops. */
-function containingPlaces(dataset: CampaignDataset, key: string): CampaignRecord[] {
-  const places = campaignCollection(dataset, "locations").records,
-    chain: CampaignRecord[] = [],
-    seen = new Set([key]);
-  let parent = text(recordValue(places.find((place) => place.key === key))["parentId"]);
-  while (parent && !seen.has(parent) && chain.length < 8) {
-    const place = places.find((candidate) => candidate.key === parent);
-    if (place === undefined) break;
-    seen.add(parent);
-    chain.unshift(place);
-    parent = text(recordValue(place)["parentId"]);
-  }
-  return chain;
-}
-
-interface ArticleSection {
-  readonly heading: string;
-  readonly body: string;
-}
-
-function articleSections(value: Readonly<Record<string, unknown>>): readonly ArticleSection[] {
-  const definitions: readonly (readonly [string, readonly string[]])[] = [
-    [uiText("Overview"), ["description", "summary", "short"]],
-    [uiText("History"), ["history"]],
-    [uiText("Details"), ["body", "note", "mapNotes"]],
-  ];
-  const seen = new Set<string>();
-  const result: ArticleSection[] = [];
-  for (const [heading, fields] of definitions) {
-    for (const field of fields) {
-      const body = text(value[field]);
-      if (body !== "" && !seen.has(body)) {
-        seen.add(body);
-        result.push(Object.freeze({ heading, body }));
-        break;
-      }
-    }
-  }
-  return result;
-}
-
-function articleFacts(
-  dataset: CampaignDataset,
-  collection: string,
-  value: Readonly<Record<string, unknown>>,
-): readonly (readonly [string, string | TemplateResult, string?])[] {
-  const fields = factDefinitions[collection] ?? [];
-  const facts: Array<readonly [string, string | TemplateResult, string?]> = [];
-  for (const [label, field, referenceCollection] of fields) {
-    const raw = value[field];
-    const enumCategory = articleEnumCategory(collection, field);
-    const result =
-      enumCategory !== undefined
-        ? campaignEnumDisplayLabel(dataset, enumCategory, raw)
-        : referenceCollection === undefined
-          ? printable(raw)
-          : articleReferences(dataset, referenceCollection, raw).length
-            ? renderArticleReferences(articleReferences(dataset, referenceCollection, raw))
-            : "";
-    if (result !== "") facts.push([uiSourceLabel(label), result, field]);
-  }
-  if (collection === "companions") {
-    const owner = articleOwner(dataset, value);
-    if (owner.length) facts.push([uiText("Owner"), renderArticleReferences(owner)]);
-  }
-  if (collection === "characters") {
-    const rank = characterRankName(dataset, value);
-    if (rank !== "") facts.push([uiText("Faction rank"), rank]);
-  }
-  return facts;
-}
-
-function articleEnumCategory(collection: string, field: string) {
-  if (collection === "characters" && field === "gender") return "genders" as const;
-  if (collection === "characters" && field === "status") return "characterStatuses" as const;
-  if (collection === "events" && field === "priority") return "eventPriorities" as const;
-  return undefined;
-}
-
-function characterRankName(
-  dataset: CampaignDataset,
-  value: Readonly<Record<string, unknown>>,
-): string {
-  const factionID = text(value["faction"]);
-  const chainID = text(value["rankChain"]);
-  const rank = text(value["rank"]);
-  if (chainID === "" || rank === "") return "";
-  const chain = factionRankChains(dataset, factionID).find(({ id }) => id === chainID);
-  return chain === undefined ? rank : `${chain.name} — ${rank}`;
-}
-
-function printable(value: unknown): string {
-  if (typeof value === "string") return value.trim();
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? uiText("Yes") : uiText("No");
-  if (Array.isArray(value)) return stringList(value).join(", ");
-  return "";
-}
-
-const factDefinitions: Readonly<Record<string, readonly (readonly [string, string, string?])[]>> = {
-  characters: [
-    ["Species", "species"],
-    ["Gender", "gender"],
-    ["Age", "age"],
-    ["Status", "status"],
-    ["Faction", "faction", "factions"],
-    ["Current location", "location", "locations"],
-  ],
-  locations: [
-    ["Kind", "type"],
-    ["Region", "region"],
-    ["Parent location", "parentId", "locations"],
-  ],
-  events: [
-    ["Date", "date"],
-    ["Session", "sitting"],
-    ["Priority", "priority"],
-    ["Characters", "characters", "characters"],
-    ["Locations", "locations", "locations"],
-    ["Leads to", "consequence", "events"],
-  ],
-  mysteries: [],
-  factions: [],
-  pantheon: [
-    ["Domain", "domain"],
-    ["Symbol", "symbol"],
-    ["Alignment", "alignment"],
-  ],
-  artifacts: [
-    ["Holder", "ownerCharacterId", "characters"],
-    ["Location", "locationId", "locations"],
-  ],
-  creatures: [
-    ["Kind", "kind"],
-    ["Found in", "locations", "locations"],
-  ],
-  historicalEvents: [
-    ["Start", "start"],
-    ["End", "end"],
-    ["Characters", "characters", "characters"],
-    ["Locations", "locations", "locations"],
-  ],
-  companions: [["Species", "species"]],
-};
 
 if (!customElements.get("codex-record-page")) {
   customElements.define("codex-record-page", CodexRecordPage);

@@ -5,7 +5,7 @@ import {
   type MarkdownDraftContext,
 } from "../core/markdown-drafts.js";
 import { campaignCollection, type CampaignDataset } from "../core/campaign-data.js";
-import { editorFieldsFor } from "./campaign-record-editor.js";
+import { editorFieldsFor } from "./record-fields.js";
 import { recordName } from "./record-name.js";
 import { recordHref, type CampaignPageDefinition } from "./routes.js";
 import { UiLocalizationController, uiText } from "./ui-localization.js";

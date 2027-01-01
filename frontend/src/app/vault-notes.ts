@@ -5,11 +5,7 @@ import {
 } from "../core/campaign-data.js";
 import { isRecord } from "../core/boundary.js";
 import type { VaultFile } from "../core/vault.js";
-import {
-  editorFieldsFor,
-  editorOptionsFor,
-  type CampaignEditorField,
-} from "./campaign-record-editor.js";
+import { editorFieldsFor, editorOptionsFor, type CampaignEditorField } from "./record-fields.js";
 import { campaignPages } from "./routes.js";
 import { siteEntries } from "./vault-links.js";
 

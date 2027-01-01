@@ -7,7 +7,7 @@ import {
 import type { EntryVersion } from "../core/campaign-history.js";
 import { fieldLabel } from "./campaign-activity.js";
 import { text } from "./campaign-projection.js";
-import { editorFieldsFor, editorOptionsFor } from "./campaign-record-editor.js";
+import { editorFieldsFor, editorOptionsFor } from "./record-fields.js";
 import { recordChoiceLabel } from "./record-name.js";
 import { campaignPages } from "./routes.js";
 import { uiText } from "./ui-localization.js";

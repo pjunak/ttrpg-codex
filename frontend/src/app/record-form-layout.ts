@@ -1,5 +1,5 @@
 import type { CampaignCollectionName } from "../core/campaign-data.js";
-import { editorFieldsFor } from "./campaign-record-editor.js";
+import { editorFieldsFor } from "./record-fields.js";
 import type { MessageKey } from "./ui-localization.js";
 
 /** A titled group of fields on the record form; the section bar links each one. */

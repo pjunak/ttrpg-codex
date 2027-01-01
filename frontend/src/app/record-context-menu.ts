@@ -5,14 +5,13 @@ import {
   type CampaignRecord,
 } from "../core/campaign-data.js";
 import type { ContextMenuItem } from "../ui/context-menu.js";
+import { type CampaignCharacterPatch } from "./campaign-record-editor.js";
 import {
-  editorFieldsFor,
-  editorOptionsFor,
   relationshipBaseFor,
   relationshipEditorRowsFor,
   relationshipTypeOptionsFor,
-  type CampaignCharacterPatch,
-} from "./campaign-record-editor.js";
+} from "./record-relationships.js";
+import { editorFieldsFor, editorOptionsFor } from "./record-fields.js";
 import {
   addClue,
   addQuestion,

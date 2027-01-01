@@ -6,11 +6,8 @@ import type {
 } from "../core/campaign-data.js";
 import { articleReferences } from "./article-context.js";
 import { renderArticleReferences } from "./article-context-view.js";
-import {
-  editorOptionsFor,
-  sameCampaignValue,
-  type CampaignEditorField,
-} from "./campaign-record-editor.js";
+import { sameCampaignValue } from "./campaign-record-editor.js";
+import { editorOptionsFor, type CampaignEditorField } from "./record-fields.js";
 import { recordValue, stringList } from "./campaign-projection.js";
 import { saveCampaign, type CampaignWriteResult } from "./campaign-writes.js";
 import type { InlineControl, InlineInput } from "./codex-inline-field.js";

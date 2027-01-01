@@ -6,12 +6,12 @@ import {
   searchCampaignWikiRecords,
 } from "../src/app/campaign-markdown.js";
 import { projectEntities } from "../src/app/campaign-projection.js";
+import { applyRecordFieldPatch } from "../src/app/campaign-record-editor.js";
 import {
-  applyRecordFieldPatch,
   CampaignRecordEditError,
   editorFieldsFor,
   editorOptionsFor,
-} from "../src/app/campaign-record-editor.js";
+} from "../src/app/record-fields.js";
 import { searchCampaign } from "../src/app/campaign-search.js";
 import { recordNaming } from "../src/app/record-name.js";
 import { campaignPages } from "../src/app/routes.js";

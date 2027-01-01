@@ -6,15 +6,15 @@ import {
   type CampaignDataset,
   type CampaignRecord,
 } from "../core/campaign-data.js";
+import { createCampaignRecordKey } from "./campaign-record-editor.js";
 import {
-  createCampaignRecordKey,
   relationshipEditorRowsFor,
   relationshipTypeOptionsFor,
-  type CampaignEditorField,
   type CampaignRelationshipDirection,
   type CampaignRelationshipEditDetail,
   type CampaignRelationshipTypeOption,
-} from "./campaign-record-editor.js";
+} from "./record-relationships.js";
+import { type CampaignEditorField } from "./record-fields.js";
 import { recordValue } from "./campaign-projection.js";
 import { recordChoiceLabel, recordName } from "./record-name.js";
 

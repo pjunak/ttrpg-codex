@@ -34,13 +34,13 @@ import {
   prepareCampaignPreparationSave,
 } from "./campaign-preparation.js";
 import {
-  CampaignRecordEditError,
   patchOverwritten,
   prepareCampaignRecordDelete,
   prepareCampaignRecordSave,
   prepareCharacterPatch,
   type CampaignRecordSaveDetail,
 } from "./campaign-record-editor.js";
+import { CampaignRecordEditError } from "./record-fields.js";
 import {
   CampaignSettingsEditError,
   prepareCampaignEnumDelete,

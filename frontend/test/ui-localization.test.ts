@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { editorFieldsFor } from "../src/app/campaign-record-editor.js";
+import { editorFieldsFor } from "../src/app/record-fields.js";
 import { campaignEnumDescriptor } from "../src/app/campaign-settings.js";
 import { campaignPages } from "../src/app/routes.js";
 import { uiRequestError } from "../src/app/ui-errors.js";

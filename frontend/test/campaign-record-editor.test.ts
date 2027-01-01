@@ -2,17 +2,21 @@ import { attachRecordPicture } from "../src/app/record-picture.js";
 import { MediaClient } from "../src/core/media.js";
 import { describe, expect, it } from "vitest";
 import {
-  CampaignRecordEditError,
   createCampaignRecordKey,
-  createRelationshipRecordKey,
-  editorFieldsFor,
-  editorOptionsFor,
   prepareCampaignRecordDelete,
   prepareCampaignRecordSave,
   prepareCharacterPatch,
+} from "../src/app/campaign-record-editor.js";
+import {
+  createRelationshipRecordKey,
   relationshipEditorRowsFor,
   relationshipBaseFor,
-} from "../src/app/campaign-record-editor.js";
+} from "../src/app/record-relationships.js";
+import {
+  CampaignRecordEditError,
+  editorFieldsFor,
+  editorOptionsFor,
+} from "../src/app/record-fields.js";
 import type {
   CampaignCollection,
   CampaignCollectionName,

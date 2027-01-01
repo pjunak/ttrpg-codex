@@ -5,11 +5,8 @@ import {
 } from "../core/campaign-data.js";
 import { isRecord } from "../core/boundary.js";
 import type { CampaignMutation } from "../core/campaign-mutations.js";
-import {
-  blankRecordFields,
-  CampaignRecordEditError,
-  prepareCampaignRecordSave,
-} from "./campaign-record-editor.js";
+import { blankRecordFields, prepareCampaignRecordSave } from "./campaign-record-editor.js";
+import { CampaignRecordEditError } from "./record-fields.js";
 import { preparationKey, prepareEntryNotes, withEntryNotes } from "./vault-links.js";
 import {
   proposedFields,

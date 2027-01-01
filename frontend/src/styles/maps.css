@@ -43,6 +43,9 @@
   color: var(--text-muted);
   margin-left: auto;
 }
+codex-map-search {
+  display: contents;
+}
 .sc-search-wrap {
   position: relative;
   min-width: 0;

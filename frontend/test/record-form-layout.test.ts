@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editorFieldsFor } from "../src/app/campaign-record-editor.js";
+import { editorFieldsFor } from "../src/app/record-fields.js";
 import { recordFormLayout } from "../src/app/record-form-layout.js";
 import { fieldSuggestions } from "../src/app/record-field-controls.js";
 import type {
