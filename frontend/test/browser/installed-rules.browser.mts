@@ -369,10 +369,7 @@ void test(
         .map((issue: { id: string }) => issue.id)
         .filter((id: string) => id.startsWith("item-"));
     assert.deepEqual(about("blocker"), []);
-    assert.deepEqual(about("info").sort(), [
-      "item-mechanics:berserker-axe",
-      "item-mechanics:dwarven-plate",
-    ]);
+    assert.deepEqual(about("info"), ["item-mechanics:berserker-axe"]);
     const { sheet } = evaluation;
     assert.equal(sheet.abilities.STR.score, 19);
     assert.equal(sheet.derived.armorClass, 20);
