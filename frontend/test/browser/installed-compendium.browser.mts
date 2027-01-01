@@ -198,7 +198,18 @@ for (const mobile of [false, true])
         await pane.locator('[data-filter="level"]').selectOption("3");
         await pane.locator('[data-filter="school"]').selectOption("Evocation");
         await pane.locator("[data-compendium-search]").fill("fireball");
-        await pane.locator(".codex-link-row").filter({ hasText: "Fireball" }).click();
+        const fireball = pane.locator(".codex-link-row").filter({ hasText: "Fireball" });
+        if (!mobile) {
+          await fireball.click({ button: "right" });
+          const menu = page.getByRole("menu", { name: "Fireball", exact: true });
+          assert.match(
+            (await menu.getByRole("menuitem", { name: /^Copy a link for notes/u }).textContent())!,
+            /\[\[Fireball\|spell:fireball\]\]/u,
+          );
+          await page.keyboard.press("Escape");
+          await menu.waitFor({ state: "detached" });
+        }
+        await fireball.click();
         await pane.getByRole("heading", { name: /Fireball/ }).waitFor();
         assert.ok(await pane.locator("strong").filter({ hasText: "8d6 Fire damage" }).count());
         await page.reload();

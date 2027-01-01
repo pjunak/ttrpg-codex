@@ -1230,6 +1230,12 @@ void test("the real UI edits, publishes and shows the gallery", { skip: !enabled
     await openRecord(/^Ward/u);
     await page.locator(".hb-effect-row").first().waitFor();
     if (shots) await page.screenshot({ path: `${shots}/ui-editor.png`, fullPage: true });
+    // A right click copies a record from the list without opening it first.
+    if (await page.getByRole("button", { name: "All records", exact: true }).isVisible())
+      await page.getByRole("button", { name: "All records", exact: true }).click();
+    await page.getByRole("button", { name: /^Lantern of Embers/u }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Duplicate", exact: true }).click();
+    assert.equal(await page.locator('input[name="name"]').inputValue(), "Lantern of Embers (copy)");
     await openRecord(/^Lantern of Embers/u);
     await page.locator(".hb-toggle-change").first().waitFor();
     // The pickers read the installed Compendium's classes and spells.

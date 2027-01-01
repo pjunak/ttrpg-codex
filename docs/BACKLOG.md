@@ -40,9 +40,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   ([gaps](../../addon-dnd-2024-books/data/GAPS.md#magic-items-of-the-dungeon-masters-guide)).
   Add their facts (type, rarity, attunement, base item) and short rules text in
   our own words. **Done when** every item of the book opens in the Compendium.
-- **Record menu for add-ons** `ttrpg-codex`, add-ons — Lend the shared menu
-  through the SDK, then use it in Character Sheets, the Compendium and
-  Homebrew.
 - **Source-text book spot-check** `addon-dnd-2024-books` — Needs the
   printed PHB. Check glamour Mantle of Majesty's "…cast Command as a Bonus
   Action without expending a spell slot." (the stray comma became a full stop;
@@ -53,14 +50,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   `dmg-guide-mobs` twice, `srd-guide-traps`, `srd-guide-exploration`) have
   group headings spanning columns that Markdown cannot show; rebuild them from
   the book.
-- **Compendium translation overlay size** `addon-dnd-5.5e-srd` —
-  `data/i18n/` overlays load and apply in the browse UI, and rules-data
-  consumers can query `kind: "i18n"`. One overlay is one record, capped at
-  2 MiB, while all English `text` is about 3.1 MB, so a full translation does
-  not fit; allow several records per language (or raise the cap for them).
-  `excerpt` is not translatable yet. Language packs already store `content`
-  overlays but apply nothing; lend a pack's content to its add-on so the
-  Compendium can ship translations as packs.
 - **Character sheet refinement** `addon-dnd-character-sheets` — Compact has
   per-tab context bars, pips and floating windows; the owner keeps refining it.
 - **Companion map on a device** `ttrpg-companion` — On an emulator against
@@ -116,10 +105,6 @@ not obvious. Move an entry between sections instead of duplicating it.
   Giant Strength, Ring of Resistance, Ioun Stone), charges with the spells they
   cast (most staffs and wands), and numbers that depend on the wearer (Belt of
   Dwarvenkind). Magic ammunition waits for ammunition attacks.
-- **Markdown reference links for add-ons** `ttrpg-codex` — The Compendium ships
-  its own Markdown renderer because the host's Markdown component shows add-on
-  references only as rule-detail popovers, never as in-place links. Lend a
-  reference-resolver hook through the SDK.
 
 ## Ideas
 

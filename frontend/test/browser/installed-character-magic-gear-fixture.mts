@@ -112,7 +112,12 @@ export function registerMagicGearTest(enabled: boolean, fixture: () => Fixture):
       const equipment = await openSheet(t, f, key, "en", "equipment");
       await equipment.sheet.locator('[data-focus-key^="storage/open"]').first().click();
       const backpack = equipment.sheet.getByRole("dialog");
-      await backpack.locator('.dsc-bp-row[data-item="flame"] .dsc-bp-name').click();
+      const flameRow = backpack.locator('.dsc-bp-row[data-item="flame"]');
+      await flameRow.click({ button: "right" });
+      const location = equipment.page.getByRole("menuitem", { name: "Location", exact: true });
+      await location.waitFor();
+      await equipment.page.keyboard.press("Escape");
+      await flameRow.locator(".dsc-bp-name").click();
       await backpack.getByText("The sheet does not calculate everything this item does").waitFor();
       if (process.env["CODEX_UI_SCREENSHOTS"] === "1")
         await equipment.page.screenshot({ path: resolve(f.output, "magic-gear-note.png") });
