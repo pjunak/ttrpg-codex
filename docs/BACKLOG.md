@@ -29,10 +29,7 @@ not obvious. Move an entry between sections instead of duplicating it.
   confirm nothing was cut), the lightly/moderately-armored Shields swap, Shield
   Master's Strength-only increase, Weapon Master's removed Martial-proficiency
   grant, and the soulknife Rend Mind "use you[r]" and ritual-caster
-  "spelicasting" typos. Five rules tables (`dmg-guide-awarding-magic-items`,
-  `dmg-guide-mobs` twice, `srd-guide-traps`, `srd-guide-exploration`) have
-  group headings spanning columns that Markdown cannot show; rebuild them from
-  the book.
+  "spelicasting" typos.
 - **Character sheet refinement** `addon-dnd-character-sheets` — Compact has
   per-tab context bars, pips and floating windows; the owner keeps refining it.
 - **Companion map on a device** `ttrpg-companion` — On an emulator against
@@ -74,13 +71,6 @@ Nothing at the moment.
   started: turn Builder controls into commands one at a time on the play
   commands' envelope. Start when a second client should build or level up, or
   when character history is wanted; do not rewrite the Builder in one go.
-- **Magic ammunition** `addon-dnd-engine`, `addon-dnd-character-sheets` —
-  Attacks do not track ammunition, so a +1 arrow's bonus is only in its text.
-  Add it with ammunition attacks.
-- **Drop the previous sheet format** `addon-dnd-character-sheets` — 7.4.0 reads
-  sheets and exports saved as 6.2.0. Remove that in the next release after
-  every character was opened and saved once
-  ([how](../../addon-dnd-character-sheets/docs/RULES_EDGE_CASES.md#changing-the-stored-format)).
 
 ## Ideas
 
@@ -107,6 +97,8 @@ with it.
   revocation and a session list, request/correlation
   IDs and security-event diagnostics (never recording credentials or tokens),
   add-on resource limits or signatures, add-on data indexes for measured load.
+- **Homebrew ammunition** `addon-dnd-homebrew` — Homebrew makes magic weapons,
+  armor and other items, but not ammunition that attacks would list.
 - **Rules data** `addon-dnd-2024-books`, `addon-dnd-engine`,
   `addon-dnd-character-sheets` — Narrative combat effects, renown/facilities/Circle Magic automation. Add
   source data, Engine support and Sheets UI together for a mechanic someone
