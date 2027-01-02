@@ -628,7 +628,7 @@ void test(
     const current = await call("load", {}),
       envelope = {
         format: "dnd-character.v5",
-        schemaVersion: "6.2.0",
+        schemaVersion: "6.3.0",
         inputs: {
           ...current.state.inputs,
           play: { ...current.state.inputs.play, currency: { gp: 77 } },
