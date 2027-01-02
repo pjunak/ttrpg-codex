@@ -75,9 +75,14 @@ export type AppRoute =
  * The app's own spelling of an address: its path and query, as the URL parser
  * writes them. Compare addresses only in this form, because the parser encodes
  * some query characters (such as `'`) that `encodeURIComponent` leaves alone.
+ * Tags that messengers add to a shared link are no part of the address.
  */
 export function canonicalAppHref(href: string): string {
   const url = new URL(href || "/", "http://codex.invalid");
+  const tags = Array.from(url.searchParams.keys()).filter((name) =>
+    /^(?:fbclid|gclid|igsh|utm_\w+)$/u.test(name),
+  );
+  for (const name of tags) url.searchParams.delete(name);
   return `${url.pathname}${url.search}`;
 }
 

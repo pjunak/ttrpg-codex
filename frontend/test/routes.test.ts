@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   campaignPages,
+  canonicalAppHref,
   collectionHref,
   parseAppRoute,
   recordHref,
@@ -26,6 +27,15 @@ describe("application routes", () => {
     ]) {
       expect(parseAppRoute(hash).kind).toBe("not-found");
     }
+  });
+  it("opens a link that a messenger has tagged", () => {
+    expect(parseAppRoute("/characters/kael?fbclid=a%2Fb&utm_source=chat")).toMatchObject({
+      kind: "record",
+      key: "kael",
+    });
+    expect(canonicalAppHref("/events/x/edit?return=%2Ftimeline&fbclid=1")).toBe(
+      "/events/x/edit?return=%2Ftimeline",
+    );
   });
   it("opens the restored relationship graph without accepting unfinished graph routes", () => {
     for (const hash of ["/graph/relationships"])
