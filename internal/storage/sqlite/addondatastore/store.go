@@ -323,6 +323,7 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 		}
 	}
 	// Check the entire read set before touching documents, journal, or revisions.
+	guarded := make(map[string]bool, len(input.ExpectedDataSets))
 	for _, expected := range input.ExpectedDataSets {
 		state, err := readState(ctx, transaction, input.AddonID, expected.Kind, expected.DataID)
 		if err != nil && !errors.Is(err, ErrNotFound) {
@@ -331,6 +332,7 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 		if state.Revision != expected.Revision {
 			return Commit{}, fmt.Errorf("%w: %s %q changed since it was read", ErrConflict, expected.Kind, expected.DataID)
 		}
+		guarded[definitionKey(expected.Kind, expected.DataID)] = true
 	}
 	occurredAt := store.now().UTC()
 	results := make([]MutationResult, 0, len(prepared))
@@ -341,7 +343,10 @@ func (store *Store) Transact(ctx context.Context, input Transaction) (Commit, er
 		if err := materializeDataSet(ctx, transaction, input.AddonID, definition); err != nil {
 			return Commit{}, err
 		}
-		result, err := applyMutation(ctx, transaction, input.AddonID, mutation, occurredAt)
+		result, err := applyMutation(
+			ctx, transaction, input.AddonID, mutation,
+			guarded[definitionKey(definition.Kind, definition.ID)], occurredAt,
+		)
 		if err != nil {
 			return Commit{}, err
 		}
@@ -421,12 +426,15 @@ func materializeDataSet(
 	return nil
 }
 
-// applyMutation writes one document and its version.
+// applyMutation writes one document and its version. In a guarded data set the
+// writer has read the current documents, so a put that expects no document may
+// recreate a deleted key without knowing its tombstone revision.
 func applyMutation(
 	ctx context.Context,
 	transaction *sql.Tx,
 	addonID string,
 	mutation preparedMutation,
+	guarded bool,
 	occurredAt time.Time,
 ) (MutationResult, error) {
 	definition := mutation.Definition
@@ -446,7 +454,8 @@ func applyMutation(
 	if !version.Agrees(found, current.Revision) {
 		return MutationResult{}, ErrStorageInvariant
 	}
-	if mutation.ExpectedRevision != version.Revision {
+	recreates := guarded && !found && mutation.Kind == Put && mutation.ExpectedRevision == 0
+	if mutation.ExpectedRevision != version.Revision && !recreates {
 		return MutationResult{}, &ConflictError{
 			Kind: definition.Kind, DataID: definition.ID, Key: mutation.Key,
 			Expected: mutation.ExpectedRevision, Actual: version.Revision,

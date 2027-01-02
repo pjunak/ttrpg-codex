@@ -74,3 +74,54 @@ func TestDataSetGuardsRejectMalformedAndDuplicateDependencies(t *testing.T) {
 		}
 	}
 }
+
+// Removing an add-on's data on update leaves tombstones a browser cannot read;
+// a writer that proves it saw the emptied set may still fill it again.
+func TestGuardedPutRecreatesDeletedDocument(t *testing.T) {
+	t.Parallel()
+	store, _, input := schemaFixture(t)
+	ctx := context.Background()
+	notes := testDefinition(datacontract.Collection, "notes", datacontract.VisibilityPublic)
+	seed(t, store, notes, "published", `{"id":"published"}`, events.AudiencePublic)
+	review, err := store.PrepareSchemaReview(ctx, input, schemaPlan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplySchemaResolution(ctx, review.ReviewID, review.ReviewSHA256, "remove"); err != nil {
+		t.Fatal(err)
+	}
+	state, err := store.State(ctx, "dm-tools", datacontract.Collection, "notes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guard := func(id string, revision int64) []DataSetRevision {
+		return []DataSetRevision{{Kind: datacontract.Collection, DataID: id, Revision: revision}}
+	}
+	create := Transaction{
+		AddonID: "dm-tools", GenerationID: testGeneration, ActorID: "dm",
+		Mutations: []Mutation{{Kind: Put, Definition: notes, Key: "published", Value: json.RawMessage(`{"id":"published"}`), Audience: events.AudiencePublic}},
+	}
+	for name, guards := range map[string][]DataSetRevision{
+		"unguarded":   nil,
+		"stale guard": guard("notes", state.Revision-1),
+		"other set":   guard("never_written", 0),
+	} {
+		create.ExpectedDataSets = guards
+		if _, err := store.Transact(ctx, create); !errors.Is(err, ErrConflict) {
+			t.Fatalf("%s put recreated a deleted document: %v", name, err)
+		}
+	}
+	create.ExpectedDataSets = guard("notes", state.Revision)
+	commit, err := store.Transact(ctx, create)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := commit.Results[0]; result.BeforeRevision != 2 || result.AfterRevision != 3 {
+		t.Fatalf("recreated document restarted its revision: %+v", result)
+	}
+	// A live document still needs its exact revision, guarded or not.
+	create.ExpectedDataSets = guard("notes", state.Revision+1)
+	if _, err := store.Transact(ctx, create); !errors.Is(err, ErrConflict) {
+		t.Fatalf("guarded put replaced a live document it did not expect: %v", err)
+	}
+}

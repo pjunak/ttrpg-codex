@@ -857,7 +857,9 @@ entries must name a distinct declared collection or record extension and carry
 a nonnegative integer revision. Dependencies need not be mutated. The host
 checks all of them in the same SQLite transaction before any write. A conflict
 publishes no documents, revision increments, audit entries, or events. Exact
-per-document `expectedRevision` values remain required. Keep the original
+per-document `expectedRevision` values remain required. In a guarded collection
+zero means "no document now", so it also recreates a deleted key; without a
+guard a deleted key conflicts. Keep the original
 read dependencies with a reviewed plan; do not refresh them at commit time.
 
 These options use the existing v1 data request contracts. Responses include
